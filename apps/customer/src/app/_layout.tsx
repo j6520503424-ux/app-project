@@ -9,10 +9,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// 키가 없으면 시연 모드(인증번호 123456)로 돈다.
+// 키가 없거나 EXPO_PUBLIC_AUTH_MODE=demo 이면 시연 모드(인증번호 123456)로 돈다.
 const auth = createAuth('customer', {
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  mode: process.env.EXPO_PUBLIC_AUTH_MODE,
 });
 
 function Routes() {
