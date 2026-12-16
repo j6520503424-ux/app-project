@@ -58,6 +58,7 @@ function Routes() {
         <Stack.Screen name="profile/intro" />
         <Stack.Screen name="profile/menu" />
         <Stack.Screen name="profile/hours" />
+        <Stack.Screen name="profile/preview" />
       </Stack.Protected>
     </Stack>
   );
