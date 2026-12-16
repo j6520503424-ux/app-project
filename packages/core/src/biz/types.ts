@@ -1,4 +1,5 @@
 import type { IndustryId } from './industries';
+import type { ShopProfile } from './profile';
 
 /** bankbookUri: 통장 사본 사진. 정산 계좌가 사장님 명의인지 확인하는 데 쓴다. */
 export type BankAccount = { bank: string; account: string; holder: string; bankbookUri?: string };
@@ -14,10 +15,12 @@ export type Shop = {
   bizNo: string;
   ownerName: string;
   bankAccount: BankAccount;
+  /** 손님에게 보이는 가게 꾸미기. 없으면 emptyProfile() */
+  profile?: ShopProfile;
   createdAt: string;
 };
 
-export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt'>;
+export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt' | 'profile'>;
 
 /** before: 맡을 때 상태 · after: 완료 사진 · extra: 추가 작업 근거 */
 export type PhotoKind = 'before' | 'after' | 'extra';
@@ -58,6 +61,8 @@ export type Job = {
   extras: Extra[];
   events: JobEvent[];
   payment?: Payment;
+  /** 예약으로 들어온 일이면 그 예약 */
+  bookingId?: string;
   createdAt: string;
   updatedAt: string;
 };

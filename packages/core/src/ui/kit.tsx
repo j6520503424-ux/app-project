@@ -46,12 +46,12 @@ export function Screen(props: {
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 export function Field(
-  props: TextInputProps & { label: string; hint?: string; error?: string; suffix?: string; big?: boolean },
+  props: TextInputProps & { label: string; hint?: string; error?: string; suffix?: string; big?: boolean; hideLabel?: boolean },
 ) {
-  const { label, hint, error, suffix, big, style, ...rest } = props;
+  const { label, hint, error, suffix, big, style, hideLabel, ...rest } = props;
   return (
     <View style={k.field}>
-      <Text style={k.label}>{label}</Text>
+      {hideLabel ? null : <Text style={k.label}>{label}</Text>}
       <View style={[k.inputWrap, error ? k.inputErr : null]}>
         <TextInput
           placeholderTextColor="#9a9da5"

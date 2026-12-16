@@ -1,11 +1,12 @@
-import { Btn, digitsOnly, Field, formatKrPhone, industryOf, isKrMobile, Note, parseWon, commas, Screen, useBiz } from '@matgim/core';
+import { Btn, colors as C, commas, digitsOnly, Field, formatKrPhone, H, industryOf, isKrMobile, Note, parseWon, priceText, Screen, useBiz } from '@matgim/core';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { run } from '@/features/notify';
 
 export default function NewJob() {
-  const { shop, createJob } = useBiz();
+  const { shop, createJob, profile } = useBiz();
   const ind = industryOf(shop?.industry);
   const [phone, setPhone] = useState('');
   const [item, setItem] = useState('');
@@ -34,7 +35,7 @@ export default function NewJob() {
 
   return (
     <Screen
-      title="새로 맡기"
+      title="번호로 직접 접수"
       onBack={() => router.back()}
       footer={
         <>
@@ -52,6 +53,30 @@ export default function NewJob() {
         error={errors.phone}
         autoFocus
       />
+      {profile.menu.length ? (
+        <>
+          <H sub="고르면 작업과 금액이 채워져요.">가격표에서 고르기</H>
+          <View style={s.menu}>
+            {profile.menu.map((m) => {
+              const on = service === m.name;
+              return (
+                <Pressable
+                  key={m.id}
+                  onPress={() => {
+                    setService(m.name);
+                    setPrice(String(m.price));
+                  }}
+                  style={[s.chip, on && s.on]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}>
+                  <Text style={[s.ct, on && s.onT]}>{m.name}</Text>
+                  <Text style={s.cp}>{priceText(m)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
       <Field label={ind.itemLabel} value={item} onChangeText={setItem} placeholder={`예: ${ind.itemHint}`} error={errors.item} />
       <Field label="작업" value={service} onChangeText={setService} placeholder={`예: ${ind.serviceHint}`} error={errors.service} />
       <Field
@@ -74,3 +99,12 @@ export default function NewJob() {
     </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  menu: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5, borderColor: C.line, gap: 1 },
+  on: { borderColor: C.accText, backgroundColor: C.accSoft },
+  ct: { fontSize: 14, fontWeight: '700', color: C.ink },
+  onT: { color: C.accText },
+  cp: { fontSize: 12, color: C.mut },
+});

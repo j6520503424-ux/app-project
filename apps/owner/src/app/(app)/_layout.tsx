@@ -1,9 +1,33 @@
-import { BizProvider, colors, createLocalBizStore, demoSeed, useAuth, useBiz } from '@matgim/core';
+import { BizProvider, colors, createLocalBizStore, demoSeed, useAuth, useBiz, type DemoPhotos } from '@matgim/core';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 // EXPO_PUBLIC_DEMO_SEED=1 (시연 페이지 빌드)이면 가게 등록을 건너뛰고 예시 가게·맡은 일로 시작한다.
-const store = createLocalBizStore({ seed: process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? demoSeed : undefined });
+// 웹 시연판에서는 public/demo 의 사진을 쓴다 (앱에서는 그림으로 대신).
+function demoPhotos(): DemoPhotos | undefined {
+  if (Platform.OS !== 'web') return undefined;
+  const base = ((globalThis as { __MB?: string }).__MB ?? '') + '/demo/';
+  const u = (n: string) => `${base}${n}.jpg`;
+  return {
+    cover: u('cover'),
+    logo: u('logo'),
+    gallery: [
+      { uri: u('g-foam'), caption: '거품 손세차' },
+      { uri: u('g-coating'), caption: '유리막 코팅 후' },
+      { uri: u('g-interior'), caption: '실내 청소' },
+      { uri: u('g-wheel'), caption: '휠 철분 제거' },
+      { uri: u('g-after'), caption: '디테일링 완료' },
+      { uri: u('g-lounge'), caption: '대기 공간' },
+    ],
+    front: u('job-front'),
+    scratch: u('job-scratch'),
+    after: u('job-after'),
+    hood: u('ex-hood'),
+    seat: u('ex-seat'),
+  };
+}
+const store = createLocalBizStore({ seed: process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? (id) => demoSeed(id, demoPhotos()) : undefined });
 
 function Routes() {
   const { ready, shop } = useBiz();
@@ -27,6 +51,12 @@ function Routes() {
         <Stack.Screen name="job/extra" options={{ presentation: 'modal' }} />
         <Stack.Screen name="qr" />
         <Stack.Screen name="shop-edit" />
+        <Stack.Screen name="booking/[id]" />
+        <Stack.Screen name="booking-settings" />
+        <Stack.Screen name="walkin" />
+        <Stack.Screen name="profile/intro" />
+        <Stack.Screen name="profile/menu" />
+        <Stack.Screen name="profile/hours" />
       </Stack.Protected>
     </Stack>
   );

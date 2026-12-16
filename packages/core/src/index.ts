@@ -5,6 +5,7 @@ export { AuthProvider, useAuth } from './auth/context';
 export { WelcomeScreen, PhoneScreen, CodeScreen, CUSTOMER_COPY, OWNER_COPY, type WelcomeCopy } from './ui/screens';
 export { Btn, Check, DemoBadge } from './ui/parts';
 export { HomePlaceholder, DocScreen } from './ui/misc';
+export { ShopView } from './ui/shop-view';
 export { C as colors } from './ui/theme';
 export * from './biz';
 export { Screen, Field, Chips, Card, H, Row, Pill, Note, kitStyles } from './ui/kit';
