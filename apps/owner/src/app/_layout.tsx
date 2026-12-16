@@ -14,6 +14,7 @@ const auth = createAuth('owner', {
   url: process.env.EXPO_PUBLIC_SUPABASE_URL,
   anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
   mode: process.env.EXPO_PUBLIC_AUTH_MODE,
+  skipLogin: process.env.EXPO_PUBLIC_DEMO_SEED,
 });
 
 function Routes() {

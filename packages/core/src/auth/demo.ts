@@ -6,8 +6,12 @@ import type { AppRole, AuthService, MatgimUser } from './types';
 /** 서버 키가 없을 때 쓰는 시연용 로그인. 인증번호는 항상 123456. */
 export const DEMO_CODE = '123456';
 
-export function createDemoAuth(role: AppRole): AuthService {
-  const KEY = `matgim-demo-user-${role}`;
+export const DEMO_PHONE = '01012345678';
+
+/** skipLogin: 처음 열 때 로그인 없이 시연 계정으로 들어간다. 로그아웃하면 다시 로그인 화면. */
+export function createDemoAuth(role: AppRole, opts: { skipLogin?: boolean } = {}): AuthService {
+  // 건너뛰기 시연판은 예전에 로그인해 둔 기록과 섞이지 않게 따로 저장한다.
+  const KEY = `matgim-demo-user-${role}${opts.skipLogin ? '-seed' : ''}`;
   let user: MatgimUser | null = null;
   let loaded = false;
   const subs = new Set<(u: MatgimUser | null) => void>();
@@ -25,6 +29,7 @@ export function createDemoAuth(role: AppRole): AuthService {
         loaded = true;
         const raw = await AsyncStorage.getItem(KEY);
         user = raw ? (JSON.parse(raw) as MatgimUser) : null;
+        if (!user && opts.skipLogin) await set({ id: `demo-${DEMO_PHONE}`, provider: 'demo', phone: DEMO_PHONE });
       }
       return user;
     },

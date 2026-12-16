@@ -1,8 +1,9 @@
-import { BizProvider, colors, createLocalBizStore, useAuth, useBiz } from '@matgim/core';
+import { BizProvider, colors, createLocalBizStore, demoSeed, useAuth, useBiz } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
-const store = createLocalBizStore();
+// EXPO_PUBLIC_DEMO_SEED=1 (시연 페이지 빌드)이면 가게 등록을 건너뛰고 예시 가게·맡은 일로 시작한다.
+const store = createLocalBizStore({ seed: process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? demoSeed : undefined });
 
 function Routes() {
   const { ready, shop } = useBiz();
