@@ -25,6 +25,7 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}>
       <Tabs.Screen name="index" options={{ title: '홈', tabBarIcon: icon('home-outline') }} />
+      <Tabs.Screen name="find" options={{ title: '가게 찾기', tabBarIcon: icon('search-outline') }} />
       <Tabs.Screen name="jobs" options={{ title: '맡긴 일', tabBarIcon: icon('receipt-outline'), tabBarBadge: act || undefined }} />
       <Tabs.Screen name="bookings" options={{ title: '예약', tabBarIcon: icon('calendar-outline'), tabBarBadge: ask || undefined }} />
       <Tabs.Screen name="me" options={{ title: '내 정보', tabBarIcon: icon('person-outline') }} />

@@ -76,7 +76,7 @@ export default function Bookings() {
       ) : (
         <Empty icon="calendar-outline" title={tab === 'next' ? '다가오는 예약이 없어요' : '지난 예약이 없어요'} sub={tab === 'next' ? '가게를 골라 원하는 시간에 예약해 보세요.' : undefined}>
           {tab === 'next' ? (
-            <Pressable onPress={() => router.push('/find')} style={s.find} accessibilityRole="button">
+            <Pressable onPress={() => router.navigate('/find')} style={s.find} accessibilityRole="button">
               <Text style={s.findT}>가게 찾기</Text>
             </Pressable>
           ) : null}

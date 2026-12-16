@@ -13,7 +13,6 @@ function Routes() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="find" />
       <Stack.Screen name="region" options={{ presentation: 'modal' }} />
       <Stack.Screen name="shop/[id]" />
       <Stack.Screen name="book/[id]" />
