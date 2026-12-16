@@ -62,6 +62,7 @@ export default function MyShop() {
         <Row k="사업자등록번호" v={formatBizNo(shop.bizNo)} />
         <Row k="대표자" v={shop.ownerName} />
         <Row k="정산 계좌" v={`${shop.bankAccount.bank} ${shop.bankAccount.account.slice(-4).padStart(8, '*')}`} />
+        <Row k="통장 사본" v={shop.bankAccount.bankbookUri ? '등록됨' : '없음 · 올려 주세요'} tone={shop.bankAccount.bankbookUri ? undefined : 'acc'} />
       </Card>
       <Btn label="가게 정보 고치기" kind="line" onPress={() => router.push('/shop-edit')} />
 

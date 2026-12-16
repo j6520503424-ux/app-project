@@ -1,6 +1,7 @@
 import type { IndustryId } from './industries';
 
-export type BankAccount = { bank: string; account: string; holder: string };
+/** bankbookUri: 통장 사본 사진. 정산 계좌가 사장님 명의인지 확인하는 데 쓴다. */
+export type BankAccount = { bank: string; account: string; holder: string; bankbookUri?: string };
 
 export type Shop = {
   id: string;

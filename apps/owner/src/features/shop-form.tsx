@@ -1,7 +1,8 @@
-import { colors as C, Chips, digitsOnly, Field, formatBizNo, formatTel, H, INDUSTRIES, isBizNo, isTel, type IndustryId, type ShopInput } from '@matgim/core';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Btn, colors as C, Chips, digitsOnly, Field, formatBizNo, formatTel, H, INDUSTRIES, isBizNo, isTel, type IndustryId, type ShopInput } from '@matgim/core';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BANKS } from './banks';
+import { pickPhotos } from './photos';
 
 export type ShopDraft = ShopInput;
 
@@ -13,7 +14,7 @@ export const emptyDraft = (): ShopDraft => ({
   addressDetail: '',
   bizNo: '',
   ownerName: '',
-  bankAccount: { bank: '', account: '', holder: '' },
+  bankAccount: { bank: '', account: '', holder: '', bankbookUri: '' },
 });
 
 export type Part = 'industry' | 'info' | 'biz';
@@ -33,6 +34,7 @@ export function validate(d: ShopDraft, parts: Part[]): Errors {
     if (!d.bankAccount.bank) e.bank = '은행을 골라 주세요.';
     if (digitsOnly(d.bankAccount.account).length < 8) e.account = '계좌번호를 확인해 주세요.';
     if (d.bankAccount.holder.trim().length < 2) e.holder = '예금주를 적어 주세요.';
+    if (!d.bankAccount.bankbookUri) e.bankbook = '통장 사본을 올려 주세요. 정산 계좌 확인에 필요해요.';
   }
   return e;
 }
@@ -46,6 +48,7 @@ export function clearFor(e: Errors, p: Partial<ShopDraft>): Errors {
       delete n.bank;
       delete n.account;
       delete n.holder;
+      delete n.bankbook;
     }
   }
   return n;
@@ -134,11 +137,49 @@ export function BizFields({ d, set, errors }: P) {
         error={errors.holder}
         hint="사업자 대표자나 상호와 같은 이름이어야 정산돼요. 1원 입금으로 확인해요."
       />
+      <Bankbook uri={acc.bankbookUri} onPick={(bankbookUri) => setAcc({ bankbookUri })} error={errors.bankbook} />
     </>
   );
 }
 
+/** 통장 사본: 계좌번호·예금주·은행이 보이는 첫 장 */
+function Bankbook({ uri, onPick, error }: { uri?: string; onPick: (uri: string) => void; error?: string }) {
+  const pick = (from: 'camera' | 'library') => async () => {
+    const [u] = await pickPhotos(from, false);
+    if (u) onPick(u);
+  };
+  return (
+    <View style={s.bb}>
+      <Text style={s.bbLabel}>통장 사본</Text>
+      <View style={[s.bbBox, error ? s.bbErr : null]}>
+        {uri ? (
+          <Image source={{ uri }} style={s.bbImg} resizeMode="contain" accessibilityLabel="올린 통장 사본" />
+        ) : (
+          <View style={s.bbEmpty}>
+            <Text style={s.bbEmptyT}>통장 첫 장(계좌번호·예금주가 보이는 면)이나{'\n'}인터넷뱅킹의 통장 사본 화면</Text>
+          </View>
+        )}
+        <View style={s.bbBtns}>
+          <Btn label={uri ? '다시 찍기' : '사진 찍기'} kind="line" onPress={pick('camera')} style={s.bbBtn} />
+          <Btn label="앨범에서" kind="line" onPress={pick('library')} style={s.bbBtn} />
+        </View>
+      </View>
+      {error ? <Text style={s.err}>{error}</Text> : <Text style={s.bbHint}>위에 적은 계좌와 같은 통장이어야 해요. 정산 확인에만 쓰고 손님에게는 보이지 않아요.</Text>}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  bb: { gap: 6 },
+  bbLabel: { fontSize: 14, fontWeight: '600', color: C.mut },
+  bbBox: { borderWidth: 1.5, borderColor: C.line, borderRadius: 14, padding: 12, gap: 10 },
+  bbErr: { borderColor: C.danger },
+  bbImg: { width: '100%', height: 180, borderRadius: 10, backgroundColor: C.soft },
+  bbEmpty: { height: 110, borderRadius: 10, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  bbEmptyT: { fontSize: 13, color: C.mut, textAlign: 'center', lineHeight: 19 },
+  bbBtns: { flexDirection: 'row', gap: 8 },
+  bbBtn: { flex: 1, minHeight: 46 },
+  bbHint: { fontSize: 13, color: C.mut, lineHeight: 19 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   ind: { width: '48%', flexGrow: 1, minHeight: 76, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, padding: 14, gap: 4, justifyContent: 'center' },
   indOn: { borderColor: C.accText, backgroundColor: C.accSoft },
