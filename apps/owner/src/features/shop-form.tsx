@@ -1,0 +1,149 @@
+import { colors as C, Chips, digitsOnly, Field, formatBizNo, formatTel, H, INDUSTRIES, isBizNo, isTel, type IndustryId, type ShopInput } from '@matgim/core';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { BANKS } from './banks';
+
+export type ShopDraft = ShopInput;
+
+export const emptyDraft = (): ShopDraft => ({
+  industry: '' as IndustryId,
+  name: '',
+  phone: '',
+  address: '',
+  addressDetail: '',
+  bizNo: '',
+  ownerName: '',
+  bankAccount: { bank: '', account: '', holder: '' },
+});
+
+export type Part = 'industry' | 'info' | 'biz';
+export type Errors = Partial<Record<string, string>>;
+
+export function validate(d: ShopDraft, parts: Part[]): Errors {
+  const e: Errors = {};
+  if (parts.includes('industry') && !d.industry) e.industry = '업종을 골라 주세요.';
+  if (parts.includes('info')) {
+    if (d.name.trim().length < 2) e.name = '가게 이름을 2자 이상 적어 주세요.';
+    if (!isTel(d.phone)) e.phone = '손님이 걸 수 있는 가게 번호를 적어 주세요.';
+    if (d.address.trim().length < 5) e.address = '도로명 주소를 적어 주세요. 근처 손님에게 가게를 보여 줄 때 써요.';
+  }
+  if (parts.includes('biz')) {
+    if (!isBizNo(d.bizNo)) e.bizNo = '사업자등록번호 10자리를 다시 확인해 주세요.';
+    if (d.ownerName.trim().length < 2) e.ownerName = '대표자 이름을 적어 주세요.';
+    if (!d.bankAccount.bank) e.bank = '은행을 골라 주세요.';
+    if (digitsOnly(d.bankAccount.account).length < 8) e.account = '계좌번호를 확인해 주세요.';
+    if (d.bankAccount.holder.trim().length < 2) e.holder = '예금주를 적어 주세요.';
+  }
+  return e;
+}
+
+/** 고친 칸의 오류만 지운다 */
+export function clearFor(e: Errors, p: Partial<ShopDraft>): Errors {
+  const n = { ...e };
+  for (const key of Object.keys(p)) {
+    delete n[key];
+    if (key === 'bankAccount') {
+      delete n.bank;
+      delete n.account;
+      delete n.holder;
+    }
+  }
+  return n;
+}
+
+type P = { d: ShopDraft; set: (p: Partial<ShopDraft>) => void; errors: Errors };
+
+export function IndustryPicker({ d, set }: P) {
+  return (
+    <View style={s.grid} accessibilityRole="radiogroup">
+      {INDUSTRIES.map((i) => {
+        const on = d.industry === i.id;
+        return (
+          <Pressable
+            key={i.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => set({ industry: i.id })}
+            style={[s.ind, on && s.indOn]}>
+            <Text style={[s.indT, on && s.indTOn]}>{i.name}</Text>
+            <Text style={s.indSub} numberOfLines={2}>
+              {i.stages.slice(1, 4).join(' → ')}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function InfoFields({ d, set, errors }: P) {
+  return (
+    <>
+      <Field label="가게 이름" value={d.name} onChangeText={(name) => set({ name })} placeholder="예: 포근 애견미용" error={errors.name} maxLength={30} />
+      <Field
+        label="가게 전화번호"
+        value={formatTel(d.phone)}
+        onChangeText={(v) => set({ phone: digitsOnly(v) })}
+        placeholder="02-123-4567"
+        keyboardType="phone-pad"
+        error={errors.phone}
+        hint="손님 알림에 함께 나가는 번호예요."
+      />
+      <Field label="주소" value={d.address} onChangeText={(address) => set({ address })} placeholder="예: 서울 마포구 망원로 12" error={errors.address} />
+      <Field label="상세 주소 (선택)" value={d.addressDetail} onChangeText={(addressDetail) => set({ addressDetail })} placeholder="예: 1층 102호" />
+    </>
+  );
+}
+
+export function BizFields({ d, set, errors }: P) {
+  const acc = d.bankAccount;
+  const setAcc = (p: Partial<typeof acc>) => set({ bankAccount: { ...acc, ...p } });
+  return (
+    <>
+      <Field
+        label="사업자등록번호"
+        value={formatBizNo(d.bizNo)}
+        onChangeText={(v) => set({ bizNo: digitsOnly(v).slice(0, 10) })}
+        placeholder="123-45-67890"
+        keyboardType="number-pad"
+        error={errors.bizNo}
+        hint="휴·폐업 여부는 국세청에 자동으로 확인해요."
+      />
+      <Field
+        label="대표자 이름"
+        value={d.ownerName}
+        onChangeText={(ownerName) => set({ ownerName, bankAccount: { ...acc, holder: acc.holder && acc.holder !== d.ownerName ? acc.holder : ownerName } })}
+        placeholder="사업자등록증의 대표자"
+        error={errors.ownerName}
+      />
+      <H sub="결제된 돈이 수수료를 뺀 뒤 이 계좌로 들어와요.">정산 받을 계좌</H>
+      <Chips label="은행" options={BANKS.map((b) => ({ value: b, label: b }))} value={acc.bank} onChange={(bank) => setAcc({ bank })} />
+      {errors.bank ? <Text style={s.err}>{errors.bank}</Text> : null}
+      <Field
+        label="계좌번호"
+        value={acc.account}
+        onChangeText={(v) => setAcc({ account: v.replace(/[^\d-]/g, '') })}
+        placeholder="- 없이 숫자만"
+        keyboardType="number-pad"
+        error={errors.account}
+      />
+      <Field
+        label="예금주"
+        value={acc.holder}
+        onChangeText={(holder) => setAcc({ holder })}
+        error={errors.holder}
+        hint="사업자 대표자나 상호와 같은 이름이어야 정산돼요. 1원 입금으로 확인해요."
+      />
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  ind: { width: '48%', flexGrow: 1, minHeight: 76, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, padding: 14, gap: 4, justifyContent: 'center' },
+  indOn: { borderColor: C.accText, backgroundColor: C.accSoft },
+  indT: { fontSize: 17, fontWeight: '700', color: C.ink },
+  indTOn: { color: C.accText },
+  indSub: { fontSize: 12, color: C.mut },
+  err: { fontSize: 13, color: C.danger, marginTop: -6 },
+});

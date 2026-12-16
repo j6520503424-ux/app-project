@@ -1,0 +1,68 @@
+import type { IndustryId } from './industries';
+
+export type BankAccount = { bank: string; account: string; holder: string };
+
+export type Shop = {
+  id: string;
+  ownerId: string;
+  industry: IndustryId;
+  name: string;
+  phone: string;
+  address: string;
+  addressDetail: string;
+  bizNo: string;
+  ownerName: string;
+  bankAccount: BankAccount;
+  createdAt: string;
+};
+
+export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt'>;
+
+/** before: 맡을 때 상태 · after: 완료 사진 · extra: 추가 작업 근거 */
+export type PhotoKind = 'before' | 'after' | 'extra';
+export type Photo = { id: string; uri: string; kind: PhotoKind; at: string };
+
+export type ExtraStatus = 'pending' | 'approved' | 'declined';
+export type Extra = {
+  id: string;
+  title: string;
+  amount: number;
+  reason: string;
+  /** 손님이 거절할 때 대신 할 일 */
+  alt: string;
+  photoUri?: string;
+  status: ExtraStatus;
+  requestedAt: string;
+  decidedAt?: string;
+};
+
+export type JobEvent = { at: string; text: string };
+
+export type Payment = { total: number; rate: number; fee: number; payout: number; paidAt: string; payoutOn: string };
+
+/** 0 접수 · 1 맡을 때 기록 보냄 · 2 작업 중 · 3 완료 알림 보냄 · 4 결제·인도 끝 */
+export type Stage = 0 | 1 | 2 | 3 | 4;
+
+export type Job = {
+  id: string;
+  shopId: string;
+  customerPhone: string;
+  item: string;
+  service: string;
+  basePrice: number;
+  /** 맡을 때 이미 있던 손상·특이사항 */
+  note: string;
+  stage: Stage;
+  photos: Photo[];
+  extras: Extra[];
+  events: JobEvent[];
+  payment?: Payment;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type JobInput = Pick<Job, 'customerPhone' | 'item' | 'service' | 'basePrice' | 'note'>;
+
+export const approvedExtras = (j: Job) => j.extras.filter((e) => e.status === 'approved').reduce((a, e) => a + e.amount, 0);
+export const totalOf = (j: Job) => j.basePrice + approvedExtras(j);
+export const pendingExtra = (j: Job) => j.extras.find((e) => e.status === 'pending');

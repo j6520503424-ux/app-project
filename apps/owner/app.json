@@ -36,6 +36,14 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "맡은 물건의 상태와 완료 모습을 사진으로 남겨 손님에게 보내요.",
+          "photosPermission": "앨범의 사진을 손님에게 보낼 기록으로 골라요.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
