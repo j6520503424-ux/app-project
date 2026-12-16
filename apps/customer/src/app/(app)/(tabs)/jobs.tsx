@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, industryOf, pendingExtra, Screen, totalOf, useMarket, withDefaults, won } from '@matgim/core';
+import { clock, colors as C, industryOf, pendingExtra, Screen, totalOf, useMarket, withDefaults, won } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Empty, JobCard, Segment } from '@/features/parts';
+import { ExtraAsk, latestOf, PayBtn, Photos, ShopAvatar } from '@/features/feed';
+import { run } from '@/features/notify';
+import { Empty, Segment } from '@/features/parts';
 
 const day = (iso?: string) => {
   if (!iso) return '';
@@ -12,10 +14,11 @@ const day = (iso?: string) => {
   return `${d.getMonth() + 1}.${d.getDate()}`;
 };
 
-/** 맡긴 일: 진행 중(답할 것 먼저) / 끝난 일(후기 안 쓴 것 표시) */
+/** 맡긴 일: 진행 중은 가게가 보낸 최근 소식 피드(답할 것 먼저, 위 동그라미로 한 건만 보기) / 끝난 일(후기 안 쓴 것 표시) */
 export default function Jobs() {
-  const { jobs, shopOf, reviews } = useMarket();
+  const { jobs, shopOf, reviews, answerExtra } = useMarket();
   const [tab, setTab] = useState<'on' | 'done'>('on');
+  const [pick, setPick] = useState<string>();
   const on = jobs
     .filter((j) => j.stage < 4)
     .sort((a, b) => Number(!!pendingExtra(b) || b.stage === 3) - Number(!!pendingExtra(a) || a.stage === 3) || b.updatedAt.localeCompare(a.updatedAt));
@@ -37,12 +40,72 @@ export default function Jobs() {
       />
       {tab === 'on' ? (
         on.length ? (
-          on.map((j) => {
-            const m = shopOf(j.shopId);
-            return m ? <JobCard key={j.id} j={j} m={m} /> : null;
-          })
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.avs}>
+              {on.map((j) => {
+                const m = shopOf(j.shopId);
+                if (!m) return null;
+                const hot = !!pendingExtra(j) || j.stage === 3;
+                const sel = pick === j.id;
+                const uri = j.photos.find((p) => p.kind === 'before')?.uri ?? withDefaults(m.shop.profile).coverUri;
+                return (
+                  <Pressable key={j.id} onPress={() => setPick(sel ? undefined : j.id)} style={s.avBtn} accessibilityRole="button" accessibilityState={{ selected: sel }} accessibilityLabel={`${j.item} 소식만 보기`}>
+                    <View style={[s.ring, hot && s.ringHot, sel && s.ringSel]}>
+                      <View style={s.avImg}>{uri ? <Image source={{ uri }} style={s.fill} accessibilityIgnoresInvertColors /> : null}</View>
+                    </View>
+                    {hot ? <View style={s.avDot} /> : null}
+                    <Text style={[s.avT, sel && { color: C.accText, fontWeight: '800' }]} numberOfLines={1}>
+                      {j.item.split(/[ ·(]/)[0]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <View style={{ gap: 12 }}>
+              {on
+                .filter((j) => !pick || j.id === pick)
+                .map((j) => {
+                  const m = shopOf(j.shopId);
+                  const msg = m ? latestOf(j, m) : undefined;
+                  if (!m || !msg) return null;
+                  const st = industryOf(m.shop.industry).stages;
+                  return (
+                    <View key={j.id} style={[s.card, (!!pendingExtra(j) || j.stage === 3) && s.cardHot]}>
+                      <Pressable onPress={() => router.push({ pathname: '/job/[id]', params: { id: j.id } })} style={s.cardHead} accessibilityRole="button" accessibilityLabel={`${m.shop.name} ${j.item} 대화 보기`}>
+                        <ShopAvatar m={m} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={s.shop} numberOfLines={1}>
+                            {m.shop.name}
+                          </Text>
+                          <Text style={s.meta} numberOfLines={1}>
+                            {clock(msg.at)} · {j.item} · {st[Math.min(j.stage, 4)]}
+                          </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />
+                      </Pressable>
+                      {msg.kind === 'extra' ? (
+                        <ExtraAsk j={j} x={msg.x} onNo={() => run(() => answerExtra(j.id, msg.x.id, false))} />
+                      ) : msg.kind === 'done' ? (
+                        <View style={{ gap: 8 }}>
+                          <Text style={s.text}>{msg.text}</Text>
+                          <Photos uris={msg.photos ?? []} wide />
+                          <PayBtn j={j} amount={msg.amount} />
+                        </View>
+                      ) : msg.kind === 'shop' ? (
+                        <View style={{ gap: 8 }}>
+                          <Text style={s.text}>{msg.text}</Text>
+                          <Photos uris={msg.photos ?? []} wide />
+                        </View>
+                      ) : (
+                        <Text style={s.text}>{msg.text}</Text>
+                      )}
+                    </View>
+                  );
+                })}
+            </View>
+          </>
         ) : (
-          <Empty icon="receipt-outline" title="진행 중인 일이 없어요" sub="가게에 맡기면 여기서 실시간으로 볼 수 있어요." />
+          <Empty icon="chatbubbles-outline" title="진행 중인 일이 없어요" sub="가게에 맡기면 사장님이 보내는 사진과 소식이 여기로 와요." />
         )
       ) : done.length ? (
         <View>
@@ -95,6 +158,20 @@ export default function Jobs() {
 }
 
 const s = StyleSheet.create({
+  fill: { width: '100%', height: '100%' },
+  bleed: { marginHorizontal: -20 },
+  avs: { gap: 14, paddingHorizontal: 20, paddingVertical: 2 },
+  avBtn: { alignItems: 'center', gap: 5, width: 68 },
+  ring: { width: 66, height: 66, borderRadius: 33, padding: 3, borderWidth: 2, borderColor: C.line },
+  ringHot: { borderColor: C.acc },
+  ringSel: { borderColor: C.ink },
+  avImg: { flex: 1, borderRadius: 30, overflow: 'hidden', backgroundColor: C.soft },
+  avDot: { position: 'absolute', right: 4, top: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: C.acc, borderWidth: 2, borderColor: '#fff' },
+  avT: { fontSize: 12, color: C.ink, fontWeight: '600' },
+  card: { backgroundColor: '#fff', borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10 },
+  cardHot: { borderColor: '#ffc9a8' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  text: { fontSize: 15, color: C.ink, lineHeight: 21 },
   h: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   tip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.accSoft, borderRadius: 12, padding: 10, marginBottom: 4 },
   tipT: { flex: 1, fontSize: 13, color: C.ink, fontWeight: '600' },
