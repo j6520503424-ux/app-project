@@ -1,36 +1,49 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, Card, colors as C, H, industryOf, maskKrPhone, Note, pct, pendingExtra, Pill, Row, Screen, totalOf, useAuth, useBiz, useJob, won,
+  approvedExtras, Btn, Card, colors as C, customerHistory, dateLabel, industryOf, maskKrPhone, Note, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
   type Extra, type PhotoKind,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Bar } from '@/features/job-card';
+import { Dots, stageText, stageTone } from '@/features/job-card';
 import { run } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
 import { pickPhotos } from '@/features/photos';
 
-const hm = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+type IconName = ComponentProps<typeof Ionicons>['name'];
+type Tab = 'before' | 'extra' | 'after';
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const mdhm = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
 export default function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useJob(id);
-  const { shop, advance, addPhotos, answerExtra, markPaid } = useBiz();
+  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid } = useBiz();
   const { auth } = useAuth();
   const [busy, setBusy] = useState(false);
-  if (!job || !shop) return <Screen title="맡은 일" onBack={() => router.back()}><Note>찾을 수 없는 일이에요.</Note></Screen>;
+  const [tab, setTab] = useState<Tab | null>(null);
+  if (!job || !shop) return <Screen title="작업 상세" onBack={() => router.back()}><Note>찾을 수 없는 일이에요.</Note></Screen>;
 
   const ind = industryOf(shop.industry);
   const st = ind.stages;
   const wait = pendingExtra(job);
   const before = job.photos.filter((p) => p.kind === 'before');
   const after = job.photos.filter((p) => p.kind === 'after');
+  const extraPhotos = [
+    ...job.photos.filter((p) => p.kind === 'extra'),
+    ...job.extras.filter((x) => x.photoUri).map((x) => ({ id: x.id, uri: x.photoUri as string, kind: 'extra' as const, at: x.requestedAt })),
+  ];
   const total = totalOf(job);
+  const booking = job.bookingId ? bookings.find((b) => b.id === job.bookingId) : undefined;
+  const visits = customerHistory(job.customerPhone, bookings, jobs).visits;
+  const shown: Tab = tab ?? (job.stage >= 2 && (after.length || job.stage === 2) ? 'after' : 'before');
+  const canExtra = job.stage === 1 || job.stage === 2;
 
-  const add = (kind: PhotoKind) => async () => {
-    const uris = await pickPhotos('camera');
+  const add = (kind: PhotoKind, from: 'camera' | 'library' = 'camera') => async () => {
+    const uris = await pickPhotos(from);
     if (uris.length) await run(() => addPhotos(job.id, kind, uris));
   };
   const go = async () => {
@@ -41,105 +54,120 @@ export default function JobDetail() {
 
   const primary =
     job.stage === 0 ? (
-      <Btn label={`손님에게 ${st[1]} 기록 보내기`} onPress={go} busy={busy} disabled={!before.length} />
+      <Btn label={`${st[1]} 기록 보내기`} onPress={go} busy={busy} disabled={!before.length} style={s.flex} />
     ) : job.stage === 1 ? (
-      <Btn label={`${st[2]} 시작 알리기`} onPress={go} busy={busy} />
+      <Btn label={`${st[2]} 시작 알리기`} onPress={go} busy={busy} style={s.flex} />
     ) : job.stage === 2 ? (
-      <Btn label={`${st[3]} 알림 + 결제 요청 ${won(total)}`} onPress={go} busy={busy} disabled={!!wait} />
+      <Btn label={`완료 알리기 · ${won(total)}`} onPress={go} busy={busy} disabled={!!wait} style={s.flex} />
+    ) : job.stage === 3 && auth.demo ? (
+      <Btn label="시연: 손님이 결제함" kind="line" onPress={() => run(() => markPaid(job.id))} style={s.flex} />
     ) : null;
+
+  // 다음에 할 일 (기록 맨 아래 빈 동그라미)
+  const nextText = wait
+    ? '손님 답 기다리는 중'
+    : job.stage === 0
+      ? `맡을 때 사진 찍고 ${st[1]} 기록 보내기`
+      : job.stage === 1
+        ? `${st[2]} 시작 알리기`
+        : job.stage === 2
+          ? '완료 사진 찍고 완료 알리기'
+          : job.stage === 3
+            ? '손님 결제 기다리는 중'
+            : null;
 
   return (
     <Screen
-      title={job.item || job.service}
+      title="작업 상세"
       onBack={() => router.back()}
       footer={
-        primary || job.stage === 3 ? (
+        primary || canExtra || job.stage === 3 ? (
           <>
-            {primary}
+            <View style={s.footRow}>
+              {canExtra ? (
+                <Btn
+                  label="+ 추가 작업"
+                  kind="line"
+                  disabled={!!wait}
+                  onPress={() => router.push({ pathname: '/job/extra', params: { id: job.id } })}
+                  style={primary ? { flex: 0.75 } : s.flex}
+                />
+              ) : null}
+              {primary}
+            </View>
             {job.stage === 0 && !before.length ? <Note>맡을 때 사진을 1장 이상 찍어야 보낼 수 있어요.</Note> : null}
             {job.stage === 2 && wait ? <Note>추가 작업 요청에 손님이 답하면 완료할 수 있어요.</Note> : null}
-            {job.stage === 3 ? (
-              auth.demo ? (
-                <Btn label="시연: 손님이 결제함" kind="line" onPress={() => run(() => markPaid(job.id))} />
-              ) : (
-                <Note>손님이 받은 링크에서 결제하면 바로 알려 드려요.</Note>
-              )
-            ) : null}
+            {job.stage === 3 && !auth.demo ? <Note>손님이 받은 링크에서 결제하면 바로 알려 드려요.</Note> : null}
           </>
         ) : undefined
       }>
-      <View style={s.stageRow}>
-        <Pill text={wait ? '손님 동의 대기' : job.stage === 0 ? '접수 · 사진 전' : job.stage === 3 ? '결제 대기' : st[job.stage]} tone={wait ? 'warn' : job.stage === 4 ? 'mut' : 'acc'} />
-        <Text style={s.stageN}>
-          {job.stage + 1}/5 단계
+      <View style={s.titleRow}>
+        <Text style={s.title} accessibilityRole="header" numberOfLines={2}>
+          {job.item || job.service}
         </Text>
+        <Pill text={stageText(job, st)} tone={stageTone(job)} />
       </View>
-      <Bar stage={job.stage} />
-      <View style={s.stageNames}>
-        {st.map((n, i) => (
-          <Text key={n} style={[s.stageName, i === job.stage && s.stageNameOn]} numberOfLines={1}>
-            {n}
-          </Text>
-        ))}
+      <Dots stage={job.stage} names={st.slice(1)} />
+
+      <View style={s.panel}>
+        <Prop icon="construct-outline" k="작업" v={job.service} />
+        <Prop
+          icon="cash-outline"
+          k="금액"
+          v={won(total)}
+          sub={approvedExtras(job) ? `기본 ${won(job.basePrice)} + 추가 ${won(approvedExtras(job))} (손님 동의)` : undefined}
+          strong
+        />
+        <Prop icon="person-outline" k="손님" v={maskKrPhone(job.customerPhone)} tag={visits > 1 ? `${visits}번 방문` : '처음 손님'} />
+        <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : '예약 없이 옴'} />
+        <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
+        {job.note ? <Prop icon="alert-circle-outline" k="원래 있던 것" v={job.note} last /> : null}
       </View>
 
-      <Card>
-        <Row k="손님" v={maskKrPhone(job.customerPhone)} />
-        <Row k="작업" v={job.service} />
-        <Row k="기본 금액" v={won(job.basePrice)} />
-        {approvedExtras(job) ? <Row k="추가 (손님 동의)" v={`+ ${won(approvedExtras(job))}`} tone="acc" /> : null}
-        <View style={s.hr} />
-        <Row k="합계" v={won(total)} strong />
-      </Card>
-
-      {job.stage === 0 ? (
-        <>
-          <H sub={`꼭 찍을 곳: ${ind.checks.join(' · ')}`}>맡을 때 사진</H>
-          <PhotoGrid photos={before} onAdd={add('before')} addLabel="사진 찍기" />
-          <Btn label="앨범에서 고르기" kind="ghost" onPress={async () => { const u = await pickPhotos('library'); if (u.length) await run(() => addPhotos(job.id, 'before', u)); }} />
-        </>
-      ) : null}
-
-      {job.note ? (
-        <Card tone="soft">
-          <Text style={s.noteK}>맡을 때 이미 있던 것</Text>
-          <Text style={s.noteV}>{job.note}</Text>
-        </Card>
-      ) : null}
-
-      {job.stage === 1 || job.stage === 2 ? (
-        <Card tone="acc">
-          <Text style={s.exT}>하다 보니 일이 더 생겼나요?</Text>
-          <Text style={s.exB}>사진과 금액을 보내면 손님이 문자 인증으로 동의해요. 동의한 금액만 결제에 붙어요.</Text>
-          <Btn
-            label="추가 작업 동의 요청"
-            kind="line"
-            disabled={!!wait}
-            onPress={() => router.push({ pathname: '/job/extra', params: { id: job.id } })}
-          />
-        </Card>
-      ) : null}
+      <View style={s.panel}>
+        <View style={s.tabs} accessibilityRole="tablist">
+          {(
+            [
+              ['before', `맡을 때 ${before.length}`],
+              ['extra', `추가 ${extraPhotos.length}`],
+              ['after', `완료 ${after.length}`],
+            ] as const
+          ).map(([v, label]) => (
+            <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: shown === v }} style={[s.tab, shown === v && s.tabOn]}>
+              <Text style={[s.tabT, shown === v && s.tabTOn]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={s.tabBody}>
+          {shown === 'before' ? (
+            <>
+              {job.stage === 0 ? <Text style={s.hint}>꼭 찍을 곳: {ind.checks.join(' · ')}</Text> : null}
+              <PhotoGrid photos={before} onAdd={job.stage === 0 ? add('before') : undefined} addLabel="사진 찍기" />
+              {job.stage === 0 ? <Btn label="앨범에서 고르기" kind="ghost" onPress={add('before', 'library')} /> : null}
+              {!before.length && job.stage > 0 ? <Text style={s.hint}>맡을 때 사진이 없어요.</Text> : null}
+            </>
+          ) : shown === 'extra' ? (
+            extraPhotos.length ? (
+              <PhotoGrid photos={extraPhotos} />
+            ) : (
+              <Text style={s.hint}>{canExtra ? '추가 작업을 물어볼 때 찍은 사진이 여기 모여요.' : '추가 작업 사진이 없어요.'}</Text>
+            )
+          ) : (
+            <>
+              {job.stage === 2 ? <Text style={s.hint}>완료 알림과 함께 손님에게 가요.</Text> : null}
+              <PhotoGrid photos={after} onAdd={job.stage === 2 ? add('after') : undefined} addLabel="사진 찍기" />
+              {!after.length && job.stage !== 2 ? <Text style={s.hint}>{job.stage < 2 ? '작업이 끝나면 찍어요.' : '완료 사진이 없어요.'}</Text> : null}
+            </>
+          )}
+        </View>
+      </View>
 
       {job.extras.length ? (
         <>
-          <H>추가 작업</H>
+          <Text style={s.h}>추가 작업</Text>
           {job.extras.map((x) => (
             <ExtraCard key={x.id} x={x} demo={auth.demo} onAnswer={(ok) => run(() => answerExtra(job.id, x.id, ok))} />
           ))}
-        </>
-      ) : null}
-
-      {job.stage === 2 || after.length ? (
-        <>
-          <H sub="완료 알림과 함께 손님에게 가요.">완료 사진</H>
-          <PhotoGrid photos={after} onAdd={job.stage === 2 ? add('after') : undefined} addLabel="사진 찍기" />
-        </>
-      ) : null}
-
-      {job.stage >= 1 && before.length ? (
-        <>
-          <H>맡을 때 사진</H>
-          <PhotoGrid photos={before} />
         </>
       ) : null}
 
@@ -153,65 +181,134 @@ export default function JobDetail() {
         </Card>
       ) : null}
 
-      <H sub="손님 화면에도 똑같이 남아요. 지울 수 없어요.">기록</H>
-      <Card tone="soft">
-        {[...job.events].reverse().map((e, i) => (
+      <View style={s.logHead}>
+        <Text style={s.h}>작업 기록</Text>
+        <Text style={s.logSub}>손님 화면에도 똑같이 남아요</Text>
+      </View>
+      <View style={s.log}>
+        {job.events.map((e, i) => (
           <View key={i} style={s.ev}>
+            <View style={s.evRail}>
+              <View style={s.evDot}>
+                <Ionicons name="checkmark" size={10} color="#fff" />
+              </View>
+              {i < job.events.length - 1 || nextText ? <View style={s.evLine} /> : null}
+            </View>
             <Text style={s.evT}>{hm(e.at)}</Text>
             <Text style={s.evX}>{e.text}</Text>
           </View>
         ))}
-      </Card>
+        {nextText ? (
+          <View style={[s.ev, s.evNext]}>
+            <View style={s.evRail}>
+              <View style={s.evOpen} />
+            </View>
+            <Text style={s.evT}>다음</Text>
+            <Text style={[s.evX, s.evNextT]}>{nextText}</Text>
+          </View>
+        ) : null}
+      </View>
     </Screen>
+  );
+}
+
+function Prop({ icon, k, v, sub, tag, strong, last }: { icon: IconName; k: string; v: string; sub?: string; tag?: string; strong?: boolean; last?: boolean }) {
+  return (
+    <View style={[s.prop, !last && s.propLine]}>
+      <Ionicons name={icon} size={17} color={C.mut} />
+      <Text style={s.propK}>{k}</Text>
+      <View style={s.propV}>
+        <View style={s.propVRow}>
+          <Text style={[s.propVT, strong && s.propStrong]}>{v}</Text>
+          {tag ? (
+            <View style={s.tag}>
+              <Text style={s.tagT}>{tag}</Text>
+            </View>
+          ) : null}
+        </View>
+        {sub ? <Text style={s.propSub}>{sub}</Text> : null}
+      </View>
+    </View>
   );
 }
 
 function ExtraCard({ x, demo, onAnswer }: { x: Extra; demo: boolean; onAnswer: (ok: boolean) => void }) {
   return (
-    <Card>
-      <View style={s.exHead}>
-        <Text style={s.exTitle}>{x.title}</Text>
-        <Pill
-          text={x.status === 'pending' ? '동의 대기' : x.status === 'approved' ? '손님 동의' : '손님 거절'}
-          tone={x.status === 'pending' ? 'warn' : x.status === 'approved' ? 'ok' : 'mut'}
-        />
+    <View style={[s.extra, x.status === 'pending' && s.extraWait]}>
+      <View style={s.exRow}>
+        {x.photoUri ? <Image source={{ uri: x.photoUri }} style={s.exPh} accessibilityLabel="추가 작업 근거 사진" /> : null}
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={s.exHead}>
+            <Text style={s.exTitle} numberOfLines={1}>
+              {x.title}
+            </Text>
+            <Pill
+              text={x.status === 'pending' ? '동의 대기' : x.status === 'approved' ? '손님 동의' : '손님 거절'}
+              tone={x.status === 'pending' ? 'warn' : x.status === 'approved' ? 'ok' : 'mut'}
+            />
+          </View>
+          <Text style={s.exAmt}>+ {won(x.amount)}</Text>
+          <Text style={s.exWhy}>{x.reason}</Text>
+          {x.alt ? <Text style={s.exAlt}>거절하면: {x.alt}</Text> : null}
+        </View>
       </View>
-      <Text style={s.exAmt}>+ {won(x.amount)}</Text>
-      <Text style={s.exWhy}>{x.reason}</Text>
-      {x.photoUri ? <Image source={{ uri: x.photoUri }} style={s.exPh} accessibilityLabel="추가 작업 근거 사진" /> : null}
-      {x.alt ? <Text style={s.exAlt}>거절하면: {x.alt}</Text> : null}
       {x.status === 'pending' && demo ? (
         <View style={s.demoRow}>
-          <Btn label="시연: 손님 동의" kind="line" onPress={() => onAnswer(true)} style={{ flex: 1 }} />
-          <Btn label="시연: 손님 거절" kind="line" onPress={() => onAnswer(false)} style={{ flex: 1 }} />
+          <Btn label="시연: 손님 동의" kind="line" onPress={() => onAnswer(true)} style={s.flex} />
+          <Btn label="시연: 손님 거절" kind="line" onPress={() => onAnswer(false)} style={s.flex} />
         </View>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  stageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stageN: { fontSize: 13, color: C.mut },
-  stageNames: { flexDirection: 'row', gap: 4, marginTop: -6 },
-  stageName: { flex: 1, fontSize: 11, color: C.mut, textAlign: 'center' },
-  stageNameOn: { color: C.accText, fontWeight: '700' },
-  hr: { height: StyleSheet.hairlineWidth, backgroundColor: C.line, marginVertical: 4 },
-  noteK: { fontSize: 13, color: C.mut },
-  noteV: { fontSize: 15, color: C.ink, lineHeight: 22 },
-  exT: { fontSize: 16, fontWeight: '800', color: C.ink },
-  exB: { fontSize: 14, color: C.ink, lineHeight: 20 },
+  flex: { flex: 1 },
+  footRow: { flexDirection: 'row', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  title: { flex: 1, fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: -0.4 },
+  panel: { borderWidth: 1, borderColor: C.line, borderRadius: 14, backgroundColor: '#fff', overflow: 'hidden' },
+  prop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 14, paddingVertical: 11 },
+  propLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  propK: { width: 74, fontSize: 14, color: C.mut, lineHeight: 18 },
+  propV: { flex: 1, gap: 2 },
+  propVRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  propVT: { fontSize: 14, color: C.ink, fontWeight: '600', lineHeight: 18 },
+  propStrong: { fontWeight: '800', fontSize: 15 },
+  propSub: { fontSize: 12, color: C.accText },
+  tag: { backgroundColor: '#e4f6f5', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  tagT: { fontSize: 11, fontWeight: '700', color: '#0b7f7e' },
+  tabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
+  tabOn: { borderBottomColor: C.acc },
+  tabT: { fontSize: 14, color: C.mut, fontWeight: '600' },
+  tabTOn: { color: C.accText, fontWeight: '800' },
+  tabBody: { padding: 12, gap: 10 },
+  hint: { fontSize: 13, color: C.mut, lineHeight: 19 },
+  h: { fontSize: 16, fontWeight: '800', color: C.ink },
+  extra: { borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12, gap: 8, backgroundColor: '#fff' },
+  extraWait: { borderColor: '#f0d27a', backgroundColor: '#fffcf0' },
+  exRow: { flexDirection: 'row', gap: 12 },
   exHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  exTitle: { fontSize: 16, fontWeight: '700', color: C.ink, flexShrink: 1 },
-  exAmt: { fontSize: 18, fontWeight: '800', color: C.accText },
-  exWhy: { fontSize: 14, color: C.ink, lineHeight: 20 },
-  exPh: { width: 120, height: 120, borderRadius: 12, backgroundColor: C.soft },
-  exAlt: { fontSize: 13, color: C.mut },
-  demoRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  exTitle: { fontSize: 15, fontWeight: '700', color: C.ink, flexShrink: 1 },
+  exAmt: { fontSize: 17, fontWeight: '800', color: C.accText },
+  exWhy: { fontSize: 13, color: C.ink, lineHeight: 19 },
+  exPh: { width: 72, height: 72, borderRadius: 10, backgroundColor: C.soft },
+  exAlt: { fontSize: 12, color: C.mut },
+  demoRow: { flexDirection: 'row', gap: 8 },
   payK: { fontSize: 13, color: '#c9cbd1' },
   payV: { fontSize: 26, fontWeight: '800', color: '#fff' },
   payS: { fontSize: 13, color: '#c9cbd1', lineHeight: 19 },
-  ev: { flexDirection: 'row', gap: 10, paddingVertical: 4 },
-  evT: { fontSize: 12, color: C.mut, width: 92 },
-  evX: { flex: 1, fontSize: 14, color: C.ink, lineHeight: 20 },
+  logHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  logSub: { fontSize: 12, color: C.mut },
+  log: { borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#fff' },
+  ev: { flexDirection: 'row', gap: 10, minHeight: 34 },
+  evRail: { width: 16, alignItems: 'center' },
+  evDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#0ea5a4', alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  evOpen: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.acc, backgroundColor: '#fff', marginTop: 1 },
+  evLine: { flex: 1, width: 2, backgroundColor: '#dfe7e7', marginVertical: 2 },
+  evT: { width: 42, fontSize: 12, color: C.mut, lineHeight: 18 },
+  evX: { flex: 1, fontSize: 14, color: C.ink, lineHeight: 18, paddingBottom: 10 },
+  evNext: { backgroundColor: C.accSoft, borderRadius: 10, marginHorizontal: -8, paddingHorizontal: 8, paddingTop: 6, minHeight: 0 },
+  evNextT: { color: C.accText, fontWeight: '700', paddingBottom: 6 },
 });

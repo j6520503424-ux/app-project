@@ -1,14 +1,18 @@
-import { BOOKING_LABEL, Btn, byTime, Card, Chips, colors as C, DemoBadge, H, pendingExtra, Pill, Screen, useAuth, useBiz, won, ymd } from '@matgim/core';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+  Btn, byTime, Card, colors as C, DemoBadge, pendingExtra, Pill, replyLeft, Screen, toMin, useAuth, useBiz, won, ymd,
+} from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { JobCard } from '@/features/job-card';
+import { run } from '@/features/notify';
 
 const isToday = (iso?: string) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
 
 export default function Today() {
-  const { shop, jobs, tier, bookings, profile } = useBiz();
+  const { shop, jobs, tier, bookings, profile, checkIn } = useBiz();
   const { auth } = useAuth();
   const [tab, setTab] = useState<'open' | 'done'>('open');
   if (!shop) return null;
@@ -17,45 +21,90 @@ export default function Today() {
   const waiting = open.filter((j) => pendingExtra(j)).length;
   const paidToday = done.filter((j) => isToday(j.payment?.paidAt)).reduce((a, j) => a + (j.payment?.total ?? 0), 0);
   const list = tab === 'open' ? open : done;
-  const today = ymd(new Date());
+  const now = new Date();
+  const today = ymd(now);
+  const nowM = now.getHours() * 60 + now.getMinutes();
   const todays = bookings.filter((b) => b.date === today && b.status === 'confirmed').sort(byTime);
-  const asks = bookings.filter((b) => b.status === 'requested').length;
+  const next = todays[0];
+  const lateMin = next ? nowM - toMin(next.time) : 0;
+  const asks = bookings.filter((b) => b.status === 'requested');
+  const soonest = Math.min(...asks.map((b) => replyLeft(b, profile.booking) ?? 1e9));
+  const dateText = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
   return (
-    <Screen
-      tabs
-      title={shop.name}
-      right={<Pill text={`${tier.name} ${Math.round(tier.rate * 1000) / 10}%`} tone="dark" />}
-      footer={<Btn label="예약 없이 온 손님 접수" kind="line" onPress={() => router.push('/walkin')} />}>
+    <Screen tabs footer={<Btn label="예약 없이 온 손님 접수" kind="line" onPress={() => router.push('/walkin')} />}>
+      <View style={s.brand}>
+        <Ionicons name="car-sport" size={18} color={C.acc} />
+        <Text style={s.brandT}>맡김 사장님</Text>
+        <View style={{ flex: 1 }} />
+        <Pill text={`${tier.name} ${Math.round(tier.rate * 1000) / 10}%`} tone="dark" />
+      </View>
+      <View>
+        <Text style={s.shop} accessibilityRole="header" numberOfLines={1}>
+          {shop.name}
+        </Text>
+        <Text style={s.date}>{dateText}</Text>
+      </View>
       {auth.demo ? <DemoBadge text="시연 모드 · 손님에게 실제 알림은 안 가요" /> : null}
 
-      {asks ? (
-        <Card tone="acc" onPress={() => router.push('/bookings')} label={`새 예약 요청 ${asks}건`}>
-          <Text style={s.askT}>새 예약 요청 {asks}건</Text>
-          <Text style={s.askB}>수락하면 손님에게 확정 알림이 가요 ›</Text>
-        </Card>
+      <View style={s.stats}>
+        <Stat k="작업 중" v={String(open.filter((j) => j.stage < 3).length)} />
+        <Stat k="동의 대기" v={String(waiting)} warn={waiting > 0} />
+        <Stat k="오늘 결제" v={won(paidToday)} wide />
+      </View>
+
+      {asks.length ? (
+        <Pressable onPress={() => router.push('/bookings')} style={s.ask} accessibilityRole="button" accessibilityLabel={`답할 예약 요청 ${asks.length}건`}>
+          <Ionicons name="chatbubble-ellipses" size={18} color={C.acc} />
+          <Text style={s.askT}>
+            답할 요청 {asks.length}
+            {soonest < 1e9 ? <Text style={s.askS}> · {soonest <= 0 ? '곧 자동 취소' : soonest < 60 ? `${soonest}분 남음` : `${Math.floor(soonest / 60)}시간 남음`}</Text> : null}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={C.mut} />
+        </Pressable>
       ) : null}
-      {todays.length ? (
-        <>
-          <H sub="손님이 오면 눌러서 ‘도착 · 접수’ 하세요.">{`오늘 올 예약 ${todays.length}`}</H>
-          {todays.slice(0, 4).map((b) => (
-            <Card key={b.id} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: b.id } })} label={`${b.time} ${b.item}`}>
-              <View style={s.bk}>
-                <Text style={s.bkT}>{b.time}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.bkI} numberOfLines={1}>{b.item}</Text>
-                  <Text style={s.bkS} numberOfLines={1}>{b.service}</Text>
-                </View>
-                <Pill text={BOOKING_LABEL[b.status].text} tone="ok" />
-              </View>
-            </Card>
-          ))}
-        </>
+
+      {next ? (
+        <View style={s.next}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.nextK}>{lateMin > 10 ? `다음 손님 · ${lateMin}분 지났어요` : '다음 손님'}</Text>
+            <Text style={s.nextT}>{next.time}</Text>
+            <Text style={s.nextI} numberOfLines={1}>
+              {next.item.split(' · ')[0]} · {next.service}
+            </Text>
+          </View>
+          <View style={{ gap: 6, alignItems: 'flex-end' }}>
+            <Pressable
+              style={s.nextBtn}
+              accessibilityRole="button"
+              accessibilityLabel={`${next.time} ${next.item} 도착 접수`}
+              onPress={() =>
+                run(async () => {
+                  const j = await checkIn(next.id);
+                  router.push({ pathname: '/job/[id]', params: { id: j.id } });
+                })
+              }>
+              <Text style={s.nextBtnT}>도착 · 접수</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push({ pathname: '/booking/[id]', params: { id: next.id } })} hitSlop={6} accessibilityRole="button">
+              <Text style={s.nextMore}>예약 보기 ›</Text>
+            </Pressable>
+          </View>
+        </View>
       ) : null}
+      {todays.length > 1 ? (
+        <Pressable onPress={() => router.push('/bookings')} accessibilityRole="button" hitSlop={4}>
+          <Text style={s.after}>
+            그다음 {todays[1].time} {todays[1].item.split(' · ')[0]}
+            {todays.length > 2 ? ` 외 ${todays.length - 2}건` : ''} ›
+          </Text>
+        </Pressable>
+      ) : null}
+
       {!profile.menu.length ? (
         <Card tone="soft" onPress={() => router.push('/profile/menu')} label="가격표 넣기">
-          <Text style={s.askT}>가격표를 넣어야 예약을 받을 수 있어요</Text>
-          <Text style={s.askB}>손님은 가격표에서 작업을 골라 예약해요 ›</Text>
+          <Text style={s.wT}>가격표를 넣어야 예약을 받을 수 있어요</Text>
+          <Text style={s.wB}>손님은 가격표에서 작업을 골라 예약해요 ›</Text>
         </Card>
       ) : null}
 
@@ -68,55 +117,71 @@ export default function Today() {
         </Card>
       ) : (
         <>
-          <View style={s.stats}>
-            <Stat k="진행 중" v={`${open.length}건`} />
-            <Stat k="손님 동의 대기" v={`${waiting}건`} warn={waiting > 0} />
-            <Stat k="오늘 결제" v={won(paidToday)} />
+          <View style={s.listHead}>
+            <Text style={s.h} accessibilityRole="header">
+              {tab === 'open' ? '진행 중인 작업' : '끝난 일'}
+            </Text>
+            <View style={s.seg} accessibilityRole="tablist">
+              {(['open', 'done'] as const).map((v) => (
+                <Pressable key={v} onPress={() => setTab(v)} accessibilityRole="tab" accessibilityState={{ selected: tab === v }} style={[s.segB, tab === v && s.segOn]}>
+                  <Text style={[s.segT, tab === v && s.segTOn]}>{v === 'open' ? `진행 ${open.length}` : `끝남 ${done.length}`}</Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
-          <Chips
-            options={[
-              { value: 'open', label: `진행 중 ${open.length}` },
-              { value: 'done', label: `끝난 일 ${done.length}` },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
           {list.length ? (
             list.map((j) => <JobCard key={j.id} job={j} industry={shop.industry} />)
           ) : (
-            <Card tone="soft">
-              <Text style={s.empty}>{tab === 'open' ? '진행 중인 일이 없어요.' : '아직 끝난 일이 없어요.'}</Text>
-            </Card>
+            <Text style={s.empty}>{tab === 'open' ? '진행 중인 일이 없어요.' : '아직 끝난 일이 없어요.'}</Text>
           )}
+          {tab === 'open' ? <Text style={s.foot}>손님 동의 없이 붙은 추가금은 결제에 들어가지 않아요.</Text> : null}
         </>
       )}
-      {jobs.length > 0 && tab === 'open' ? <H sub="손님 동의 없이 붙은 추가금은 결제에 들어가지 않아요.">추가금은 동의를 받은 것만</H> : null}
     </Screen>
   );
 }
 
-function Stat({ k, v, warn }: { k: string; v: string; warn?: boolean }) {
+function Stat({ k, v, warn, wide }: { k: string; v: string; warn?: boolean; wide?: boolean }) {
   return (
-    <View style={[s.stat, warn && s.statWarn]}>
+    <View style={[s.stat, wide && { flex: 1.6 }, warn && s.statWarn]}>
       <Text style={s.statK}>{k}</Text>
-      <Text style={[s.statV, warn && { color: '#8a5a00' }]}>{v}</Text>
+      <Text style={[s.statV, warn && { color: '#8a5a00' }]} numberOfLines={1}>
+        {v}
+      </Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wT: { fontSize: 18, fontWeight: '800', color: C.ink },
-  askT: { fontSize: 16, fontWeight: '800', color: C.ink },
-  askB: { fontSize: 13, color: C.mut },
-  bk: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bkT: { fontSize: 17, fontWeight: '800', color: C.accText, width: 52 },
-  bkI: { fontSize: 16, fontWeight: '700', color: C.ink },
-  bkS: { fontSize: 13, color: C.mut },
-  wB: { fontSize: 15, color: C.ink, lineHeight: 22 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brandT: { fontSize: 14, fontWeight: '700', color: C.ink },
+  shop: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
+  date: { fontSize: 14, color: C.mut, marginTop: 2 },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, backgroundColor: C.soft, borderRadius: 14, padding: 12, gap: 2 },
+  stat: { flex: 1, backgroundColor: C.soft, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 12, gap: 4 },
   statWarn: { backgroundColor: '#fff3d6' },
   statK: { fontSize: 12, color: C.mut },
-  statV: { fontSize: 17, fontWeight: '800', color: C.ink },
-  empty: { fontSize: 15, color: C.mut, textAlign: 'center', paddingVertical: 8 },
+  statV: { fontSize: 19, fontWeight: '800', color: C.ink },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.accSoft, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
+  askT: { flex: 1, fontSize: 15, fontWeight: '800', color: C.ink },
+  askS: { fontWeight: '600', color: C.accText },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderColor: C.acc, backgroundColor: '#fffaf6', borderRadius: 18, padding: 16 },
+  nextK: { fontSize: 13, color: C.mut, fontWeight: '600' },
+  nextT: { fontSize: 28, fontWeight: '800', color: C.accText, letterSpacing: -0.5 },
+  nextI: { fontSize: 15, fontWeight: '700', color: C.ink },
+  nextBtn: { backgroundColor: C.acc, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  nextBtnT: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  nextMore: { fontSize: 13, color: C.mut, fontWeight: '600' },
+  after: { fontSize: 13, color: C.mut, marginTop: -4, paddingHorizontal: 4 },
+  wT: { fontSize: 16, fontWeight: '800', color: C.ink },
+  wB: { fontSize: 14, color: C.ink, lineHeight: 21 },
+  listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+  h: { fontSize: 18, fontWeight: '800', color: C.ink },
+  seg: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: 10, padding: 3 },
+  segB: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
+  segOn: { backgroundColor: '#fff' },
+  segT: { fontSize: 13, color: C.mut, fontWeight: '600' },
+  segTOn: { color: C.ink, fontWeight: '800' },
+  empty: { fontSize: 15, color: C.mut, textAlign: 'center', paddingVertical: 20 },
+  foot: { fontSize: 12, color: C.mut, textAlign: 'center' },
 });
