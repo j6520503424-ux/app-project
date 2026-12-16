@@ -1,4 +1,4 @@
-import { Btn, colors as C, Chips, digitsOnly, Field, formatBizNo, formatTel, H, INDUSTRIES, isBizNo, isTel, type IndustryId, type ShopInput } from '@matgim/core';
+import { Btn, colors as C, Chips, digitsOnly, Field, formatBizNo, formatTel, H, INDUSTRIES, INDUSTRY_GROUPS, isBizNo, isTel, type IndustryId, type ShopInput } from '@matgim/core';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BANKS } from './banks';
@@ -58,23 +58,32 @@ type P = { d: ShopDraft; set: (p: Partial<ShopDraft>) => void; errors: Errors };
 
 export function IndustryPicker({ d, set }: P) {
   return (
-    <View style={s.grid} accessibilityRole="radiogroup">
-      {INDUSTRIES.map((i) => {
-        const on = d.industry === i.id;
-        return (
-          <Pressable
-            key={i.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            onPress={() => set({ industry: i.id })}
-            style={[s.ind, on && s.indOn]}>
-            <Text style={[s.indT, on && s.indTOn]}>{i.name}</Text>
-            <Text style={s.indSub} numberOfLines={2}>
-              {i.stages.slice(1, 4).join(' → ')}
-            </Text>
-          </Pressable>
-        );
-      })}
+    <View style={s.groups} accessibilityRole="radiogroup">
+      {INDUSTRY_GROUPS.map((g) => (
+        <View key={g} style={s.group}>
+          <Text style={s.groupT}>{g}</Text>
+          <View style={s.grid}>
+            {INDUSTRIES.filter((i) => i.group === g).map((i) => {
+              const on = d.industry === i.id;
+              return (
+                <Pressable
+                  key={i.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => set({ industry: i.id })}
+                  style={[s.ind, on && s.indOn]}>
+                  <Text style={[s.indT, on && s.indTOn]} numberOfLines={1} adjustsFontSizeToFit>
+                    {i.name}
+                  </Text>
+                  <Text style={s.indSub} numberOfLines={2}>
+                    {i.stages.slice(1, 4).join(' → ')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -180,10 +189,13 @@ const s = StyleSheet.create({
   bbBtns: { flexDirection: 'row', gap: 8 },
   bbBtn: { flex: 1, minHeight: 46 },
   bbHint: { fontSize: 13, color: C.mut, lineHeight: 19 },
+  groups: { gap: 22 },
+  group: { gap: 10 },
+  groupT: { fontSize: 14, fontWeight: '700', color: C.mut },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  ind: { width: '48%', flexGrow: 1, minHeight: 76, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, padding: 14, gap: 4, justifyContent: 'center' },
+  ind: { width: '48%', flexGrow: 1, minHeight: 72, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, padding: 14, gap: 4, justifyContent: 'center' },
   indOn: { borderColor: C.accText, backgroundColor: C.accSoft },
-  indT: { fontSize: 17, fontWeight: '700', color: C.ink },
+  indT: { fontSize: 16, fontWeight: '700', color: C.ink },
   indTOn: { color: C.accText },
   indSub: { fontSize: 12, color: C.mut },
   err: { fontSize: 13, color: C.danger, marginTop: -6 },
