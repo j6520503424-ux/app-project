@@ -12,22 +12,27 @@ import { Empty } from '@/features/parts';
 const dur = (m: number) => (m < 60 ? `${m}분` : m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m / 60}시간`);
 
 export default function Book() {
-  const p = useLocalSearchParams<{ id: string; menu?: string }>();
-  const { shopOf, jobs, book } = useMarket();
+  const p = useLocalSearchParams<{ id: string; menu?: string; item?: string; change?: string }>();
+  const { shopOf, jobs, bookings, book, reschedule } = useMarket();
   const m = shopOf(p.id);
+  // 시간 바꾸기: 그 예약의 작업 · 맡길 것은 그대로, 날짜 · 시간만 다시 고른다
+  const orig = p.change ? bookings.find((b) => b.id === p.change) : undefined;
   const prof = withDefaults(m?.shop.profile);
   const ind = industryOf(m?.shop.industry);
-  const [menuId, setMenuId] = useState<string | undefined>(p.menu ?? prof.menu.find((x) => x.price > 0)?.id);
+  const [menuId, setMenuId] = useState<string | undefined>(orig?.menuId ?? p.menu ?? prof.menu.find((x) => x.price > 0)?.id);
   const menu = prof.menu.find((x) => x.id === menuId);
   const days = Array.from({ length: prof.booking.days }, (_, i) => addDaysYmd(ymd(new Date()), i));
-  const slotsOf = (d: string) => (m && menu ? slotsFor(prof, d, m.bookings, { minutes: menu.minutes }) : []);
+  const slotsOf = (d: string) => (m && menu ? slotsFor(prof, d, m.bookings, { minutes: menu.minutes, exceptId: orig?.id }) : []);
   const firstOpen = days.find((d) => slotsOf(d).some((x) => x.left > 0));
   const [date, setDate] = useState<string | undefined>(firstOpen);
   const [time, setTime] = useState<string | undefined>();
   // 전에 이 업종에 맡긴 것이 있으면 채워 둔다
-  const prev = jobs.find((j) => shopOf(j.shopId)?.shop.industry === m?.shop.industry);
-  const [item, setItem] = useState(prev?.item ?? '');
-  const [request, setRequest] = useState('');
+  const mine = [...jobs.map((j) => ({ shopId: j.shopId, item: j.item, at: j.createdAt })), ...bookings.map((b) => ({ shopId: b.shopId, item: b.item, at: b.createdAt }))]
+    .filter((x) => shopOf(x.shopId)?.shop.industry === m?.shop.industry)
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const known = [...new Set(mine.map((x) => x.item))].slice(0, 4);
+  const [item, setItem] = useState(orig?.item ?? p.item ?? known[0] ?? '');
+  const [request, setRequest] = useState(orig?.request ?? '');
   const [busy, setBusy] = useState(false);
   if (!m) return <Screen onBack={() => router.back()} title="예약"><Empty icon="storefront-outline" title="가게를 찾지 못했어요" /></Screen>;
 
@@ -38,6 +43,11 @@ export default function Book() {
       if (!menu || !date || !time) return;
       setBusy(true);
       try {
+        if (orig) {
+          await reschedule(orig.id, date, time);
+          router.back();
+          return;
+        }
         const b = await book({ shopId: m.shop.id, menuId: menu.id, date, time, item, request });
         router.replace({ pathname: '/booking/[id]', params: { id: b.id, fresh: '1' } });
       } finally {
@@ -48,10 +58,19 @@ export default function Book() {
   return (
     <Screen
       onBack={() => router.back()}
-      title={`${m.shop.name} 예약`}
-      footer={<Btn label={ready ? `${dateLabel(date!, true)} ${time} 예약 요청` : !time ? '시간을 골라 주세요' : `${ind.itemLabel}을(를) 적어 주세요`} onPress={submit} disabled={!ready} busy={busy} />}>
-      <Text style={s.h}>작업</Text>
-      <View style={{ gap: 6 }} accessibilityRole="radiogroup">
+      title={orig ? '예약 시간 바꾸기' : `${m.shop.name} 예약`}
+      footer={<Btn label={ready ? `${dateLabel(date!, true)} ${time} ${orig ? '으로 바꾸기' : '예약 요청'}` : !time ? '시간을 골라 주세요' : `${ind.itemLabel}을(를) 적어 주세요`} onPress={submit} disabled={!ready} busy={busy} />}>
+      {orig ? (
+        <View style={s.chg}>
+          <Text style={s.chgK}>지금 예약</Text>
+          <Text style={s.chgV}>
+            {dateLabel(orig.date, true)} {orig.time} · {orig.service}
+          </Text>
+          <Text style={s.small}>새 시간을 고르면 사장님이 다시 확인해요{prof.booking.auto ? ' (이 가게는 빈 시간이면 바로 확정)' : ''}. 확인 전까지 원래 시간은 비워져요.</Text>
+        </View>
+      ) : null}
+      {orig ? null : <Text style={s.h}>작업</Text>}
+      <View style={[{ gap: 6 }, orig && { display: 'none' }]} accessibilityRole="radiogroup">
         {prof.menu.map((x) => {
           const on = x.id === menuId;
           return (
@@ -126,8 +145,24 @@ export default function Book() {
       )}
       {menu && time ? <Text style={s.small}>{timeRange(time, menu.minutes)} 동안 맡겨요 (예상)</Text> : null}
 
-      <Field label={`맡길 ${ind.itemLabel}`} value={item} onChangeText={setItem} placeholder={`예: ${ind.itemHint}`} maxLength={40} />
-      <Field label="사장님께 (선택)" value={request} onChangeText={setRequest} placeholder="예: 시트에 커피 얼룩이 있어요" maxLength={120} multiline />
+      {orig ? null : (
+        <>
+          <Field label={`맡길 ${ind.itemLabel}`} value={item} onChangeText={setItem} placeholder={`예: ${ind.itemHint}`} maxLength={40} />
+          {known.length ? (
+            <View style={s.known}>
+              <Text style={s.knownK}>전에 맡긴 것</Text>
+              {known.map((k) => (
+                <Pressable key={k} onPress={() => setItem(k)} style={[s.knownC, item === k && s.knownOn]} accessibilityRole="button" accessibilityLabel={`${k} 채우기`}>
+                  <Text style={[s.knownT, item === k && { color: '#fff' }]} numberOfLines={1}>
+                    {k}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <Field label="사장님께 (선택)" value={request} onChangeText={setRequest} placeholder="예: 시트에 커피 얼룩이 있어요" maxLength={120} multiline />
+        </>
+      )}
 
       {menu ? (
         <View style={s.sum}>
@@ -146,6 +181,14 @@ export default function Book() {
 }
 
 const s = StyleSheet.create({
+  chg: { backgroundColor: C.accSoft, borderRadius: 14, padding: 14, gap: 4 },
+  chgK: { fontSize: 12, fontWeight: '700', color: C.accText },
+  chgV: { fontSize: 16, fontWeight: '800', color: C.ink },
+  known: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: -6 },
+  knownK: { fontSize: 12, color: C.mut, marginRight: 2 },
+  knownC: { maxWidth: 200, borderRadius: 99, borderWidth: 1, borderColor: C.line, paddingHorizontal: 11, paddingVertical: 6 },
+  knownOn: { backgroundColor: C.ink, borderColor: C.ink },
+  knownT: { fontSize: 13, color: C.ink, fontWeight: '600' },
   h: { fontSize: 16, fontWeight: '800', color: C.ink, marginTop: 6 },
   hSub: { fontSize: 13, fontWeight: '600', color: C.mut },
   menu: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11 },

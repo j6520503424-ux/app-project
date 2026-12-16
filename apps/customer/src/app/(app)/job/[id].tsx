@@ -134,6 +134,21 @@ export default function JobPage() {
         )
       ) : null}
 
+      {j.payment ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Btn label="영수증 보기" kind="line" onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: j.id } })} style={{ flex: 1 }} />
+          <Btn
+            label="다시 맡기기"
+            kind="line"
+            onPress={() => {
+              const menu = prof.menu.find((k) => k.name === j.service);
+              router.push({ pathname: '/book/[id]', params: { id: m.shop.id, item: j.item, ...(menu ? { menu: menu.id } : {}) } });
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
+      ) : null}
+
       <View style={s.money}>
         <View style={s.mRow}>
           <Text style={s.mK}>{j.service}</Text>

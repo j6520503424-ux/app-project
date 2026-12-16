@@ -20,6 +20,14 @@ export type MarketData = {
   jobs: Job[];
   points: number;
   pointLog: PointLine[];
+  /** 찜한 가게 id (최근 찜이 앞) */
+  likes?: string[];
+  /** 최근 본 가게 id (최근이 앞, 12개까지) */
+  recent?: string[];
+  /** 최근 검색어 (8개까지) */
+  searches?: string[];
+  /** 알림함을 마지막으로 본 시각 */
+  seenAt?: string;
 };
 
 /** 시연 데이터 모양이 바뀌면 올린다. */

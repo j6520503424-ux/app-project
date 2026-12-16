@@ -2,6 +2,8 @@ import { colors as C, industryOf, totalOf, withDefaults, won, type Extra, type J
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useViewer } from './viewer';
+
 /**
  * 맡긴 일을 가게와 주고받은 메시지처럼 보여 준다.
  * 사장님 앱이 남긴 진행 기록(events)과 사진을 손님 말투의 말풍선으로 바꾼다. 기록은 고칠 수 없어서 그대로 대화 내역이 된다.
@@ -53,23 +55,31 @@ export function ShopAvatar({ m, size = 36 }: { m: MarketShop; size?: number }) {
   );
 }
 
-/** 사진 1~4장: 1장은 크게, 여러 장은 줄로 */
+/** 사진 1~4장: 1장은 크게, 여러 장은 줄로. 누르면 크게 본다. */
 export function Photos({ uris, max = 4, wide }: { uris: string[]; max?: number; wide?: boolean }) {
+  const viewer = useViewer();
   if (!uris.length) return null;
-  if (uris.length === 1) return <Image source={{ uri: uris[0] }} style={[s.one, wide && { aspectRatio: 2 }]} accessibilityLabel="가게가 보낸 사진" />;
+  if (uris.length === 1)
+    return (
+      <Pressable onPress={() => viewer.open(uris)} accessibilityRole="button" accessibilityLabel="가게가 보낸 사진 크게 보기">
+        <Image source={{ uri: uris[0] }} style={[s.one, wide && { aspectRatio: 2 }]} accessibilityIgnoresInvertColors />
+        {viewer.node}
+      </Pressable>
+    );
   const shown = uris.slice(0, max);
   return (
     <View style={s.grid}>
       {shown.map((u, i) => (
-        <View key={u + i} style={s.cell}>
-          <Image source={{ uri: u }} style={s.fill} accessibilityLabel="가게가 보낸 사진" />
+        <Pressable key={u + i} style={s.cell} onPress={() => viewer.open(uris, i)} accessibilityRole="button" accessibilityLabel={`가게가 보낸 사진 ${i + 1} 크게 보기`}>
+          <Image source={{ uri: u }} style={s.fill} accessibilityIgnoresInvertColors />
           {i === shown.length - 1 && uris.length > max ? (
             <View style={s.more}>
               <Text style={s.moreT}>+{uris.length - max}</Text>
             </View>
           ) : null}
-        </View>
+        </Pressable>
       ))}
+      {viewer.node}
     </View>
   );
 }

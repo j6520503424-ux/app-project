@@ -86,6 +86,9 @@ export default function BookingDetail() {
       </View>
 
       {b.status === 'done' && b.jobId ? <Btn label="맡긴 일 진행 보기" onPress={() => router.push({ pathname: '/job/[id]', params: { id: b.jobId! } })} /> : null}
+      {!isActive(b) ? (
+        <Btn label="같은 작업으로 다시 예약" kind={b.status === 'done' ? 'line' : 'primary'} onPress={() => router.push({ pathname: '/book/[id]', params: { id: m.shop.id, menu: b.menuId, item: b.item } })} />
+      ) : null}
 
       {isActive(b) && b.status !== 'proposed' ? (
         canceling ? (
@@ -108,7 +111,10 @@ export default function BookingDetail() {
             <Btn label="취소 안 할래요" kind="ghost" onPress={() => setCanceling(false)} />
           </Card>
         ) : (
-          <Btn label="예약 취소" kind="line" onPress={() => setCanceling(true)} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Btn label="시간 바꾸기" kind="line" onPress={() => router.push({ pathname: '/book/[id]', params: { id: m.shop.id, change: b.id } })} style={{ flex: 1 }} />
+            <Btn label="예약 취소" kind="line" onPress={() => setCanceling(true)} style={{ flex: 1 }} />
+          </View>
         )
       ) : null}
 

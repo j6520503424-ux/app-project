@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  colors as C, etaOf, headline, industryOf, openState, pendingExtra, ratingText, reviewSummary, totalOf, withDefaults, won,
+  colors as C, etaOf, headline, industryOf, openState, pendingExtra, ratingText, reviewSummary, totalOf, useMarket, withDefaults, won,
   type IndustryId, type Job, type MarketShop,
 } from '@matgim/core';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -79,6 +79,7 @@ export function ShopCard({ m, style }: { m: MarketShop; style?: ViewStyle }) {
 
 /** 가게 찾기 목록: 왼쪽 사진, 오른쪽 이름 · 후기 · 맡김 보호 · 가격 */
 export function ShopRow({ m }: { m: MarketShop }) {
+  const liked = useMarket().likes.includes(m.shop.id);
   const p = withDefaults(m.shop.profile);
   const ind = industryOf(m.shop.industry);
   const sum = reviewSummary(m.reviews);
@@ -98,9 +99,12 @@ export function ShopRow({ m }: { m: MarketShop }) {
         </View>
       </View>
       <View style={s.rowBody}>
-        <Text style={s.name} numberOfLines={1}>
-          {m.shop.name}
-        </Text>
+        <View style={s.line}>
+          <Text style={[s.name, { flexShrink: 1 }]} numberOfLines={1}>
+            {m.shop.name}
+          </Text>
+          {liked ? <Ionicons name="heart" size={14} color="#e03131" accessibilityLabel="찜한 가게" /> : null}
+        </View>
         <View style={s.line}>
           {sum.count ? (
             <Text style={s.rowMeta}>

@@ -31,7 +31,18 @@ type Market = {
   reviews: Review[];
   points: number;
   pointLog: PointLine[];
+  likes: string[];
+  recent: string[];
+  searches: string[];
+  seenAt: string;
+  toggleLike: (shopId: string) => Promise<boolean>;
+  viewShop: (shopId: string) => Promise<void>;
+  addSearch: (q: string) => Promise<void>;
+  clearSearches: () => Promise<void>;
+  markSeen: () => Promise<void>;
   book: (x: BookInput) => Promise<Booking>;
+  /** 내가 예약 시간을 바꾼다. 사장님이 다시 확인한다 (바로 확정 가게면 바로 확정) */
+  reschedule: (id: string, date: string, time: string) => Promise<Booking>;
   cancelBooking: (id: string, reason: string) => Promise<void>;
   /** 사장님이 바꾸자고 한 시간에 답 */
   answerProposal: (id: string, ok: boolean) => Promise<void>;
@@ -126,6 +137,26 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
       reviews: shops.flatMap((s) => s.reviews).filter((r) => r.customerPhone === me),
       points: d?.points ?? 0,
       pointLog: d?.pointLog ?? [],
+      likes: d?.likes ?? [],
+      recent: d?.recent ?? [],
+      searches: d?.searches ?? [],
+      seenAt: d?.seenAt ?? '',
+      async toggleLike(id) {
+        const on = !(ref.current?.likes ?? []).includes(id);
+        await change((x) => ({ ...x, likes: on ? [id, ...(x.likes ?? [])] : (x.likes ?? []).filter((k) => k !== id) }));
+        return on;
+      },
+      async viewShop(id) {
+        if ((ref.current?.recent ?? [])[0] === id) return;
+        await change((x) => ({ ...x, recent: [id, ...(x.recent ?? []).filter((k) => k !== id)].slice(0, 12) }));
+      },
+      async addSearch(q) {
+        const v = q.trim();
+        if (!v || (ref.current?.searches ?? [])[0] === v) return;
+        await change((x) => ({ ...x, searches: [v, ...(x.searches ?? []).filter((k) => k !== v)].slice(0, 8) }));
+      },
+      clearSearches: () => change((x) => ({ ...x, searches: [] })),
+      markSeen: () => change((x) => ({ ...x, seenAt: now() })),
 
       async book(x) {
         const s = mustShop(x.shopId);
@@ -143,6 +174,18 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         };
         await putB(b);
         return b;
+      },
+      async reschedule(id, date, time) {
+        const { s, b } = bookingOf(id);
+        if (!isActive(b)) throw new Error('이미 끝난 예약이에요.');
+        if (b.date === date && b.time === time) throw new Error('지금 예약과 같은 시간이에요.');
+        const profile = withDefaults(s.shop.profile);
+        const ok = slotsFor(profile, date, s.bookings, { minutes: b.minutes, exceptId: b.id }).some((k) => k.time === time && k.left > 0);
+        if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
+        if (s.bookings.some((k) => k.id !== b.id && k.customerPhone === me && isActive(k) && k.date === date)) throw new Error('이 가게에 그날 예약이 이미 있어요.');
+        const nb: Booking = { ...b, date, time, status: profile.booking.auto ? 'confirmed' : 'requested', proposed: undefined, fromConfirmed: undefined, reason: undefined, updatedAt: now() };
+        await putB(nb);
+        return nb;
       },
       async cancelBooking(id, reason) {
         const { b } = bookingOf(id);

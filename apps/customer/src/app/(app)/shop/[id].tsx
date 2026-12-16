@@ -3,19 +3,35 @@ import {
   Btn, colors as C, formatTel, hoursSummary, industryOf, maskKrPhone, openState, priceText, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
-import { notify } from '@/features/notify';
+import { notify, run } from '@/features/notify';
+import { useViewer } from '@/features/viewer';
 import { Empty, IND_ICON, Stars } from '@/features/parts';
 
 const dur = (m: number) => (m >= 60 * 24 ? `${Math.round(m / 1440)}일` : m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
 
+/** 공유: 휴대폰 공유 창. 없으면(웹 일부) 보낼 글을 보여 준다. */
+async function share(name: string, ind: string, address: string) {
+  const message = `${name} (${ind})\n${address}\n맡김 앱 가게 찾기에서 가게 이름으로 찾아 예약할 수 있어요.`;
+  try {
+    await Share.share({ message, title: name });
+  } catch {
+    notify('이렇게 보내 보세요', message);
+  }
+}
+
 /** 가게 화면: 손님이 가격표에서 작업을 골라 바로 예약으로 간다. */
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { shopOf, jobs } = useMarket();
+  const { shopOf, jobs, likes, toggleLike, viewShop } = useMarket();
   const m = shopOf(id);
+  const viewer = useViewer();
+  // 최근 본 가게에 남긴다
+  useEffect(() => {
+    if (id) viewShop(id).catch(() => {});
+  }, [id, viewShop]);
   const [pick, setPick] = useState<string | undefined>();
   const [tab, setTab] = useState<'menu' | 'photo' | 'review' | 'info'>('menu');
   if (!m) return <Screen onBack={() => router.back()} title="가게"><Empty icon="storefront-outline" title="가게를 찾지 못했어요" /></Screen>;
@@ -26,11 +42,28 @@ export default function ShopPage() {
   const reviews = visibleReviews(m.reviews).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const visits = jobs.filter((j) => j.shopId === m.shop.id).length;
   const chosen = p.menu.find((x) => x.id === pick);
+  const liked = likes.includes(m.shop.id);
 
   return (
     <Screen
       onBack={() => router.back()}
       title={m.shop.name}
+      right={
+        <View style={s.acts}>
+          <Pressable onPress={() => share(m.shop.name, ind.name, m.shop.address)} hitSlop={6} style={s.act} accessibilityRole="button" accessibilityLabel="가게 공유">
+            <Ionicons name="share-outline" size={21} color={C.ink} />
+          </Pressable>
+          <Pressable
+            onPress={() => run(async () => notify((await toggleLike(m.shop.id)) ? '찜했어요' : '찜을 풀었어요', '내 정보 › 찜한 가게에서 볼 수 있어요'))}
+            hitSlop={6}
+            style={s.act}
+            accessibilityRole="button"
+            accessibilityState={{ selected: liked }}
+            accessibilityLabel={liked ? '찜 풀기' : '찜하기'}>
+            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={22} color={liked ? '#e03131' : C.ink} />
+          </Pressable>
+        </View>
+      }
       footer={
         <Btn
           label={chosen ? `${chosen.name} 예약하기` : '작업 고르고 예약하기'}
@@ -120,11 +153,11 @@ export default function ShopPage() {
 
       {tab === 'photo' ? (
         <View style={s.gal}>
-          {p.gallery.map((g) => (
-            <View key={g.id} style={s.galCell}>
-              <Image source={{ uri: g.uri }} style={s.galImg} accessibilityLabel={g.caption || '작업 사진'} />
+          {p.gallery.map((g, i) => (
+            <Pressable key={g.id} style={s.galCell} onPress={() => viewer.open(p.gallery.map((k) => k.uri), i)} accessibilityRole="button" accessibilityLabel={`${g.caption || '작업 사진'} 크게 보기`}>
+              <Image source={{ uri: g.uri }} style={s.galImg} accessibilityIgnoresInvertColors />
               {g.caption ? <Text style={s.galCap}>{g.caption}</Text> : null}
-            </View>
+            </Pressable>
           ))}
           {!p.gallery.length ? <Empty icon="images-outline" title="아직 작업 사진이 없어요" /> : null}
         </View>
@@ -150,7 +183,15 @@ export default function ShopPage() {
                 </Text>
               </View>
               <Text style={s.rvT}>{r.text}</Text>
-              {r.photos.length ? <Image source={{ uri: r.photos[0] }} style={s.rvImg} accessibilityLabel="후기 사진" /> : null}
+              {r.photos.length ? (
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {r.photos.slice(0, 3).map((u, i) => (
+                    <Pressable key={u + i} onPress={() => viewer.open(r.photos, i)} accessibilityRole="button" accessibilityLabel="후기 사진 크게 보기">
+                      <Image source={{ uri: u }} style={s.rvImg} accessibilityIgnoresInvertColors />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               {r.points ? <Text style={s.pt}>포인트 지급 후기</Text> : null}
               {r.reply ? (
                 <View style={s.reply}>
@@ -196,11 +237,14 @@ export default function ShopPage() {
           <Text style={s.small}>사업자 정보는 맡김이 확인했어요.</Text>
         </View>
       ) : null}
+      {viewer.node}
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
+  acts: { flexDirection: 'row', gap: 4 },
+  act: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   cover: { height: 190, marginHorizontal: -20, marginTop: -8, backgroundColor: '#eceef2' },
   coverImg: { width: '100%', height: '100%' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -34 },
@@ -241,7 +285,7 @@ const s = StyleSheet.create({
   rv: { gap: 6, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   rvTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rvT: { fontSize: 14, color: C.ink, lineHeight: 21 },
-  rvImg: { width: 120, height: 90, borderRadius: 10 },
+  rvImg: { width: 96, height: 76, borderRadius: 10 },
   pt: { fontSize: 11, color: '#9a9da5' },
   reply: { backgroundColor: C.soft, borderRadius: 10, padding: 10, gap: 2 },
   replyH: { fontSize: 12, fontWeight: '700', color: C.mut },

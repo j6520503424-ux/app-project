@@ -5,12 +5,15 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { notify, run } from '@/features/notify';
+import { inboxOf } from '@/features/inbox';
 import type { Icon } from '@/features/parts';
 
 /** 내 정보: 번호 · 지역 · 포인트 · 내 후기 · 약관 · 로그아웃 */
 export default function Me() {
   const { user, auth } = useAuth();
-  const { me, region, points, reviews, jobs, demo } = useMarket();
+  const { me, region, points, reviews, jobs, bookings, demo, likes, recent, seenAt, shopOf } = useMarket();
+  const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
+  const paid = jobs.filter((j) => j.payment).sort((a, b) => (b.payment?.paidAt ?? '').localeCompare(a.payment?.paidAt ?? ''));
   const phone = user?.phone || me;
   const reset = () =>
     run(async () => {
@@ -42,10 +45,18 @@ export default function Me() {
         <Text style={s.ptL}>내역 ›</Text>
       </Pressable>
 
+      <View style={s.tiles}>
+        <Tile icon="heart" n={likes.length} label="찜한 가게" onPress={() => router.push({ pathname: '/saved', params: { tab: 'like' } })} />
+        <Tile icon="time" n={recent.length} label="최근 본" onPress={() => router.push({ pathname: '/saved', params: { tab: 'recent' } })} />
+        <Tile icon="star" n={reviews.length} label="내 후기" onPress={() => router.push('/my-reviews')} />
+        <Tile icon="notifications" n={unread} label="새 알림" onPress={() => router.push('/inbox')} hot={unread > 0} />
+      </View>
+
       <Group title="이용">
         <Item icon="location-outline" title="지역" value={region} href="/region" />
         <Item icon="receipt-outline" title="맡긴 일" href="/jobs" />
-        <Item icon="calendar-outline" title="예약" href="/bookings" last />
+        <Item icon="calendar-outline" title="예약" href="/bookings" />
+        <Item icon="document-outline" title="최근 영수증" value={paid[0] ? shopOf(paid[0].shopId)?.shop.name : '아직 없어요'} href={paid[0] ? { pathname: '/receipt/[id]', params: { id: paid[0].id } } : undefined} last />
       </Group>
 
       <Group title="알림">
@@ -81,6 +92,16 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function Tile({ icon, n, label, onPress, hot }: { icon: Icon; n: number; label: string; onPress: () => void; hot?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [s.tile, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${label} ${n}`}>
+      <Ionicons name={icon} size={20} color={hot ? '#e03131' : C.accText} />
+      <Text style={s.tileN}>{n}</Text>
+      <Text style={s.tileL}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function Item({ icon, title, value, href, onPress, last }: { icon: Icon; title: string; value?: string; href?: Href; onPress?: () => void; last?: boolean }) {
   const tap = onPress ?? (href ? () => router.push(href) : undefined);
   return (
@@ -107,6 +128,10 @@ const s = StyleSheet.create({
   ptK: { fontSize: 13, color: '#c9cbd0', fontWeight: '600' },
   ptV: { fontSize: 24, color: '#fff', fontWeight: '800' },
   ptL: { fontSize: 14, color: '#fff', fontWeight: '700' },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, alignItems: 'center', gap: 2, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingVertical: 12 },
+  tileN: { fontSize: 18, fontWeight: '800', color: C.ink },
+  tileL: { fontSize: 12, color: C.mut, fontWeight: '600' },
   gT: { fontSize: 13, fontWeight: '700', color: C.mut },
   g: { borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingHorizontal: 14 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
