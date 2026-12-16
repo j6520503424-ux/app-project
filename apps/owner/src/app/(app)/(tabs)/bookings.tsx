@@ -1,5 +1,5 @@
 import {
-  addDaysYmd, Btn, byTime, Card, colors as C, dateLabel, dayBlocked, DemoBadge, hoursOn, isActive, Note, replyLeft, Screen, useAuth, useBiz, weekday, ymd,
+  addDaysYmd, byTime, Card, colors as C, dateLabel, dayBlocked, hoursOn, isActive, Note, replyLeft, Screen, useAuth, useBiz, weekday, ymd,
   type Booking,
 } from '@matgim/core';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -37,9 +37,7 @@ export default function Bookings() {
   const count = (d: string) => bookings.filter((b) => b.date === d && isActive(b)).length;
   const todays = bookings.filter((b) => b.date === today);
   const nowHm = new Date().toTimeString().slice(0, 5);
-  const coming = todays.filter((b) => b.status === 'confirmed' && b.time >= nowHm).length;
   const late = todays.filter((b) => b.status === 'confirmed' && b.time < nowHm).length;
-  const arrived = todays.filter((b) => b.status === 'done').length;
   const dayBlocks = profile.blocks.filter((b) => b.date === day);
   const off = !hoursOn(profile, day);
   const whole = dayBlocked(profile, day);
@@ -52,6 +50,9 @@ export default function Bookings() {
       title="예약"
       right={
         <View style={s.icons}>
+          <Pressable onPress={() => router.push({ pathname: '/booking-block', params: { date: view === 'week' ? today : day } })} accessibilityRole="button" accessibilityLabel="시간 막기" hitSlop={8} style={s.icon}>
+            <Ionicons name="remove-circle-outline" size={23} color={C.ink} />
+          </Pressable>
           <Pressable onPress={() => router.push('/booking-history')} accessibilityRole="button" accessibilityLabel="예약 기록" hitSlop={8} style={s.icon}>
             <Ionicons name="time-outline" size={23} color={C.ink} />
           </Pressable>
@@ -61,28 +62,21 @@ export default function Bookings() {
         </View>
       }>
       {auth.demo ? (
-        <View style={s.demo}>
-          <DemoBadge text="시연 모드 · 예약은 손님 앱에서 들어와요" />
-          <Btn
-            label="시연: 손님 예약 들어오기"
-            kind="line"
-            onPress={() =>
-              run(async () => {
-                const b = await demoBooking();
-                notify(b.status === 'confirmed' ? '자동 확정됐어요' : '새 예약 요청이 왔어요', `${dateLabel(b.date)} ${b.time} · ${b.item}`);
-              })
-            }
-          />
-        </View>
+        <Pressable
+          style={s.demoBar}
+          accessibilityRole="button"
+          accessibilityLabel="시연: 손님 예약 들어오기"
+          onPress={() =>
+            run(async () => {
+              const b = await demoBooking();
+              notify(b.status === 'confirmed' ? '자동 확정됐어요' : '새 예약 요청이 왔어요', `${dateLabel(b.date)} ${b.time} · ${b.item}`);
+            })
+          }>
+          <Text style={s.demoT}>시연 모드</Text>
+          <Text style={s.demoA}>손님 예약 들어오기 ›</Text>
+        </Pressable>
       ) : null}
-
-      <View style={s.tags}>
-        <Tag n={coming} label="올 손님" />
-        <Tag n={late} label="늦음" hot={late > 0} />
-        <Tag n={arrived} label="도착" />
-        <Tag n={requests.length} label="요청" hot={requests.length > 0} />
-      </View>
-      {late ? <Note>시간이 지났는데 안 온 손님이 있어요. 예약을 눌러 도착 접수나 노쇼 처리를 해 주세요.</Note> : null}
+      {late ? <Note tone="err">{`시간이 지났는데 안 온 손님 ${late}명 · 예약을 눌러 도착 접수나 노쇼 처리를 해 주세요.`}</Note> : null}
 
       <View style={s.bar}>
         <View style={s.seg} accessibilityRole="tablist">
@@ -92,30 +86,28 @@ export default function Bookings() {
             </Pressable>
           ))}
         </View>
-        <Pressable onPress={() => router.push({ pathname: '/booking-block', params: { date: view === 'week' ? today : day } })} accessibilityRole="button" style={s.blockBtn} hitSlop={6}>
-          <Ionicons name="remove-circle-outline" size={16} color={C.ink} />
-          <Text style={s.blockBtnT}>시간 막기</Text>
-        </Pressable>
-      </View>
-
-      {view === 'week' ? (
-        <>
+        {view === 'week' ? (
           <View style={s.weekNav}>
-            <Pressable disabled={!canPrev} onPress={() => setWeek(addDaysYmd(week, -7))} accessibilityRole="button" accessibilityLabel="지난주" hitSlop={8} style={[s.navB, !canPrev && { opacity: 0.3 }]}>
+            <Pressable disabled={!canPrev} onPress={() => setWeek(addDaysYmd(week, -7))} accessibilityRole="button" accessibilityLabel="지난주" hitSlop={8} style={!canPrev && { opacity: 0.25 }}>
               <Ionicons name="chevron-back" size={18} color={C.ink} />
             </Pressable>
             <Text style={s.weekT}>
-              {md(week)} ({weekday(week)}) ~ {md(addDaysYmd(week, 6))} ({weekday(addDaysYmd(week, 6))})
+              {md(week)} – {Number(addDaysYmd(week, 6).slice(8))}일
             </Text>
-            <Pressable disabled={!canNext} onPress={() => setWeek(addDaysYmd(week, 7))} accessibilityRole="button" accessibilityLabel="다음 주" hitSlop={8} style={[s.navB, !canNext && { opacity: 0.3 }]}>
+            <Pressable disabled={!canNext} onPress={() => setWeek(addDaysYmd(week, 7))} accessibilityRole="button" accessibilityLabel="다음 주" hitSlop={8} style={!canNext && { opacity: 0.25 }}>
               <Ionicons name="chevron-forward" size={18} color={C.ink} />
             </Pressable>
             {week !== mondayOf(today) ? (
-              <Pressable onPress={() => setWeek(mondayOf(today))} accessibilityRole="button" style={s.todayB}>
+              <Pressable onPress={() => setWeek(mondayOf(today))} accessibilityRole="button" style={s.todayB} hitSlop={6}>
                 <Text style={s.todayT}>오늘</Text>
               </Pressable>
             ) : null}
           </View>
+        ) : null}
+      </View>
+
+      {view === 'week' ? (
+        <>
           <WeekGrid
             start={week}
             onBooking={(b) => open(b.id)}
@@ -125,7 +117,6 @@ export default function Bookings() {
             }}
           />
           <Legends />
-          <Note>요일을 누르면 그날 시간표를 크게 봐요. 예약을 누르면 자세히 봐요.</Note>
         </>
       ) : (
         <>
@@ -266,17 +257,6 @@ function IconBtn({ name, label, onPress, tone }: { name: keyof typeof Ionicons.g
   );
 }
 
-function Tag({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
-  return (
-    <View style={[s.tag, hot && s.tagHot]}>
-      <Text style={[s.tagT, hot && { color: C.danger }]}>{label}</Text>
-      <View style={[s.tagN, hot && { backgroundColor: C.danger }]}>
-        <Text style={[s.tagNT, hot && { color: '#fff' }]}>{n}</Text>
-      </View>
-    </View>
-  );
-}
-
 function Legends() {
   return (
     <View style={s.legend}>
@@ -298,15 +278,11 @@ function Legend({ color, text }: { color: string; text: string }) {
 }
 
 const s = StyleSheet.create({
-  icons: { flexDirection: 'row', gap: 6 },
+  icons: { flexDirection: 'row', gap: 4 },
   icon: { padding: 4 },
-  demo: { gap: 8 },
-  tags: { flexDirection: 'row', gap: 6 },
-  tag: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingLeft: 9, paddingRight: 5, paddingVertical: 6, backgroundColor: '#fff' },
-  tagHot: { borderColor: '#f3c4d3', backgroundColor: '#fff5f8' },
-  tagT: { fontSize: 12, color: C.ink, fontWeight: '600' },
-  tagN: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  tagNT: { fontSize: 12, fontWeight: '800', color: C.ink },
+  demoBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.accSoft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
+  demoT: { fontSize: 13, fontWeight: '700', color: C.accText },
+  demoA: { fontSize: 13, fontWeight: '800', color: C.ink },
   inbox: { borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 12, gap: 4, backgroundColor: '#fff' },
   inHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   inT: { fontSize: 15, fontWeight: '800', color: C.ink },
@@ -322,17 +298,14 @@ const s = StyleSheet.create({
   rowActs: { flexDirection: 'row', gap: 6 },
   ib: { width: 34, height: 34, borderRadius: 9, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   ibOk: { backgroundColor: '#1f9d55', borderColor: '#1f9d55' },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   seg: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: 10, padding: 3 },
   segB: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
   segOn: { backgroundColor: '#fff' },
   segT: { fontSize: 13, color: C.mut, fontWeight: '600' },
   segTOn: { color: C.accText, fontWeight: '800' },
-  blockBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
-  blockBtnT: { fontSize: 13, fontWeight: '700', color: C.ink },
-  weekNav: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  navB: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  weekT: { flex: 1, textAlign: 'center', fontSize: 14, fontWeight: '700', color: C.ink },
+  weekNav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  weekT: { fontSize: 14, fontWeight: '700', color: C.ink },
   todayB: { borderWidth: 1, borderColor: C.line, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
   todayT: { fontSize: 13, fontWeight: '700', color: C.ink },
   days: { gap: 8, paddingRight: 8 },
@@ -348,7 +321,7 @@ const s = StyleSheet.create({
   blkT: { flex: 1, fontSize: 14, color: C.ink },
   blkX: { fontSize: 14, fontWeight: '700', color: C.accText },
   empty: { fontSize: 15, color: C.mut, textAlign: 'center', paddingVertical: 8, lineHeight: 22 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
   lg: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   lgDot: { width: 10, height: 10, borderRadius: 3 },
   lgT: { fontSize: 12, color: C.mut },

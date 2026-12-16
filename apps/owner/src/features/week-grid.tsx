@@ -1,7 +1,7 @@
 import { addDaysYmd, colors as C, dayBlocked, dayGrid, hoursOn, isActive, toHm, toMin, useBiz, weekday, ymd, type Booking } from '@matgim/core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-const HOUR = 34;
+const HOUR = 40;
 
 /** 월요일 (YYYY-MM-DD) */
 export const mondayOf = (d: string) => {
@@ -105,7 +105,10 @@ export function WeekGrid({ start, onBooking, onDay }: { start: string; onBooking
                 const original = b.status === 'proposed' && it.at === 'main';
                 const top = y(it.start) + 1;
                 const hh = Math.max(y(it.end) - y(it.start) - 2, 14);
-                const lanes = Math.max(1, ...(g?.items ?? []).map((x) => x.lane + 1));
+                // 실제로 시간이 겹치는 예약끼리만 비켜 놓는다
+                const group = (g?.items ?? []).filter((o) => o.start < it.end && it.start < o.end);
+                const lanes = group.length > 1 ? Math.max(...group.map((o) => o.lane)) - Math.min(...group.map((o) => o.lane)) + 1 : 1;
+                const lane = group.length > 1 ? it.lane - Math.min(...group.map((o) => o.lane)) : 0;
                 return (
                   <Pressable
                     key={b.id + it.at}
@@ -114,18 +117,24 @@ export function WeekGrid({ start, onBooking, onDay }: { start: string; onBooking
                     accessibilityLabel={`${weekday(d)}요일 ${toHm(it.start)} ${b.item} ${b.service}${pending ? ' 요청' : ''}`}
                     style={[
                       s.chip,
-                      { top, height: hh, left: `${(it.lane * 100) / lanes}%`, width: `${100 / lanes}%` },
+                      { top, height: hh, left: `${lane * 30}%`, width: `${100 - (lanes - 1) * 30}%`, zIndex: it.lane + 1 },
+                      lanes > 1 && s.stack,
                       b.status === 'confirmed' && s.conf,
                       pending && s.pend,
                       original && s.orig,
                       b.status === 'done' && s.done,
                       b.status === 'noshow' && s.noshow,
                     ]}>
-                    <Text style={[s.ct, b.status === 'noshow' && s.strike]} numberOfLines={hh > 26 ? 2 : 1}>
+                    <Text style={[s.ct, b.status === 'noshow' && s.strike]} numberOfLines={1} ellipsizeMode="clip">
                       {b.item.split(' · ')[0]}
                     </Text>
                     {hh > 30 ? (
-                      <Text style={s.cs} numberOfLines={1}>
+                      <Text style={s.cs} numberOfLines={1} ellipsizeMode="clip">
+                        {b.service.split(' ')[0]}
+                      </Text>
+                    ) : null}
+                    {hh > 46 ? (
+                      <Text style={s.cs} numberOfLines={1} ellipsizeMode="clip">
                         {toHm(it.start)}
                       </Text>
                     ) : null}
@@ -162,14 +171,15 @@ const s = StyleSheet.create({
   block: { backgroundColor: '#e6e6eb', borderLeftWidth: 2, borderLeftColor: '#9a9da5' },
   break: { backgroundColor: '#f1f1f4' },
   bandT: { fontSize: 10, color: C.mut, fontWeight: '700' },
-  chip: { position: 'absolute', borderRadius: 5, paddingHorizontal: 2, paddingVertical: 1, backgroundColor: C.soft, borderLeftWidth: 2, borderLeftColor: '#c9cbd1', overflow: 'hidden', marginHorizontal: 1 },
-  conf: { backgroundColor: '#ffe9dc', borderLeftColor: C.acc },
+  chip: { position: 'absolute', borderRadius: 6, paddingHorizontal: 4, paddingVertical: 3, backgroundColor: C.soft, borderLeftWidth: 2, borderLeftColor: '#c9cbd1', overflow: 'hidden', marginHorizontal: 1 },
+  conf: { backgroundColor: '#ffe6d6', borderLeftColor: C.acc },
+  stack: { borderWidth: 1, borderColor: '#fff' },
   pend: { backgroundColor: '#fff6d6', borderLeftColor: '#e6a700', borderWidth: 1, borderStyle: 'dashed', borderColor: '#e6c35c' },
   orig: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#c9cbd1' },
   done: { backgroundColor: '#e1f4e8', borderLeftColor: '#1f9d55' },
   noshow: { opacity: 0.6 },
-  ct: { fontSize: 9.5, fontWeight: '800', color: C.ink, lineHeight: 12 },
-  cs: { fontSize: 9, color: C.mut, lineHeight: 11 },
+  ct: { fontSize: 10.5, fontWeight: '800', color: C.ink, lineHeight: 13 },
+  cs: { fontSize: 9.5, color: C.mut, lineHeight: 12 },
   strike: { textDecorationLine: 'line-through' },
   now: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: C.danger },
 });
