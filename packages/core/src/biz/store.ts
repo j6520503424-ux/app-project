@@ -1,7 +1,8 @@
 import { storage as AsyncStorage } from '../storage';
 
 import type { Booking } from './booking';
-import { visibleReviews, type Review } from './reviews';
+import type { Review } from './reviews';
+import { statsOf } from './tier';
 import type { IndustryId } from './industries';
 import type { Job, Shop } from './types';
 
@@ -11,7 +12,7 @@ type Seed = (ownerId: string, industry?: IndustryId) => { shop: Shop; jobs: Job[
 export type Notes = Record<string, string>;
 
 /** 시연 데이터 모양이 바뀌면 올린다. 예전 시연 가게는 새 시연 데이터로 바뀐다. */
-export const SEED_VERSION = 5;
+export const SEED_VERSION = 6;
 
 /**
  * 가게·맡은 일 저장소. 지금은 폰 안(AsyncStorage)에 저장하고,
@@ -105,7 +106,7 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       // 손님 앱 연결 전: 맡김으로 일을 맡긴 서로 다른 손님 번호를 단골로 센다.
       const jobs = await read<Job[]>(k('jobs', shopId), []);
       const reviews = await read<Review[]>(k('reviews', shopId), []);
-      return { regulars: new Set(jobs.filter((j) => j.stage >= 1).map((j) => j.customerPhone)).size, reviews: visibleReviews(reviews).length };
+      return statsOf(jobs, reviews);
     },
   };
 }

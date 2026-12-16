@@ -3,11 +3,13 @@ import { INDUSTRY_IDS, type IndustryId } from '../biz/industries';
 import { REVIEW_POINTS, type Review } from '../biz/reviews';
 import { demoSeed } from '../biz/seed';
 import { SEED_VERSION } from '../biz/store';
+import { statsOf, type ShopStats } from '../biz/tier';
 import type { Job, Shop } from '../biz/types';
 import { demoPhotoSet } from './photos';
 
 /** 손님 앱에서 보는 가게 하나: 가게·꾸미기, 후기, 그 가게의 예약(빈 시간 계산용, 남의 예약은 시간만 쓴다) */
-export type MarketShop = { shop: Shop; reviews: Review[]; bookings: Booking[] };
+/** stats: 등급(수수료) 계산용 숫자. 사장님 앱과 같은 식(statsOf)으로 센다. 옛 저장값엔 없을 수 있다. */
+export type MarketShop = { shop: Shop; reviews: Review[]; bookings: Booking[]; stats?: ShopStats };
 export type PointLine = { at: string; text: string; amount: number };
 
 export type MarketData = {
@@ -93,7 +95,7 @@ export function marketSeed(me: string): MarketData {
     if (ind === 'bag') m.booking('1');
     if (ind === 'tint') m.booking('3');
     if (ind === 'carwash') m.booking('13');
-    shops.push({ shop: d.shop, reviews: d.reviews, bookings: d.bookings });
+    shops.push({ shop: d.shop, reviews: d.reviews, bookings: d.bookings, stats: statsOf(d.jobs, d.reviews) });
   }
   pointLog.push({ at: ago(24 * 9), text: '맡김 가입 축하', amount: 1000 });
   pointLog.sort((a, b) => b.at.localeCompare(a.at));

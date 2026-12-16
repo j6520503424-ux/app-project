@@ -8,7 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { run } from '@/features/notify';
 import { Empty } from '@/features/parts';
 
-/** 예약 요청: 작업 → 날짜 → 시간 → 맡길 것 → 요청사항. 빈 시간만 고를 수 있다. */
+/** 예약하기 (빈 시간이면 바로 확정): 작업 → 날짜 → 시간 → 맡길 것 → 요청사항. 빈 시간만 고를 수 있다. */
 const dur = (m: number) => (m < 60 ? `${m}분` : m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m / 60}시간`);
 
 export default function Book() {
@@ -59,14 +59,14 @@ export default function Book() {
     <Screen
       onBack={() => router.back()}
       title={orig ? '예약 시간 바꾸기' : `${m.shop.name} 예약`}
-      footer={<Btn label={ready ? `${dateLabel(date!, true)} ${time} ${orig ? '으로 바꾸기' : '예약 요청'}` : !time ? '시간을 골라 주세요' : `${ind.itemLabel}을(를) 적어 주세요`} onPress={submit} disabled={!ready} busy={busy} />}>
+      footer={<Btn label={ready ? `${dateLabel(date!, true)} ${time} ${orig ? '으로 바꾸기' : '예약하기'}` : !time ? '시간을 골라 주세요' : `${ind.itemLabel}을(를) 적어 주세요`} onPress={submit} disabled={!ready} busy={busy} />}>
       {orig ? (
         <View style={s.chg}>
           <Text style={s.chgK}>지금 예약</Text>
           <Text style={s.chgV}>
             {dateLabel(orig.date, true)} {orig.time} · {orig.service}
           </Text>
-          <Text style={s.small}>새 시간을 고르면 사장님이 다시 확인해요{prof.booking.auto ? ' (이 가게는 빈 시간이면 바로 확정)' : ''}. 확인 전까지 원래 시간은 비워져요.</Text>
+          <Text style={s.small}>비어 있는 시간을 고르면 바로 그 시간으로 확정돼요. 원래 시간은 비워져요.</Text>
         </View>
       ) : null}
       {orig ? null : <Text style={s.h}>작업</Text>}
@@ -171,7 +171,7 @@ export default function Book() {
             <Text style={s.sumV}>{menu.price ? priceText(menu) : '무료'}</Text>
           </View>
           <Text style={s.small}>
-            결제는 다 끝나고 앱에서 해요. 사장님이 {prof.booking.auto ? '빈 시간이면 바로 확정해요' : `${prof.booking.replyHours}시간 안에 답해요 (답이 없으면 자동 취소)`}.
+            결제는 다 끝나고 앱에서 해요. 빈 시간이라 누르면 바로 확정돼요.
             {menu.from ? ` 보고 나서 금액이 ${won(menu.price)}보다 늘 수 있어요.` : ''}
           </Text>
         </View>

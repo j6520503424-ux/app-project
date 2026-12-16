@@ -60,7 +60,8 @@ export function emptyProfile(): ShopProfile {
 export const withDefaults = (p?: Partial<ShopProfile>): ShopProfile => ({
   ...emptyProfile(),
   ...(p ?? {}),
-  booking: { ...DEFAULT_RULES, ...(p?.booking ?? {}) },
+  // 모든 가게 바로 확정: 예전에 '수락 후 확정'으로 저장한 가게도 바로 확정으로 본다.
+  booking: { ...DEFAULT_RULES, ...(p?.booking ?? {}), auto: true },
   blocks: p?.blocks ?? [],
 });
 

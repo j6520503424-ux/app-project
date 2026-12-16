@@ -43,7 +43,7 @@ export type Booking = {
 
 /** 예약 받는 방법. 예약 탭 › 설정에서 바꾼다. */
 export type BookingRules = {
-  /** 빈 시간이면 사장님 확인 없이 바로 확정 */
+  /** 맡김 예약은 모두 바로 확정이다 (늘 true). 옛 저장값 호환용으로만 남긴다. */
   auto: boolean;
   /** 예약 시간 간격(분) */
   slot: number;
@@ -54,17 +54,17 @@ export type BookingRules = {
   /** 매일 쉬는 시간 (점심). 둘 다 ''면 없음 */
   breakFrom: string;
   breakTo: string;
-  /** 새 요청에 답할 시간. 지나면 자동 취소돼 손님이 다른 가게를 찾을 수 있다 */
+  /** (옛 '수락 후 확정' 예약용) 새 요청에 답할 시간. 지나면 자동 취소 */
   replyHours: number;
   /** 손님에게 전날 저녁 · 1시간 전 알림 */
   remindDayBefore: boolean;
   remindHourBefore: boolean;
-  /** 노쇼 2번 이상인 손님은 바로 확정하지 않고 사장님이 본다 */
+  /** 이 가게에서 노쇼 2번 이상인 손님은 앱으로 예약하지 못한다 (전화로만) */
   noshowGuard: boolean;
 };
 
 export const DEFAULT_RULES: BookingRules = {
-  auto: false, slot: 30, capacity: 1, days: 14,
+  auto: true, slot: 30, capacity: 1, days: 14,
   breakFrom: '', breakTo: '', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true,
 };
 
@@ -129,6 +129,14 @@ export const spanOf = (minutes: number, slot: number) => Math.max(1, Math.ceil(M
 export const blockAt = (p: Pick<ShopProfile, 'blocks'>, date: string, m: number) =>
   p.blocks.find((b) => b.date === date && (!b.from || (toMin(b.from) <= m && m < toMin(b.to))));
 export const dayBlocked = (p: Pick<ShopProfile, 'blocks'>, date: string) => p.blocks.find((b) => b.date === date && !b.from);
+/** 이 시간(분) 이상 걸리는 작업은 쉬는 시간에 시작은 못 해도 쉬는 시간을 넘어 이어질 수 있다 (입주 청소처럼 하루 걸리는 일). */
+export const LONG_JOB = 240;
+/** 'YYYY-MM-DD' + 'HH:MM' 이 지금보다 앞이면 true */
+export const isPast = (date: string, time: string, now = new Date()) => {
+  const t = fromYmd(date);
+  t.setHours(Number(time.slice(0, 2)), Number(time.slice(3, 5)), 0, 0);
+  return t.getTime() < now.getTime();
+};
 export const inBreak = (r: BookingRules, m: number) => !!r.breakFrom && !!r.breakTo && toMin(r.breakFrom) <= m && m < toMin(r.breakTo);
 
 /** 그날 자리를 차지하는 예약들. 바꾸자고 한 예약은 새 시간도, 확정에서 바꾸는 중이면 원래 시간도 잡아 둔다. */
@@ -139,7 +147,8 @@ export function holding(bookings: Booking[], date: string, slot: number, exceptI
     const len = spanOf(b.minutes, slot) * slot;
     const main = b.status === 'requested' || b.status === 'confirmed' || b.status === 'done' || (b.status === 'proposed' && b.fromConfirmed);
     if (main && b.date === date) out.push({ b, start: toMin(b.time), end: toMin(b.time) + len, at: 'main' });
-    if (b.status === 'proposed' && b.proposed?.date === date) out.push({ b, start: toMin(b.proposed.time), end: toMin(b.proposed.time) + len, at: 'proposed' });
+    // 지난 제안은 더 이상 자리를 잡지 않는다 (손님도 지난 시간은 수락할 수 없다)
+    if (b.status === 'proposed' && b.proposed?.date === date && !isPast(b.proposed.date, b.proposed.time)) out.push({ b, start: toMin(b.proposed.time), end: toMin(b.proposed.time) + len, at: 'proposed' });
   }
   return out;
 }
@@ -168,7 +177,7 @@ export function slotsFor(profile: Prof, date: string, bookings: Booking[], opts:
     for (let k = 0; k < need && !why; k++) {
       const mm = m + k * r.slot;
       if (mm + r.slot > h.close) why = 'close';
-      else if (inBreak(r, mm)) why = 'break';
+      else if (inBreak(r, mm) && (k === 0 || need * r.slot < LONG_JOB)) why = 'break';
       else if (blockAt(profile, date, mm)) why = 'block';
       else {
         left = Math.min(left, r.capacity - used(mm));

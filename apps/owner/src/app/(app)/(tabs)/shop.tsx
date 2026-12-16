@@ -85,7 +85,7 @@ export default function MyShop() {
       <Group title="가게 운영">
         <Item icon="storefront-outline" title="가게 정보" value={`${shop.name} · ${formatTel(shop.phone)}`} href="/shop-edit" />
         <Item icon="time-outline" title="영업시간" value={hoursSummary(profile.hours)[0] ?? ''} href="/profile/hours" />
-        <Item icon="calendar-outline" title="예약 설정" value={`${profile.booking.auto ? '바로 확정' : '수락 후 확정'} · ${profile.booking.slot}분`} href="/booking-settings" />
+        <Item icon="calendar-outline" title="예약 설정" value={`바로 확정 · ${profile.booking.slot}분`} href="/booking-settings" />
         <Item icon="remove-circle-outline" title="시간 막기" value={profile.blocks.length ? `${profile.blocks.length}건` : '없음'} href="/booking-block" last />
       </Group>
 

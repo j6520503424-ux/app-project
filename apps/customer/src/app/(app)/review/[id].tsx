@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, colors as C, commas, Field, REVIEW_POINTS, Screen, useMarket } from '@matgim/core';
+import { Btn, colors as C, commas, Field, reviewPointsFor, Screen, useMarket } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -35,12 +35,13 @@ export default function WriteReview() {
       const got = await pickPhotos('library', true);
       if (got.length) setPhotos((p) => [...p, ...got].slice(0, MAX_PHOTOS));
     });
+  const pts = reviewPointsFor(j.payment.total);
   const send = () =>
     run(async () => {
       setBusy(true);
       try {
         await writeReview(j.id, { rating: rating as 1 | 2 | 3 | 4 | 5, text, photos });
-        notify(`후기 고마워요 · ${REVIEW_POINTS}P 받았어요`, `${m.shop.name} 사장님께 후기가 전해졌어요.`);
+        notify(pts ? `후기 고마워요 · ${pts}P 받았어요` : '후기 고마워요', `${m.shop.name} 사장님께 후기가 전해졌어요.`);
         router.back();
       } finally {
         setBusy(false);
@@ -48,7 +49,7 @@ export default function WriteReview() {
     });
 
   return (
-    <Screen onBack={() => router.back()} title="후기 쓰기" footer={<Btn label={ok ? `후기 올리고 ${REVIEW_POINTS}P 받기` : rating ? '10자 이상 써 주세요' : '별점을 골라 주세요'} onPress={send} disabled={!ok} busy={busy} />}>
+    <Screen onBack={() => router.back()} title="후기 쓰기" footer={<Btn label={ok ? (pts ? `후기 올리고 ${pts}P 받기` : '후기 올리기') : rating ? '10자 이상 써 주세요' : '별점을 골라 주세요'} onPress={send} disabled={!ok} busy={busy} />}>
       <View>
         <Text style={s.shop}>{m.shop.name}</Text>
         <Text style={s.h} accessibilityRole="header">
@@ -101,7 +102,9 @@ export default function WriteReview() {
       <View style={s.pt}>
         <Ionicons name="gift-outline" size={18} color={C.accText} />
         <Text style={s.ptT}>
-          후기를 쓰면 {commas(REVIEW_POINTS)}P를 드려요. 포인트를 받은 후기에는 “포인트 지급 후기”라고 함께 표시돼요. 별점과 상관없이 똑같이 드려요.
+          {pts
+            ? `후기를 쓰면 ${commas(pts)}P를 드려요. 포인트를 받은 후기에는 “포인트 지급 후기”라고 함께 표시돼요. 별점과 상관없이 똑같이 드려요.`
+            : '무료로 받은 작업이라 후기 포인트는 없어요. 후기는 다른 손님에게 큰 도움이 돼요.'}
         </Text>
       </View>
     </Screen>

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, clock, colors as C, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, pendingExtra, REVIEW_POINTS, Screen, useAuth, useMarket, withDefaults, won, ymd,
+  approvedExtras, Btn, clock, colors as C, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, pendingExtra, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -126,7 +126,7 @@ export default function JobPage() {
           <Pressable onPress={() => router.push({ pathname: '/review/[id]', params: { id: j.id } })} style={s.rvAsk} accessibilityRole="button">
             <Ionicons name="star" size={22} color="#f59f00" />
             <View style={{ flex: 1 }}>
-              <Text style={s.rvAskT}>어떠셨어요? 후기 쓰고 {REVIEW_POINTS}P 받기</Text>
+              <Text style={s.rvAskT}>{reviewPointsFor(j.payment?.total ?? 0) ? `어떠셨어요? 후기 쓰고 ${reviewPointsFor(j.payment?.total ?? 0)}P 받기` : '어떠셨어요? 후기를 남겨 주세요'}</Text>
               <Text style={s.meta}>다른 손님이 가게를 고를 때 큰 도움이 돼요</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />

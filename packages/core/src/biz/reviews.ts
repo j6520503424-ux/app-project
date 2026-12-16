@@ -25,6 +25,9 @@ export type Review = {
 /** 후기 한 건에 주는 포인트 */
 export const REVIEW_POINTS = 500;
 
+/** 이 결제의 후기에 줄 포인트. 0원 작업(무료 점검 등)은 포인트를 주지 않는다. */
+export const reviewPointsFor = (total: number) => (total > 0 ? REVIEW_POINTS : 0);
+
 export const REVIEW_MAX = { reply: 300 } as const;
 
 export const REPORT_REASONS = ['욕설·비방이 있어요', '우리 가게 일이 아니에요', '개인정보가 드러나 있어요', '광고·도배예요', '사실과 달라요'] as const;

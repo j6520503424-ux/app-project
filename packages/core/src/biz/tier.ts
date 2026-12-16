@@ -23,6 +23,18 @@ export const TIERS: Tier[] = [
 
 export type ShopStats = { regulars: number; reviews: number };
 
+/**
+ * 등급 숫자 세는 법 (사장님 앱·손님 앱이 같은 식을 쓴다).
+ * 단골 = 맡김으로 일을 맡긴 서로 다른 손님 번호, 후기 = 맡김이 가리지 않은 후기.
+ * 서버가 붙으면 서버가 이 식으로 한 번만 센다.
+ */
+export function statsOf(jobs: { stage: number; customerPhone: string }[], reviews: { report?: { status: string } }[]): ShopStats {
+  return {
+    regulars: new Set(jobs.filter((j) => j.stage >= 1).map((j) => j.customerPhone)).size,
+    reviews: reviews.filter((r) => r.report?.status !== 'hidden').length,
+  };
+}
+
 export function tierOf(s: ShopStats): Tier {
   let t = TIERS[0];
   for (const x of TIERS) if (s.regulars >= x.regulars && s.reviews >= x.reviews) t = x;

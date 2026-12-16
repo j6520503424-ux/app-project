@@ -1,5 +1,5 @@
 import {
-  BOOKING_LABEL, Card, colors as C, customerHistory, dateLabel, leftText, maskKrPhone, NOSHOW_LIMIT, Pill, priceText, replyLeft, timeRange, useBiz, type Booking,
+  BOOKING_LABEL, Card, colors as C, customerHistory, dateLabel, leftText, maskKrPhone, Pill, priceText, replyLeft, timeRange, useBiz, type Booking,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -19,10 +19,9 @@ export function CustomerBadges({ b }: { b: Booking }) {
 }
 
 export function BookingCard({ b, showDate, children }: { b: Booking; showDate?: boolean; children?: React.ReactNode }) {
-  const { profile, bookings } = useBiz();
+  const { profile } = useBiz();
   const l = BOOKING_LABEL[b.status];
   const left = replyLeft(b, profile.booking);
-  const noshows = bookings.filter((x) => x.customerPhone === b.customerPhone && x.status === 'noshow').length;
   return (
     <Card onPress={() => router.push({ pathname: '/booking/[id]', params: { id: b.id } })} label={`${b.time} ${b.item} ${b.service} ${l.text}`}>
       <View style={s.top}>
@@ -54,9 +53,6 @@ export function BookingCard({ b, showDate, children }: { b: Booking; showDate?: 
           ⏱ {leftText(left)}
           {left < 30 ? ' · 지나면 자동으로 취소돼요' : ''}
         </Text>
-      ) : null}
-      {b.status === 'requested' && profile.booking.auto && profile.booking.noshowGuard && noshows >= NOSHOW_LIMIT ? (
-        <Text style={s.prop}>노쇼가 {noshows}번 있는 손님이라 바로 확정하지 않았어요.</Text>
       ) : null}
       {children}
     </Card>

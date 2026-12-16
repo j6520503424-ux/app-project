@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { isActive, slotsFor, type Booking } from '../biz/booking';
+import { isActive, isPast, NOSHOW_LIMIT, slotsFor, type Booking } from '../biz/booking';
 import { DEMO_KITS } from '../biz/demo-kits';
 import { industryOf } from '../biz/industries';
 import { won } from '../biz/money';
 import { withDefaults } from '../biz/profile';
-import { REVIEW_POINTS, type Review } from '../biz/reviews';
-import { payoutDate, TIERS } from '../biz/tier';
+import { reviewPointsFor, type Review } from '../biz/reviews';
+import { payoutDate, statsOf, tierOf } from '../biz/tier';
 import { pendingExtra, totalOf, type Extra, type Job, type Stage } from '../biz/types';
 import { storage } from '../storage';
 import { demoPhotoSet } from './photos';
@@ -167,10 +167,12 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const ok = slotsFor(profile, x.date, s.bookings, { minutes: m.minutes }).some((k) => k.time === x.time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((b) => b.customerPhone === me && isActive(b) && b.date === x.date)) throw new Error('이 가게에 같은 날 예약이 이미 있어요. 예약 탭에서 확인해 주세요.');
+        const noshows = s.bookings.filter((b) => b.customerPhone === me && b.status === 'noshow').length;
+        if (profile.booking.noshowGuard && noshows >= NOSHOW_LIMIT) throw new Error('예약하고 오지 않은 적이 많아 이 가게는 앱 예약이 어려워요. 가게에 전화로 문의해 주세요.');
         const t = now();
         const b: Booking = {
           id: uid(), shopId: s.shop.id, customerPhone: me, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
-          item: x.item.trim(), request: x.request.trim(), date: x.date, time: x.time, status: profile.booking.auto ? 'confirmed' : 'requested', createdAt: t, updatedAt: t,
+          item: x.item.trim(), request: x.request.trim(), date: x.date, time: x.time, status: 'confirmed', createdAt: t, updatedAt: t,
         };
         await putB(b);
         return b;
@@ -183,7 +185,7 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const ok = slotsFor(profile, date, s.bookings, { minutes: b.minutes, exceptId: b.id }).some((k) => k.time === time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((k) => k.id !== b.id && k.customerPhone === me && isActive(k) && k.date === date)) throw new Error('이 가게에 그날 예약이 이미 있어요.');
-        const nb: Booking = { ...b, date, time, status: profile.booking.auto ? 'confirmed' : 'requested', proposed: undefined, fromConfirmed: undefined, reason: undefined, updatedAt: now() };
+        const nb: Booking = { ...b, date, time, status: 'confirmed', proposed: undefined, fromConfirmed: undefined, reason: undefined, updatedAt: now() };
         await putB(nb);
         return nb;
       },
@@ -196,6 +198,7 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const { b } = bookingOf(id);
         if (b.status !== 'proposed' || !b.proposed) throw new Error('답할 제안이 없어요.');
         const base = { proposed: undefined, fromConfirmed: undefined, updatedAt: now() };
+        if (ok && isPast(b.proposed.date, b.proposed.time)) throw new Error('사장님이 제안한 시간이 이미 지났어요. 가게에 전화하거나 다시 예약해 주세요.');
         if (ok) return putB({ ...b, ...base, status: 'confirmed', date: b.proposed.date, time: b.proposed.time, reason: undefined });
         if (b.fromConfirmed) return putB({ ...b, ...base, status: 'confirmed', reason: '손님이 원래 시간을 원해요' });
         return putB({ ...b, ...base, status: 'cancelled', cancelledBy: 'customer', reason: '바뀐 시간이 안 맞아요' });
@@ -214,7 +217,9 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const total = totalOf(j);
         const have = ref.current?.points ?? 0;
         const used = Math.max(0, Math.min(opt.points, have, total));
-        const tier = TIERS[0];
+        // 수수료는 그 가게 등급으로 (사장님 앱 정산과 같은 값)
+        const ms = mustShop(j.shopId);
+        const tier = tierOf(ms.stats ?? statsOf([], ms.reviews));
         const paidAt = new Date();
         const fee = Math.round(total * tier.rate);
         const st = industryOf(mustShop(j.shopId).shop.industry).stages;
@@ -235,12 +240,13 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const s = mustShop(j.shopId);
         if (s.reviews.some((r) => r.jobId === j.id)) throw new Error('이 일에는 이미 후기를 썼어요.');
         if (x.text.trim().length < 10) throw new Error('후기를 10자 이상 써 주세요.');
-        const r: Review = { id: uid(), shopId: s.shop.id, jobId: j.id, customerPhone: me, rating: x.rating, text: x.text.trim(), photos: x.photos, service: j.service, createdAt: now(), points: REVIEW_POINTS };
+        const pts = reviewPointsFor(j.payment?.total ?? 0);
+        const r: Review = { id: uid(), shopId: s.shop.id, jobId: j.id, customerPhone: me, rating: x.rating, text: x.text.trim(), photos: x.photos, service: j.service, createdAt: now(), points: pts || undefined };
         await change((d2) => ({
           ...d2,
           shops: d2.shops.map((k) => (k.shop.id === s.shop.id ? { ...k, reviews: [r, ...k.reviews] } : k)),
-          points: d2.points + REVIEW_POINTS,
-          pointLog: [{ at: now(), text: `후기 포인트 · ${s.shop.name}`, amount: REVIEW_POINTS }, ...d2.pointLog],
+          points: d2.points + pts,
+          pointLog: pts ? [{ at: now(), text: `후기 포인트 · ${s.shop.name}`, amount: pts }, ...d2.pointLog] : d2.pointLog,
         }));
         return r;
       },

@@ -121,7 +121,7 @@ export default function Profile() {
         <View style={s.infoSep} />
         <Info icon="time-outline" text={open ? `영업 ${open.open.slice(0, 2)}-${open.close.slice(0, 2)}` : '영업시간'} href="/profile/hours" />
         <View style={s.infoSep} />
-        <Info icon="calendar-outline" text={profile.booking.auto ? '바로 확정' : '수락 후 확정'} href="/booking-settings" />
+        <Info icon="calendar-outline" text="바로 확정" href="/booking-settings" />
       </View>
 
       {/* 작업 사진 | 후기 */}

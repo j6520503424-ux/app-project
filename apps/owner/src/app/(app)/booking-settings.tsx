@@ -27,9 +27,11 @@ export default function BookingSettings() {
           }}
         />
       }>
-      <H sub="바로 확정이면 손님이 기다리지 않아서 예약이 더 잘 들어와요.">예약 받는 방법</H>
-      <Option on={!r.auto} title="제가 보고 수락할게요" body="예약이 오면 알림이 가요. 수락해야 확정돼요." onPress={() => set({ auto: false })} />
-      <Option on={r.auto} title="빈 시간이면 바로 확정" body="영업시간 안 빈 시간에만 예약이 들어와요. 확정되면 알림이 가요." onPress={() => set({ auto: true })} />
+      <Card tone="acc">
+        <Text style={s.autoT}>맡김 예약은 빈 시간이면 바로 확정돼요</Text>
+        <Text style={s.autoB}>영업시간 안, 비어 있는 시간에만 예약이 들어와요. 손님이 답을 기다리다 떠나지 않게 하려는 거예요.</Text>
+        <Text style={s.autoB}>안 되는 날·시간은 아래 ‘시간 막기’로 미리 막아 두세요. 들어온 예약도 사정이 생기면 시간 바꾸기·취소를 할 수 있어요.</Text>
+      </Card>
 
       <H sub="손님이 고를 수 있는 시간 간격이에요.">시간 간격</H>
       <Chips options={[15, 30, 60].map((n) => ({ value: String(n), label: `${n}분` }))} value={String(r.slot)} onChange={(v) => set({ slot: Number(v) })} />
@@ -47,9 +49,6 @@ export default function BookingSettings() {
         onChange={(v) => set(v ? { breakFrom: v.slice(0, 5), breakTo: v.slice(6) } : { breakFrom: '', breakTo: '' })}
       />
 
-      <H sub="지나면 자동 취소돼요. 손님이 오래 기다리지 않게 하려고요.">새 요청에 답할 시간</H>
-      <Chips options={[1, 3, 12].map((n) => ({ value: String(n), label: `${n}시간` }))} value={String(r.replyHours)} onChange={(v) => set({ replyHours: Number(v) })} />
-
       <H sub="알림톡으로 가요. 노쇼가 크게 줄어요.">손님에게 예약 알림</H>
       <Toggle on={r.remindDayBefore} title="전날 저녁 7시" onPress={() => set({ remindDayBefore: !r.remindDayBefore })} />
       <Toggle on={r.remindHourBefore} title="1시간 전" onPress={() => set({ remindHourBefore: !r.remindHourBefore })} />
@@ -57,8 +56,8 @@ export default function BookingSettings() {
       <H>노쇼 막기</H>
       <Toggle
         on={r.noshowGuard}
-        title={`노쇼 ${NOSHOW_LIMIT}번 이상인 손님은 제가 볼게요`}
-        body="‘바로 확정’이어도 이 손님 예약은 요청으로 들어와요."
+        title={`노쇼 ${NOSHOW_LIMIT}번 이상인 손님은 앱 예약 막기`}
+        body="이 손님은 가게에 전화해야만 예약할 수 있어요."
         onPress={() => set({ noshowGuard: !r.noshowGuard })}
       />
 
@@ -82,23 +81,9 @@ function Toggle({ on, title, body, onPress }: { on: boolean; title: string; body
   );
 }
 
-function Option({ on, title, body, onPress }: { on: boolean; title: string; body: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}>
-      <Card style={on ? s.on : undefined}>
-        <View style={s.row}>
-          <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.dot} /> : null}</View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.t}>{title}</Text>
-            <Text style={s.b}>{body}</Text>
-          </View>
-        </View>
-      </Card>
-    </Pressable>
-  );
-}
-
 const s = StyleSheet.create({
+  autoT: { fontSize: 16, fontWeight: '800', color: C.ink },
+  autoB: { fontSize: 14, color: C.ink, lineHeight: 20 },
   tg: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14 },
   on: { borderColor: C.accText, backgroundColor: C.accSoft },
   row: { flexDirection: 'row', gap: 12, alignItems: 'center' },

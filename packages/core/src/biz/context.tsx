@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { maskKrPhone } from '../phone';
 import { industryOf, type IndustryId } from './industries';
 import { DEMO_KITS } from './demo-kits';
-import { addDaysYmd, isActive, NOSHOW_LIMIT, replyLeft, slotsFor, ymd, type Block, type Booking } from './booking';
+import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, slotsFor, ymd, type Block, type Booking } from './booking';
 import { withDefaults, type ShopProfile } from './profile';
 import { won } from './money';
 import { REVIEW_MAX, type Review } from './reviews';
@@ -271,6 +271,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           slotsFor(profile, date, latestB.current, { exceptId: b.id, minutes: b.minutes }).some((x) => x.time === time && x.left > 0);
         if (a.type === 'accept') {
           if (b.status !== 'requested') throw new Error('이미 답한 예약이에요.');
+          if (isPast(b.date, b.time)) throw new Error('예약 시간이 이미 지났어요. 손님과 통화해 다른 시간을 잡아 주세요.');
           return saveB(b, { status: 'confirmed' });
         }
         if (a.type === 'decline') {
@@ -291,6 +292,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           return saveB(b, { status: 'cancelled', reason: a.reason, cancelledBy: 'owner', proposed: undefined });
         }
         if (b.status !== 'confirmed') throw new Error('확정된 예약만 노쇼로 바꿀 수 있어요.');
+        if (!isPast(b.date, b.time)) throw new Error('예약 시간이 지나야 노쇼로 바꿀 수 있어요.');
         return saveB(b, { status: 'noshow' });
       },
       async addBlock(x) {
@@ -361,15 +363,16 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         if (!time) throw new Error('예약 받을 빈 시간이 없어요. 영업시간이나 예약 설정을 확인해 주세요.');
         // 가끔은 전에 왔던 손님이 다시 예약한다
         const known = [...new Set(latest.current.map((j) => j.customerPhone))];
-        const phone = known.length && Math.random() < 0.4 ? pick(known) : demoPhone();
+        const again = known.length && Math.random() < 0.4 ? pick(known) : '';
+        const noshows = latestB.current.filter((x) => x.customerPhone === again && x.status === 'noshow').length;
+        // 노쇼가 많은 손님은 앱 예약이 막혀 있으니 새 손님으로 바꾼다.
+        const phone = again && !(profile.booking.noshowGuard && noshows >= NOSHOW_LIMIT) ? again : demoPhone();
         const prev = latest.current.find((j) => j.customerPhone === phone);
-        const noshows = latestB.current.filter((x) => x.customerPhone === phone && x.status === 'noshow').length;
-        const guarded = profile.booking.noshowGuard && noshows >= NOSHOW_LIMIT;
         const t = now();
         const b: Booking = {
           id: uid(), shopId: shop.id, customerPhone: phone, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
           item: prev?.item ?? pick(demoItems), request: pick(['', ...(kit?.requests ?? [])]),
-          date, time, status: profile.booking.auto && !guarded ? 'confirmed' : 'requested', createdAt: t, updatedAt: t,
+          date, time, status: 'confirmed', createdAt: t, updatedAt: t,
         };
         await putB(b);
         return b;
@@ -377,6 +380,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       async demoAnswerProposal(id, ok) {
         const b = findB(id);
         if (b.status !== 'proposed' || !b.proposed) return;
+        if (ok && isPast(b.proposed.date, b.proposed.time)) throw new Error('제안한 시간이 이미 지났어요.');
         if (ok) return saveB(b, { status: 'confirmed', date: b.proposed.date, time: b.proposed.time, proposed: undefined, fromConfirmed: undefined, reason: undefined });
         // 확정 예약이었으면 원래 시간 그대로, 새 요청이었으면 취소
         if (b.fromConfirmed) return saveB(b, { status: 'confirmed', proposed: undefined, fromConfirmed: undefined, reason: '손님이 원래 시간을 원해요' });

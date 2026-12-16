@@ -1,6 +1,6 @@
 import {
   addDaysYmd, BOOKING_LABEL, Btn, CANCEL_REASONS, Card, colors as C, customerHistory, dateLabel, DECLINE_REASONS, Field, H, leftText, maskKrPhone, Note, Pill,
-  priceText, replyLeft, Row, Screen, slotsFor, timeRange, useAuth, useBiz, ymd,
+  isPast, priceText, replyLeft, Row, Screen, slotsFor, timeRange, useAuth, useBiz, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -209,7 +209,7 @@ export default function BookingDetail() {
       {mode === 'none' && (b.status === 'confirmed' || (b.status === 'proposed' && b.fromConfirmed)) ? (
         <View style={s.row}>
           {b.status === 'confirmed' ? <Btn label="시간 바꾸기" kind="ghost" onPress={() => { setMode('propose'); setReason(''); }} style={{ flex: 1 }} /> : null}
-          {b.status === 'confirmed' ? <Btn label="노쇼 처리" kind="ghost" onPress={async () => {
+          {b.status === 'confirmed' && isPast(b.date, b.time) ? <Btn label="노쇼 처리" kind="ghost" onPress={async () => {
                 if (await confirmAsk('노쇼로 처리할까요?', '손님 기록에 노쇼가 남고, 되돌릴 수 없어요.', '노쇼 처리')) act(() => decideBooking(b.id, { type: 'noshow' }));
               }} style={{ flex: 1 }} /> : null}
           <Btn label="예약 취소" kind="ghost" onPress={() => { setMode('cancel'); setReason(''); }} style={{ flex: 1 }} />

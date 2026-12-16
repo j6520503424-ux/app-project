@@ -26,12 +26,12 @@ export default function BookingDetail() {
 
   return (
     <Screen onBack={() => (router.canGoBack() ? router.back() : router.replace('/bookings'))} title="예약">
-      {p.fresh && b.status === 'requested' ? (
+      {p.fresh && (b.status === 'requested' || b.status === 'confirmed') ? (
         <View style={s.sent}>
-          <Ionicons name="paper-plane" size={22} color={C.accText} />
+          <Ionicons name={b.status === 'confirmed' ? 'checkmark-circle' : 'paper-plane'} size={22} color={C.accText} />
           <View style={{ flex: 1 }}>
-            <Text style={s.sentT}>예약 요청을 보냈어요</Text>
-            <Text style={s.sentS}>사장님이 수락하면 알림으로 알려 드려요.</Text>
+            <Text style={s.sentT}>{b.status === 'confirmed' ? '예약이 확정됐어요' : '예약 요청을 보냈어요'}</Text>
+            <Text style={s.sentS}>{b.status === 'confirmed' ? '전날 저녁과 1시간 전에 알림으로 알려 드려요.' : '사장님이 수락하면 알림으로 알려 드려요.'}</Text>
           </View>
         </View>
       ) : null}

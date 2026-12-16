@@ -199,7 +199,7 @@ function demoProfile(kit: DemoKit): ShopProfile {
       ? P.gallery.map((g, i) => ({ id: `g${i + 1}`, ...g }))
       : kit.gallery.map((c, i) => ({ id: `g${i + 1}`, uri: pic(c, 200 + i * 60), caption: c })),
     notice: '',
-    booking: { auto: false, slot: kit.slot ?? 30, capacity: kit.capacity ?? 2, days: 14, breakFrom: '12:00', breakTo: '13:00', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true },
+    booking: { auto: true, slot: kit.slot ?? 30, capacity: kit.capacity ?? 2, days: 14, breakFrom: '12:00', breakTo: '13:00', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true },
     blocks: [
       { id: 'blk1', date: openDay(3, closed), from: '14:00', to: '16:00', reason: '장비 점검' },
       { id: 'blk2', date: openDay(6, closed), from: '', to: '', reason: '개인 사정' },
@@ -239,9 +239,9 @@ function demoBookings(shopId: string, jobs: Job[], kit: DemoKit, profile: ShopPr
   const late = hhmm(c - 30);
   const earlier = fit(hhmm(c - 150), pm(0).minutes);
   return [
-    b('1', pm(1), { customerPhone: '01024681357', item: it[8], request: kit.requests[0], date: open(1), time: '10:00', status: 'requested', createdAt: iso(minsAgo(6)) }),
-    b('2', top, { customerPhone: '01086427531', item: it[9], request: kit.requests[1], date: open(2), time: '15:00', status: 'requested', createdAt: iso(minsAgo(150)) }),
-    { ...b('3', pm(0), { customerPhone: '01023457788', item: it[0], date: open(1), time: earlier, status: 'proposed', proposed: { date: open(1), time: earlier }, reason: `${late}은 마감이 가까워 ${pm(0).minutes}분 작업이 어려워요` }), time: late },
+    b('1', pm(1), { customerPhone: '01024681357', item: it[8], request: kit.requests[0], date: open(1), time: '10:00', status: 'confirmed', createdAt: iso(minsAgo(6)) }),
+    b('2', top, { customerPhone: '01086427531', item: it[9], request: kit.requests[1], date: open(2), time: '15:00', status: 'confirmed', createdAt: iso(minsAgo(150)) }),
+    { ...b('3', pm(0), { customerPhone: '01023457788', item: it[0], date: open(1), time: earlier, status: 'proposed', fromConfirmed: true, proposed: { date: open(1), time: earlier }, reason: `${late}은 마감이 가까워 ${pm(0).minutes}분 작업이 어려워요` }), time: late },
     b('4', pm(1), { customerPhone: '01011112222', item: it[5], request: kit.requests[2], date: today, time: soon(60), status: 'confirmed' }),
     b('5', pm(0), { customerPhone: '01044445555', item: it[6], date: today, time: soon(150), status: 'confirmed' }),
     b('6', menu[4]?.price ? menu[4] : pm(0), { customerPhone: '01033334444', item: it[3], date: open(1), time: '09:30', status: 'confirmed' }),
