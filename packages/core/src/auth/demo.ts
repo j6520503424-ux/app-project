@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { storage as AsyncStorage } from '../storage';
 
 import { digitsOnly, isKrMobile } from '../phone';
 import type { AppRole, AuthService, MatgimUser } from './types';
