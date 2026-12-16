@@ -18,7 +18,12 @@ export type Review = {
   createdAt: string;
   reply?: { text: string; at: string };
   report?: ReviewReport;
+  /** 후기를 쓰고 받은 맡김 포인트. 있으면 '포인트 지급 후기'로 표시한다 (표시광고법) */
+  points?: number;
 };
+
+/** 후기 한 건에 주는 포인트 */
+export const REVIEW_POINTS = 500;
 
 export const REVIEW_MAX = { reply: 300 } as const;
 

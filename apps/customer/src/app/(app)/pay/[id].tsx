@@ -1,0 +1,139 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Btn, colors as C, commas, Screen, totalOf, useMarket, won } from '@matgim/core';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { notify, run } from '@/features/notify';
+import { Empty } from '@/features/parts';
+
+const METHODS = [
+  { id: 'card', label: '카드', icon: 'card-outline' },
+  { id: 'bank', label: '계좌이체', icon: 'business-outline' },
+  { id: 'phone', label: '휴대폰 결제', icon: 'phone-portrait-outline' },
+] as const;
+
+/** 결제: 맡긴 금액 + 동의한 추가 작업 = 합계, 포인트 쓰기, 결제 수단 */
+export default function Pay() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { jobs, shopOf, points, pay } = useMarket();
+  const [usePts, setUsePts] = useState(points > 0);
+  const [method, setMethod] = useState<string>('card');
+  const [busy, setBusy] = useState(false);
+  const j = jobs.find((x) => x.id === id);
+  const m = shopOf(j?.shopId);
+  if (!j || !m || j.stage !== 3)
+    return (
+      <Screen onBack={() => router.back()} title="결제">
+        <Empty icon="checkmark-circle-outline" title={j?.payment ? '이미 결제했어요' : '아직 결제할 때가 아니에요'} sub="작업이 끝나면 사장님이 결제를 요청해요." />
+      </Screen>
+    );
+  const total = totalOf(j);
+  const extras = j.extras.filter((e) => e.status === 'approved');
+  const used = usePts ? Math.min(points, total) : 0;
+  const due = total - used;
+  const label = METHODS.find((x) => x.id === method)?.label ?? '카드';
+  const go = () =>
+    run(async () => {
+      setBusy(true);
+      try {
+        await pay(j.id, { points: used, method: label });
+        notify('결제했어요', `${m.shop.name} · ${won(due)}${used ? ` (포인트 ${commas(used)}P 사용)` : ''}`);
+        router.replace({ pathname: '/job/[id]', params: { id: j.id } });
+      } finally {
+        setBusy(false);
+      }
+    });
+
+  return (
+    <Screen onBack={() => router.back()} title="결제" footer={<Btn label={`${won(due)} 결제하기`} onPress={go} busy={busy} />}>
+      <View>
+        <Text style={s.shop}>{m.shop.name}</Text>
+        <Text style={s.h} accessibilityRole="header">
+          {j.item} · {j.service}
+        </Text>
+      </View>
+
+      <View style={s.box}>
+        <Row k={j.service} v={won(j.basePrice)} />
+        {extras.map((x) => (
+          <Row key={x.id} k={`추가 · ${x.title}`} v={`+${won(x.amount)}`} />
+        ))}
+        <View style={s.line} />
+        <Row k="합계" v={won(total)} strong />
+      </View>
+
+      <View style={s.box}>
+        <View style={s.ptRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.ptK}>포인트 쓰기</Text>
+            <Text style={s.ptS}>가진 포인트 {commas(points)}P</Text>
+          </View>
+          <Switch value={usePts} onValueChange={setUsePts} disabled={points <= 0} trackColor={{ true: C.acc, false: '#d5d6da' }} thumbColor="#fff" {...{ activeThumbColor: '#fff' }} accessibilityLabel="포인트 쓰기" />
+        </View>
+        {used ? <Row k="포인트 할인" v={`-${won(used)}`} /> : null}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <Text style={s.sec}>결제 수단</Text>
+        {METHODS.map((x) => {
+          const on = method === x.id;
+          return (
+            <Pressable key={x.id} onPress={() => setMethod(x.id)} style={[s.opt, on && s.optOn]} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+              <Ionicons name={x.icon} size={20} color={on ? C.accText : C.mut} />
+              <Text style={[s.optT, on && { color: C.ink, fontWeight: '700' }]}>{x.label}</Text>
+              <View style={[s.radio, on && s.radioOn]}>{on ? <View style={s.dot} /> : null}</View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={s.due}>
+        <Text style={s.dueK}>낼 금액</Text>
+        <Text style={s.dueV}>{won(due)}</Text>
+      </View>
+      <View style={s.info}>
+        <Ionicons name="lock-closed-outline" size={15} color={C.mut} />
+        <Text style={s.infoT}>결제하면 바로 사장님께 알려요. 받는 금액은 동의한 금액과 같아요. (시연이라 실제로 돈이 나가지 않아요)</Text>
+      </View>
+    </Screen>
+  );
+}
+
+function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
+  return (
+    <View style={s.row}>
+      <Text style={[s.rk, strong && s.strongK]} numberOfLines={1}>
+        {k}
+      </Text>
+      <Text style={[s.rv, strong && s.strongV]}>{v}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  shop: { fontSize: 14, color: C.mut, fontWeight: '600' },
+  h: { fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: -0.4, marginTop: 2 },
+  box: { borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 14, gap: 8 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  rk: { flex: 1, fontSize: 15, color: C.mut },
+  rv: { fontSize: 15, color: C.ink, fontWeight: '600' },
+  strongK: { color: C.ink, fontWeight: '800', fontSize: 16 },
+  strongV: { fontWeight: '800', fontSize: 17 },
+  line: { height: 1, backgroundColor: C.line },
+  ptRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ptK: { fontSize: 15, fontWeight: '700', color: C.ink },
+  ptS: { fontSize: 13, color: C.mut, marginTop: 2 },
+  sec: { fontSize: 15, fontWeight: '800', color: C.ink },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, minHeight: 52 },
+  optOn: { borderColor: C.acc, backgroundColor: C.accSoft },
+  optT: { flex: 1, fontSize: 15, color: C.ink },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#c9cbd0', alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: C.acc },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.acc },
+  due: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  dueK: { fontSize: 16, fontWeight: '700', color: C.ink },
+  dueV: { fontSize: 26, fontWeight: '800', color: C.accText },
+  info: { flexDirection: 'row', gap: 6 },
+  infoT: { flex: 1, fontSize: 13, color: C.mut, lineHeight: 19 },
+});

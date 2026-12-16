@@ -1,0 +1,118 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { colors as C, commas, maskKrPhone, Note, Screen, useAuth, useMarket } from '@matgim/core';
+import { router, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { notify, run } from '@/features/notify';
+import type { Icon } from '@/features/parts';
+
+/** 내 정보: 번호 · 지역 · 포인트 · 내 후기 · 약관 · 로그아웃 */
+export default function Me() {
+  const { user, auth } = useAuth();
+  const { me, region, points, reviews, jobs, demo } = useMarket();
+  const phone = user?.phone || me;
+  const reset = () =>
+    run(async () => {
+      await demo.reset();
+      notify('시연을 처음 상태로 돌렸어요');
+      router.replace('/');
+    });
+
+  return (
+    <Screen tabs>
+      <Text style={s.h} accessibilityRole="header">
+        내 정보
+      </Text>
+      <View style={s.prof}>
+        <View style={s.av}>
+          <Ionicons name="person" size={26} color={C.accText} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={s.phone}>{phone ? maskKrPhone(phone) : '번호 없음'}</Text>
+          <Text style={s.sub}>맡긴 일 {jobs.length}건 · 후기 {reviews.length}개</Text>
+        </View>
+      </View>
+
+      <Pressable onPress={() => router.push('/points')} style={s.pt} accessibilityRole="button" accessibilityLabel={`포인트 ${points}P 내역 보기`}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.ptK}>포인트</Text>
+          <Text style={s.ptV}>{commas(points)}P</Text>
+        </View>
+        <Text style={s.ptL}>내역 ›</Text>
+      </Pressable>
+
+      <Group title="이용">
+        <Item icon="location-outline" title="지역" value={region} href="/region" />
+        <Item icon="receipt-outline" title="맡긴 일" href="/jobs" />
+        <Item icon="calendar-outline" title="예약" href="/bookings" last />
+      </Group>
+
+      <Group title="알림">
+        <Item icon="notifications-outline" title="진행 알림" value="카카오 알림톡 · 문자" last />
+      </Group>
+      <Note>사장님이 접수하거나, 추가 작업을 묻거나, 다 끝났을 때 바로 알려 드려요. 끌 수 없는 꼭 필요한 알림이에요.</Note>
+
+      <Group title="약관">
+        <Item icon="document-text-outline" title="맡김 이용약관" href={{ pathname: '/doc/[id]', params: { id: 'terms' } }} />
+        <Item icon="shield-checkmark-outline" title="개인정보 처리" href={{ pathname: '/doc/[id]', params: { id: 'privacy' } }} />
+        <Item icon="card-outline" title="전자금융거래 이용약관" href={{ pathname: '/doc/[id]', params: { id: 'finance' } }} last />
+      </Group>
+
+      {auth.demo ? (
+        <Group title="시연">
+          <Item icon="refresh-outline" title="시연 처음부터 다시" value="가게·맡긴 일·포인트" onPress={reset} last />
+        </Group>
+      ) : null}
+
+      <Pressable onPress={() => auth.signOut()} style={s.out} accessibilityRole="button" accessibilityLabel="로그아웃">
+        <Text style={s.outT}>로그아웃</Text>
+      </Pressable>
+    </Screen>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.gT}>{title}</Text>
+      <View style={s.g}>{children}</View>
+    </View>
+  );
+}
+
+function Item({ icon, title, value, href, onPress, last }: { icon: Icon; title: string; value?: string; href?: Href; onPress?: () => void; last?: boolean }) {
+  const tap = onPress ?? (href ? () => router.push(href) : undefined);
+  return (
+    <Pressable onPress={tap} disabled={!tap} style={[s.item, !last && s.itemLine]} accessibilityRole={tap ? 'button' : undefined}>
+      <Ionicons name={icon} size={20} color={C.mut} />
+      <Text style={s.iT}>{title}</Text>
+      {value ? (
+        <Text style={s.iV} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      {tap ? <Ionicons name="chevron-forward" size={16} color="#b4b6bc" /> : null}
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  h: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
+  prof: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  av: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.accSoft, alignItems: 'center', justifyContent: 'center' },
+  phone: { fontSize: 18, fontWeight: '800', color: C.ink },
+  sub: { fontSize: 13, color: C.mut, marginTop: 2 },
+  pt: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.ink, borderRadius: 16, padding: 16 },
+  ptK: { fontSize: 13, color: '#c9cbd0', fontWeight: '600' },
+  ptV: { fontSize: 24, color: '#fff', fontWeight: '800' },
+  ptL: { fontSize: 14, color: '#fff', fontWeight: '700' },
+  gT: { fontSize: 13, fontWeight: '700', color: C.mut },
+  g: { borderWidth: 1, borderColor: C.line, borderRadius: 16, paddingHorizontal: 14 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  itemLine: { borderBottomWidth: 1, borderBottomColor: C.line },
+  iT: { flex: 1, fontSize: 15, color: C.ink },
+  iV: { fontSize: 14, color: C.mut, maxWidth: 180 },
+  out: { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 20 },
+  outT: { fontSize: 14, color: C.mut, textDecorationLine: 'underline' },
+});

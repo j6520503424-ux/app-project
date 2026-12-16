@@ -1,0 +1,266 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { isActive, slotsFor, type Booking } from '../biz/booking';
+import { DEMO_KITS } from '../biz/demo-kits';
+import { industryOf } from '../biz/industries';
+import { won } from '../biz/money';
+import { withDefaults } from '../biz/profile';
+import { REVIEW_POINTS, type Review } from '../biz/reviews';
+import { payoutDate, TIERS } from '../biz/tier';
+import { pendingExtra, totalOf, type Extra, type Job, type Stage } from '../biz/types';
+import { storage } from '../storage';
+import { demoPhotoSet } from './photos';
+import { MARKET_VERSION, marketSeed, type MarketData, type MarketShop, type PointLine } from './seed';
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const now = () => new Date().toISOString();
+const KEY = (me: string) => `matgim-market:${me}`;
+
+export type BookInput = { shopId: string; menuId: string; date: string; time: string; item: string; request: string };
+
+type Market = {
+  ready: boolean;
+  me: string;
+  region: string;
+  setRegion: (r: string) => Promise<void>;
+  shops: MarketShop[];
+  shopOf: (id: string | undefined) => MarketShop | undefined;
+  /** 내가 맡긴 일 · 내 예약 · 내가 쓴 후기 */
+  jobs: Job[];
+  bookings: Booking[];
+  reviews: Review[];
+  points: number;
+  pointLog: PointLine[];
+  book: (x: BookInput) => Promise<Booking>;
+  cancelBooking: (id: string, reason: string) => Promise<void>;
+  /** 사장님이 바꾸자고 한 시간에 답 */
+  answerProposal: (id: string, ok: boolean) => Promise<void>;
+  /** 추가 작업 동의 · 거절 (실제로는 문자 인증 뒤 서버가 바꾼다) */
+  answerExtra: (jobId: string, extraId: string, ok: boolean) => Promise<void>;
+  /** 결제 (실제로는 결제대행사 웹훅이 바꾼다) */
+  pay: (jobId: string, opt: { points: number; method: string }) => Promise<void>;
+  writeReview: (jobId: string, x: { rating: Review['rating']; text: string; photos: string[] }) => Promise<Review>;
+  /** 시연: 사장님 쪽에서 일어나는 일 */
+  demo: {
+    accept: (bookingId: string) => Promise<void>;
+    arrive: (bookingId: string) => Promise<Job>;
+    advance: (jobId: string) => Promise<void>;
+    askExtra: (jobId: string) => Promise<void>;
+    reset: () => Promise<void>;
+  };
+};
+
+const Ctx = createContext<Market | null>(null);
+
+export function MarketProvider(props: { me: string; children: ReactNode }) {
+  const { me } = props;
+  const [data, setData] = useState<MarketData | null>(null);
+  const ref = useRef<MarketData | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const raw = await storage.getItem(KEY(me));
+      let d: MarketData | null = raw ? (JSON.parse(raw) as MarketData) : null;
+      if (!d || d.v !== MARKET_VERSION) {
+        d = marketSeed(me);
+        await storage.setItem(KEY(me), JSON.stringify(d));
+      }
+      if (!alive) return;
+      ref.current = d;
+      setData(d);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [me]);
+
+  /** 최신 데이터에 고친 것을 저장. 연달아 불려도 앞의 변경을 덮지 않는다. */
+  const change = useCallback(
+    async (fn: (d: MarketData) => MarketData) => {
+      if (!ref.current) throw new Error('잠깐만요, 아직 불러오는 중이에요.');
+      const next = fn(ref.current);
+      ref.current = next;
+      setData(next);
+      await storage.setItem(KEY(me), JSON.stringify(next));
+    },
+    [me],
+  );
+
+  const value = useMemo<Market>(() => {
+    const d = data;
+    const shops = d?.shops ?? [];
+    const shopOf = (id: string | undefined) => (id ? ref.current?.shops.find((s) => s.shop.id === id) : undefined);
+    const mustShop = (id: string) => {
+      const s = shopOf(id);
+      if (!s) throw new Error('가게를 찾지 못했어요.');
+      return s;
+    };
+    const jobOf = (id: string) => {
+      const j = ref.current?.jobs.find((x) => x.id === id);
+      if (!j) throw new Error('맡긴 일을 찾지 못했어요.');
+      return j;
+    };
+    const bookingOf = (id: string) => {
+      for (const s of ref.current?.shops ?? []) {
+        const b = s.bookings.find((x) => x.id === id);
+        if (b) return { s, b };
+      }
+      throw new Error('예약을 찾지 못했어요.');
+    };
+    const putB = (b: Booking) =>
+      change((x) => ({ ...x, shops: x.shops.map((s) => (s.shop.id === b.shopId ? { ...s, bookings: s.bookings.some((k) => k.id === b.id) ? s.bookings.map((k) => (k.id === b.id ? b : k)) : [b, ...s.bookings] } : s)) }));
+    const putJ = (j: Job) => change((x) => ({ ...x, jobs: x.jobs.some((k) => k.id === j.id) ? x.jobs.map((k) => (k.id === j.id ? { ...j, updatedAt: now() } : k)) : [j, ...x.jobs] }));
+    const ev = (j: Job, text: string): Job => ({ ...j, events: [...j.events, { at: now(), text }] });
+    const pics = (shopId: string) => demoPhotoSet(industryOf(mustShop(shopId).shop.industry).id);
+
+    return {
+      ready: !!d,
+      me,
+      region: d?.region ?? '전국',
+      setRegion: (region) => change((x) => ({ ...x, region })),
+      shops,
+      shopOf,
+      jobs: (d?.jobs ?? []).filter((j) => j.customerPhone === me),
+      bookings: shops.flatMap((s) => s.bookings).filter((b) => b.customerPhone === me),
+      reviews: shops.flatMap((s) => s.reviews).filter((r) => r.customerPhone === me),
+      points: d?.points ?? 0,
+      pointLog: d?.pointLog ?? [],
+
+      async book(x) {
+        const s = mustShop(x.shopId);
+        const profile = withDefaults(s.shop.profile);
+        const m = profile.menu.find((k) => k.id === x.menuId);
+        if (!m) throw new Error('가격표에서 작업을 골라 주세요.');
+        if (!x.item.trim()) throw new Error(`${industryOf(s.shop.industry).itemLabel}을(를) 적어 주세요.`);
+        const ok = slotsFor(profile, x.date, s.bookings, { minutes: m.minutes }).some((k) => k.time === x.time && k.left > 0);
+        if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
+        if (s.bookings.some((b) => b.customerPhone === me && isActive(b) && b.date === x.date)) throw new Error('이 가게에 같은 날 예약이 이미 있어요. 예약 탭에서 확인해 주세요.');
+        const t = now();
+        const b: Booking = {
+          id: uid(), shopId: s.shop.id, customerPhone: me, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
+          item: x.item.trim(), request: x.request.trim(), date: x.date, time: x.time, status: profile.booking.auto ? 'confirmed' : 'requested', createdAt: t, updatedAt: t,
+        };
+        await putB(b);
+        return b;
+      },
+      async cancelBooking(id, reason) {
+        const { b } = bookingOf(id);
+        if (!isActive(b)) throw new Error('이미 끝난 예약이에요.');
+        await putB({ ...b, status: 'cancelled', cancelledBy: 'customer', reason, proposed: undefined, updatedAt: now() });
+      },
+      async answerProposal(id, ok) {
+        const { b } = bookingOf(id);
+        if (b.status !== 'proposed' || !b.proposed) throw new Error('답할 제안이 없어요.');
+        const base = { proposed: undefined, fromConfirmed: undefined, updatedAt: now() };
+        if (ok) return putB({ ...b, ...base, status: 'confirmed', date: b.proposed.date, time: b.proposed.time, reason: undefined });
+        if (b.fromConfirmed) return putB({ ...b, ...base, status: 'confirmed', reason: '손님이 원래 시간을 원해요' });
+        return putB({ ...b, ...base, status: 'cancelled', cancelledBy: 'customer', reason: '바뀐 시간이 안 맞아요' });
+      },
+      async answerExtra(jobId, extraId, ok) {
+        const j = jobOf(jobId);
+        const e = j.extras.find((x) => x.id === extraId);
+        if (!e || e.status !== 'pending') throw new Error('이미 답한 추가 작업이에요.');
+        const extras = j.extras.map((x) => (x.id === extraId ? { ...x, status: ok ? ('approved' as const) : ('declined' as const), decidedAt: now() } : x));
+        await putJ(ev({ ...j, extras }, ok ? `손님이 동의했어요 (문자 인증) · ${e.title} ${won(e.amount)}` : `손님이 거절했어요 · ${e.title} → ${e.alt || '하지 않음'}`));
+      },
+      async pay(jobId, opt) {
+        const j = jobOf(jobId);
+        if (j.stage !== 3) throw new Error('지금은 결제할 수 없어요.');
+        if (pendingExtra(j)) throw new Error('추가 작업에 먼저 답해 주세요.');
+        const total = totalOf(j);
+        const have = ref.current?.points ?? 0;
+        const used = Math.max(0, Math.min(opt.points, have, total));
+        const tier = TIERS[0];
+        const paidAt = new Date();
+        const fee = Math.round(total * tier.rate);
+        const st = industryOf(mustShop(j.shopId).shop.industry).stages;
+        const paid = ev(
+          { ...j, stage: 4, payment: { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(tier, paidAt).toISOString(), usedPoints: used || undefined, method: opt.method } },
+          `결제 완료 ${won(total)} · ${st[4]}`,
+        );
+        await change((x) => ({
+          ...x,
+          jobs: x.jobs.map((k) => (k.id === j.id ? { ...paid, updatedAt: now() } : k)),
+          points: x.points - used,
+          pointLog: used ? [{ at: now(), text: `결제에 사용 · ${mustShop(j.shopId).shop.name}`, amount: -used }, ...x.pointLog] : x.pointLog,
+        }));
+      },
+      async writeReview(jobId, x) {
+        const j = jobOf(jobId);
+        if (j.stage !== 4) throw new Error('결제가 끝난 일에만 후기를 쓸 수 있어요.');
+        const s = mustShop(j.shopId);
+        if (s.reviews.some((r) => r.jobId === j.id)) throw new Error('이 일에는 이미 후기를 썼어요.');
+        if (x.text.trim().length < 10) throw new Error('후기를 10자 이상 써 주세요.');
+        const r: Review = { id: uid(), shopId: s.shop.id, jobId: j.id, customerPhone: me, rating: x.rating, text: x.text.trim(), photos: x.photos, service: j.service, createdAt: now(), points: REVIEW_POINTS };
+        await change((d2) => ({
+          ...d2,
+          shops: d2.shops.map((k) => (k.shop.id === s.shop.id ? { ...k, reviews: [r, ...k.reviews] } : k)),
+          points: d2.points + REVIEW_POINTS,
+          pointLog: [{ at: now(), text: `후기 포인트 · ${s.shop.name}`, amount: REVIEW_POINTS }, ...d2.pointLog],
+        }));
+        return r;
+      },
+      demo: {
+        async accept(id) {
+          const { b } = bookingOf(id);
+          if (b.status !== 'requested') throw new Error('사장님 답을 기다리는 예약이 아니에요.');
+          await putB({ ...b, status: 'confirmed', updatedAt: now() });
+        },
+        async arrive(id) {
+          const { b } = bookingOf(id);
+          if (b.status !== 'confirmed') throw new Error('확정된 예약만 접수할 수 있어요.');
+          const t = now();
+          const j: Job = {
+            id: uid(), shopId: b.shopId, customerPhone: me, item: b.item, service: b.service, basePrice: b.price, note: b.request, stage: 0,
+            photos: [], extras: [], events: [{ at: t, text: `예약 손님 도착 · ${b.time} 예약` }], bookingId: b.id, createdAt: t, updatedAt: t,
+          };
+          await putJ(j);
+          await putB({ ...b, status: 'done', jobId: j.id, updatedAt: now() });
+          return j;
+        },
+        async advance(jobId) {
+          const j = jobOf(jobId);
+          const st = industryOf(mustShop(j.shopId).shop.industry).stages;
+          if (j.stage >= 3) throw new Error(j.stage === 3 ? '손님이 결제하면 끝나요.' : '이미 끝난 일이에요.');
+          if (pendingExtra(j)) throw new Error('추가 작업에 먼저 답해 주세요.');
+          const P = pics(j.shopId);
+          const next = (j.stage + 1) as Stage;
+          let k: Job = { ...j, stage: next };
+          if (next === 1) {
+            k.photos = [...k.photos, { id: uid(), uri: P?.front ?? '', kind: 'before' as const, at: now() }].filter((p) => p.uri);
+            k = ev(k, `${st[1]} 기록을 손님에게 보냈어요 (사진 ${k.photos.filter((p) => p.kind === 'before').length}장)`);
+          } else if (next === 2) k = ev(k, `${st[2]} · 시작 알림을 보냈어요`);
+          else {
+            k.photos = [...k.photos, { id: uid(), uri: P?.after ?? '', kind: 'after' as const, at: now() }].filter((p) => p.uri);
+            k = ev(k, `${st[3]} · 완료 알림과 결제 요청 ${won(totalOf(k))}을 보냈어요`);
+          }
+          await putJ(k);
+        },
+        async askExtra(jobId) {
+          const j = jobOf(jobId);
+          if (j.stage < 1 || j.stage > 2) throw new Error('작업 중일 때만 추가 작업을 물어봐요.');
+          if (pendingExtra(j)) throw new Error('이미 답을 기다리는 추가 작업이 있어요.');
+          const kit = DEMO_KITS[industryOf(mustShop(j.shopId).shop.industry).id];
+          const [title, amount, reason, alt] = kit.extras.find((x) => !j.extras.some((e) => e.title === x[0])) ?? kit.extras[0];
+          const e: Extra = { id: uid(), title, amount, reason, alt, status: 'pending', requestedAt: now(), photoUri: j.photos.find((p) => p.kind === 'before')?.uri };
+          await putJ(ev({ ...j, stage: 2, extras: [...j.extras, e] }, `추가 작업 동의 요청 · ${title} ${won(amount)}`));
+        },
+        async reset() {
+          const d2 = marketSeed(me);
+          ref.current = d2;
+          setData(d2);
+          await storage.setItem(KEY(me), JSON.stringify(d2));
+        },
+      },
+    };
+  }, [data, me, change]);
+
+  return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
+}
+
+export function useMarket(): Market {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useMarket은 MarketProvider 안에서 써야 해요.');
+  return c;
+}

@@ -44,7 +44,8 @@ export type Extra = {
 
 export type JobEvent = { at: string; text: string };
 
-export type Payment = { total: number; rate: number; fee: number; payout: number; paidAt: string; payoutOn: string };
+/** usedPoints: 손님이 쓴 맡김 포인트 (맡김이 부담, 가게 입금액은 그대로) · method: 결제 수단 이름 */
+export type Payment = { total: number; rate: number; fee: number; payout: number; paidAt: string; payoutOn: string; usedPoints?: number; method?: string };
 
 /** 0 접수 · 1 맡을 때 기록 보냄 · 2 작업 중 · 3 완료 알림 보냄 · 4 결제·인도 끝 */
 export type Stage = 0 | 1 | 2 | 3 | 4;

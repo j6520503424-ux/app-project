@@ -6,9 +6,14 @@ import { C, R } from './theme';
 
 /** PC 화면 기준 (웹에서 가로 1024px 이상). 왼쪽 메뉴 + 넓은 대시보드로 바뀐다. */
 export const WIDE_MIN = 1024;
+let wideOn = true;
+/** 폰 화면만 쓰는 앱(손님 앱)은 꺼 둔다. */
+export const setWideLayout = (on: boolean) => {
+  wideOn = on;
+};
 export function useWide(): boolean {
   const { width } = useWindowDimensions();
-  return Platform.OS === 'web' && width >= WIDE_MIN;
+  return wideOn && Platform.OS === 'web' && width >= WIDE_MIN;
 }
 
 /** 화면 틀: 위 제목줄 + 스크롤 본문 + 아래 고정 버튼 자리.

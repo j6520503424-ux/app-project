@@ -1,0 +1,93 @@
+import type { Booking } from '../biz/booking';
+import { INDUSTRY_IDS, type IndustryId } from '../biz/industries';
+import { REVIEW_POINTS, type Review } from '../biz/reviews';
+import { demoSeed } from '../biz/seed';
+import { SEED_VERSION } from '../biz/store';
+import type { Job, Shop } from '../biz/types';
+import { demoPhotoSet } from './photos';
+
+/** 손님 앱에서 보는 가게 하나: 가게·꾸미기, 후기, 그 가게의 예약(빈 시간 계산용, 남의 예약은 시간만 쓴다) */
+export type MarketShop = { shop: Shop; reviews: Review[]; bookings: Booking[] };
+export type PointLine = { at: string; text: string; amount: number };
+
+export type MarketData = {
+  v: string;
+  me: string;
+  /** '전국' 또는 시·도 */
+  region: string;
+  shops: MarketShop[];
+  /** 내가 맡긴 일 */
+  jobs: Job[];
+  points: number;
+  pointLog: PointLine[];
+};
+
+/** 시연 데이터 모양이 바뀌면 올린다. */
+export const MARKET_VERSION = `2.${SEED_VERSION}`;
+
+const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+
+/**
+ * 손님 앱 시연 데이터: 업종마다 예시 가게 1곳(23곳, 전국 여러 지역)과
+ * 그중 몇 곳에 내가 맡긴 일·예약·후기.
+ *  - 세차장: 세차 중, 사장님이 추가 작업(유리막 코팅)을 물어봄
+ *  - 애견미용: 미용 중 (추가 작업 동의함)
+ *  - 세탁소: 세탁 완료, 결제 기다림
+ *  - 신발 세탁: 결제 끝, 후기 아직
+ *  - 안경: 결제 끝, 후기 씀(사장님 답글 있음)
+ *  - 예약: 컴퓨터 수리 확정 · 가방 수선 답 기다림 · 썬팅 시간 바꾸자고 함
+ */
+/** 업종마다 시연 데이터의 id가 같아서(demo-bk-1 …) 가게 이름표를 붙여 겹치지 않게 한다. */
+function scoped(ind: IndustryId, d: ReturnType<typeof demoSeed>): ReturnType<typeof demoSeed> {
+  const k = (id: string) => `${ind}:${id}`;
+  const o = (id: string | undefined) => (id ? k(id) : undefined);
+  return {
+    ...d,
+    bookings: d.bookings.map((b) => ({ ...b, id: k(b.id), jobId: o(b.jobId) })),
+    jobs: d.jobs.map((j) => ({ ...j, id: k(j.id), bookingId: o(j.bookingId) })),
+    reviews: d.reviews.map((r) => ({ ...r, id: k(r.id), jobId: k(r.jobId) })),
+  };
+}
+
+export function marketSeed(me: string): MarketData {
+  const shops: MarketShop[] = [];
+  const jobs: Job[] = [];
+  const pointLog: MarketData['pointLog'] = [];
+  const mine = (ind: IndustryId, d: ReturnType<typeof demoSeed>) => ({
+    job: (i: number) => {
+      const j = d.jobs[i];
+      if (!j) return;
+      const rv = d.reviews.find((r) => r.jobId === j.id);
+      if (rv) rv.customerPhone = me;
+      jobs.push({ ...j, customerPhone: me });
+      return rv;
+    },
+    booking: (id: string) => {
+      const b = d.bookings.find((x) => x.id === `${ind}:demo-bk-${id}`);
+      if (b) b.customerPhone = me;
+    },
+    ind,
+  });
+  for (const ind of INDUSTRY_IDS) {
+    const d = scoped(ind, demoSeed('mk-' + ind, demoPhotoSet(ind), ind));
+    // 후기는 모두 포인트를 받은 후기다 (맡김 정책: 후기 1건 500원)
+    for (const r of d.reviews) r.points = REVIEW_POINTS;
+    const m = mine(ind, d);
+    if (ind === 'carwash') m.job(2);
+    if (ind === 'pet') m.job(3);
+    if (ind === 'wash') m.job(4);
+    if (ind === 'shoe') m.job(5);
+    if (ind === 'glasses') {
+      const rv = m.job(6);
+      if (rv) pointLog.push({ at: rv.createdAt, text: `후기 포인트 · ${d.shop.name}`, amount: REVIEW_POINTS });
+    }
+    if (ind === 'pc') m.booking('6');
+    if (ind === 'bag') m.booking('1');
+    if (ind === 'tint') m.booking('3');
+    if (ind === 'carwash') m.booking('13');
+    shops.push({ shop: d.shop, reviews: d.reviews, bookings: d.bookings });
+  }
+  pointLog.push({ at: ago(24 * 9), text: '맡김 가입 축하', amount: 1000 });
+  pointLog.sort((a, b) => b.at.localeCompare(a.at));
+  return { v: MARKET_VERSION, me, region: '전국', shops, jobs, points: pointLog.reduce((a, x) => a + x.amount, 0), pointLog };
+}

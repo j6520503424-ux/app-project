@@ -104,6 +104,7 @@ export function ShopView({ shop, profile, reviews = 0, reviewList, compact }: { 
                   <Text style={s.rvOff}>{'★'.repeat(5 - r.rating)}</Text>
                   {'  '}
                   {r.service}
+                  {r.points ? <Text style={s.rvPt}>  · 포인트 지급 후기</Text> : null}
                 </Text>
                 {r.text ? (
                   <Text style={s.rvT} numberOfLines={3}>
@@ -175,6 +176,7 @@ const s = StyleSheet.create({
   rv: { gap: 4, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
   rvTop: { fontSize: 13, fontWeight: '700', color: C.ink },
   rvOff: { color: '#d0d2d7' },
+  rvPt: { fontSize: 11, fontWeight: '500', color: C.mut },
   rvT: { fontSize: 14, color: C.ink, lineHeight: 20 },
   rvReply: { backgroundColor: C.soft, borderRadius: 10, padding: 10, gap: 2 },
   rvReplyH: { fontSize: 12, fontWeight: '700', color: C.mut },
