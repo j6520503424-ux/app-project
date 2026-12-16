@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, clock, colors as C, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, pendingExtra, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
+  approvedExtras, Btn, clock, colors as C, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, paidOf, pendingExtra, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -162,11 +162,23 @@ export default function JobPage() {
             <Text style={[s.mV, e.status === 'declined' && s.off]}>{e.status === 'approved' ? `+${won(e.amount)}` : '0원'}</Text>
           </View>
         ))}
+        {j.payment?.usedPoints ? (
+          <>
+            <View style={[s.mRow, s.mTot]}>
+              <Text style={s.mK}>합계</Text>
+              <Text style={s.mV}>{won(j.payment.total)}</Text>
+            </View>
+            <View style={s.mRow}>
+              <Text style={s.mK}>포인트 사용</Text>
+              <Text style={[s.mV, { color: C.accText }]}>-{won(j.payment.usedPoints)}</Text>
+            </View>
+          </>
+        ) : null}
         <View style={[s.mRow, s.mTot]}>
           <Text style={s.mTK}>{j.stage === 4 ? '결제한 금액' : '지금까지 금액'}</Text>
-          <Text style={s.mTV}>{won(j.basePrice + approvedExtras(j))}</Text>
+          <Text style={s.mTV}>{won(j.payment ? paidOf(j.payment) : j.basePrice + approvedExtras(j))}</Text>
         </View>
-        {j.payment?.usedPoints ? <Text style={s.small}>포인트 {won(j.payment.usedPoints)} 사용 · {j.payment.method}</Text> : null}
+        {j.payment?.method ? <Text style={s.small}>{j.payment.method}로 결제했어요</Text> : null}
       </View>
 
       {auth.demo && j.stage < 3 ? (

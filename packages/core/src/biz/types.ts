@@ -74,4 +74,6 @@ export type JobInput = Pick<Job, 'customerPhone' | 'item' | 'service' | 'basePri
 
 export const approvedExtras = (j: Job) => j.extras.filter((e) => e.status === 'approved').reduce((a, e) => a + e.amount, 0);
 export const totalOf = (j: Job) => j.basePrice + approvedExtras(j);
+/** 손님이 실제로 낸 돈 (합계 − 쓴 포인트) */
+export const paidOf = (p: Payment) => p.total - (p.usedPoints ?? 0);
 export const pendingExtra = (j: Job) => j.extras.find((e) => e.status === 'pending');

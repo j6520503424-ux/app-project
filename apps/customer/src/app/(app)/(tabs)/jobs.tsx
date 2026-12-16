@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { clock, colors as C, industryOf, pendingExtra, Screen, totalOf, useMarket, withDefaults, won } from '@matgim/core';
+import { clock, colors as C, industryOf, paidOf, pendingExtra, Screen, totalOf, useMarket, withDefaults, won } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -136,7 +136,7 @@ export default function Jobs() {
                     {industryOf(m.shop.industry).name} · {j.item} · {j.service}
                   </Text>
                   <Text style={s.meta}>
-                    {day(j.payment?.paidAt)} · {won(j.payment?.total ?? totalOf(j))}
+                    {day(j.payment?.paidAt)} · {won(j.payment ? paidOf(j.payment) : totalOf(j))}
                   </Text>
                 </View>
                 {wrote ? (

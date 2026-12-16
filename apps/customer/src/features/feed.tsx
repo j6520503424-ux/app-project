@@ -1,4 +1,4 @@
-import { colors as C, industryOf, totalOf, withDefaults, won, type Extra, type Job, type MarketShop } from '@matgim/core';
+import { colors as C, commas, industryOf, paidOf, totalOf, withDefaults, won, type Extra, type Job, type MarketShop } from '@matgim/core';
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -34,7 +34,7 @@ export function feedOf(j: Job, m: MarketShop): Msg[] {
     } else if (/^손님이 동의했어요/.test(t)) out.push({ kind: 'me', at, text: `좋아요, 해 주세요 · ${t.replace(/^.*\) · /, '')}` });
     else if (/^손님이 거절했어요/.test(t)) out.push({ kind: 'me', at, text: `그건 안 할게요 · ${t.replace(/^손님이 거절했어요 · /, '')}` });
     else if (/완료 알림과 결제 요청/.test(t)) out.push({ kind: 'done', at, text: `${st[3]}! 결제하시면 바로 ${st[4]}하실 수 있어요.`, photos: after, amount: totalOf(j) });
-    else if (/^결제 완료/.test(t)) out.push({ kind: 'me', at, text: `결제했어요 · ${won(j.payment?.total ?? totalOf(j))}` });
+    else if (/^결제 완료/.test(t)) out.push({ kind: 'me', at, text: `결제했어요 · ${won(j.payment ? paidOf(j.payment) : totalOf(j))}${j.payment?.usedPoints ? ` (포인트 ${commas(j.payment.usedPoints)}P 사용)` : ''}` });
     else out.push({ kind: 'sys', at, text: t });
   }
   return out;
