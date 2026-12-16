@@ -3,6 +3,7 @@ import {
   colors as C, etaOf, headline, industryOf, openState, pendingExtra, ratingText, reviewSummary, totalOf, withDefaults, won,
   type IndustryId, type Job, type MarketShop,
 } from '@matgim/core';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
@@ -71,6 +72,107 @@ export function ShopCard({ m, style }: { m: MarketShop; style?: ViewStyle }) {
           ) : null}
         </View>
         {low ? <Text style={s.price}>{won(low)}부터</Text> : <Text style={s.price}>무료 견적</Text>}
+      </View>
+    </Pressable>
+  );
+}
+
+/** 가게 찾기 목록: 왼쪽 사진, 오른쪽 이름 · 후기 · 맡김 보호 · 가격 */
+export function ShopRow({ m }: { m: MarketShop }) {
+  const p = withDefaults(m.shop.profile);
+  const ind = industryOf(m.shop.industry);
+  const sum = reviewSummary(m.reviews);
+  const st = openState(p.hours);
+  const low = minPrice(m);
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/shop/[id]', params: { id: m.shop.id } })}
+      style={({ pressed }) => [s.row, pressed && { opacity: 0.9 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${m.shop.name} ${ind.name} ${area(m.shop.address)}`}>
+      <View style={s.rowImgWrap}>
+        {p.coverUri ? <Image source={{ uri: p.coverUri }} style={s.coverImg} accessibilityIgnoresInvertColors /> : null}
+        <View style={s.indTag}>
+          <Ionicons name={IND_ICON[ind.id]} size={11} color="#fff" />
+          <Text style={s.indTagT}>{ind.name.split('·')[0]}</Text>
+        </View>
+      </View>
+      <View style={s.rowBody}>
+        <Text style={s.name} numberOfLines={1}>
+          {m.shop.name}
+        </Text>
+        <View style={s.line}>
+          {sum.count ? (
+            <Text style={s.rowMeta}>
+              <Text style={s.star}>★</Text>
+              {ratingText(sum.avg)} · 후기 {sum.count}
+              {'  '}
+            </Text>
+          ) : null}
+          <View style={[s.dot, { backgroundColor: st.open ? '#2f9e44' : '#adb5bd' }]} />
+          <Text style={[s.state, st.open && { color: '#2b8a3e' }]} numberOfLines={1}>
+            {st.open ? '영업 중' : st.text}
+          </Text>
+        </View>
+        <Text style={s.rowMeta} numberOfLines={1}>
+          {area(m.shop.address)}
+        </Text>
+        <View style={s.badge}>
+          <Ionicons name="camera" size={11} color={C.mut} />
+          <Text style={s.badgeT}>맡길 때 사진 · 추가금 동의제</Text>
+        </View>
+        <Text style={s.rowPrice}>{low ? `${won(low)}부터` : '무료 견적'}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** 홈 맡긴 일 카드: 사진 위에 지금 단계 · 끝나는 시간 · 답할 것 */
+export function JobPhotoCard({ j, m, width }: { j: Job; m: MarketShop; width: number }) {
+  const ind = industryOf(m.shop.industry);
+  const h = headline(j, ind.stages);
+  const x = pendingExtra(j);
+  const eta = etaOf(j, withDefaults(m.shop.profile));
+  const photo = (j.stage >= 3 ? j.photos.find((p) => p.kind === 'after') : undefined)?.uri ?? j.photos.find((p) => p.kind === 'before')?.uri ?? withDefaults(m.shop.profile).coverUri;
+  const ask = x ? '답해 주세요' : j.stage === 3 ? '결제해 주세요' : null;
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/job/[id]', params: { id: j.id } })}
+      style={({ pressed }) => [s.pc, { width }, pressed && { opacity: 0.92 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${m.shop.name} ${j.item} ${h.text}${ask ? ` ${ask}` : ''}`}>
+      {photo ? <Image source={{ uri: photo }} style={s.coverImg} accessibilityIgnoresInvertColors /> : null}
+      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.72)']} locations={[0.3, 0.55, 1]} style={s.pcShade} />
+      {ask ? (
+        <View style={[s.pcAsk, j.stage === 3 && !x && { backgroundColor: '#2b8a3e' }]}>
+          <Text style={s.pcAskT}>{ask}</Text>
+        </View>
+      ) : null}
+      <View style={s.pcBody}>
+        <Text style={s.pcShop} numberOfLines={1}>
+          {m.shop.name} · {j.item}
+        </Text>
+        <Text style={s.pcH} numberOfLines={1}>
+          {h.text}
+        </Text>
+        <View style={s.pcFoot}>
+          <View style={s.pcDots}>
+            {ind.stages.map((_, i) => (
+              <View key={i} style={[s.pcDot, i <= j.stage && s.pcDotOn, i === j.stage && s.pcDotNow]} />
+            ))}
+          </View>
+          {x ? (
+            <Text style={s.pcEta} numberOfLines={1}>
+              {x.title} +{won(x.amount)}
+            </Text>
+          ) : j.stage === 3 ? (
+            <Text style={s.pcEta}>{won(totalOf(j))}</Text>
+          ) : eta ? (
+            <Text style={s.pcEta}>
+              <Ionicons name="time-outline" size={12} color="#fff" /> {eta} 끝나요
+            </Text>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -202,6 +304,26 @@ export function Stars({ n, size = 14 }: { n: number; size?: number }) {
 }
 
 const s = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: C.line },
+  rowImgWrap: { width: 124, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#eceef2' },
+  rowBody: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' },
+  rowMeta: { fontSize: 12, color: C.mut },
+  rowPrice: { fontSize: 16, fontWeight: '800', color: C.accText, marginTop: 2 },
+  badge: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 4, backgroundColor: C.soft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3 },
+  badgeT: { fontSize: 11, color: C.mut, fontWeight: '600' },
+  pc: { height: 236, borderRadius: 20, overflow: 'hidden', backgroundColor: '#2b2d33' },
+  pcShade: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  pcAsk: { position: 'absolute', top: 12, right: 12, backgroundColor: C.acc, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },
+  pcAskT: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  pcBody: { position: 'absolute', left: 16, right: 16, bottom: 14, gap: 2 },
+  pcShop: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600' },
+  pcH: { color: '#fff', fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
+  pcFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 },
+  pcDots: { flexDirection: 'row', gap: 4 },
+  pcDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.4)' },
+  pcDotOn: { backgroundColor: '#fff' },
+  pcDotNow: { width: 16, backgroundColor: C.acc },
+  pcEta: { flexShrink: 1, color: '#fff', fontSize: 12, fontWeight: '700' },
   seg: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: 12, padding: 4, gap: 4 },
   segB: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
