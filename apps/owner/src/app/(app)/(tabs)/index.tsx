@@ -1,17 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, byTime, Card, colors as C, DemoBadge, pendingExtra, Pill, replyLeft, Screen, toMin, useAuth, useBiz, won, ymd,
+  Btn, byTime, Card, colors as C, DemoBadge, pendingExtra, Pill, replyLeft, Screen, toMin, useAuth, useBiz, useWide, won, ymd,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Dashboard } from '@/features/desk/dashboard';
 import { JobCard } from '@/features/job-card';
 import { run } from '@/features/notify';
 
 const isToday = (iso?: string) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
 
-export default function Today() {
+/** PC(넓은 화면)에선 대시보드, 폰에선 오늘 화면. */
+export default function Home() {
+  return useWide() ? <Dashboard /> : <Today />;
+}
+
+function Today() {
   const { shop, jobs, tier, bookings, profile, checkIn } = useBiz();
   const { auth } = useAuth();
   const [tab, setTab] = useState<'open' | 'done'>('open');

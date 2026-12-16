@@ -8,4 +8,4 @@ export { HomePlaceholder, DocScreen } from './ui/misc';
 export { ShopView } from './ui/shop-view';
 export { C as colors } from './ui/theme';
 export * from './biz';
-export { Screen, Field, Chips, Card, H, Row, Pill, Note, kitStyles } from './ui/kit';
+export { Screen, Field, Chips, Card, H, Row, Pill, Note, kitStyles, useWide, WIDE_MIN } from './ui/kit';

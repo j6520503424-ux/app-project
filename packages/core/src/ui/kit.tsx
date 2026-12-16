@@ -1,10 +1,18 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { C, R } from './theme';
 
-/** 화면 틀: 위 제목줄 + 스크롤 본문 + 아래 고정 버튼 자리 */
+/** PC 화면 기준 (웹에서 가로 1024px 이상). 왼쪽 메뉴 + 넓은 대시보드로 바뀐다. */
+export const WIDE_MIN = 1024;
+export function useWide(): boolean {
+  const { width } = useWindowDimensions();
+  return Platform.OS === 'web' && width >= WIDE_MIN;
+}
+
+/** 화면 틀: 위 제목줄 + 스크롤 본문 + 아래 고정 버튼 자리.
+ *  PC에서는 가운데 760px 폭으로 모은다 (wide: 대시보드처럼 넓게 쓰는 화면). */
 export function Screen(props: {
   title?: string;
   onBack?: () => void;
@@ -13,9 +21,12 @@ export function Screen(props: {
   children: ReactNode;
   scroll?: boolean;
   tabs?: boolean;
+  wide?: boolean;
 }) {
-  const body = props.scroll === false ? <View style={[k.body, k.flex]}>{props.children}</View> : (
-    <ScrollView contentContainerStyle={k.body} keyboardShouldPersistTaps="handled">
+  const pc = useWide();
+  const col = pc ? (props.wide ? k.colWide : k.col) : null;
+  const body = props.scroll === false ? <View style={[k.body, k.flex, col, pc && k.bodyPc]}>{props.children}</View> : (
+    <ScrollView contentContainerStyle={[k.body, col, pc && k.bodyPc]} keyboardShouldPersistTaps="handled">
       {props.children}
     </ScrollView>
   );
@@ -23,7 +34,7 @@ export function Screen(props: {
     <SafeAreaView style={k.safe} edges={props.tabs ? ['top'] : ['top', 'bottom']}>
       <KeyboardAvoidingView style={k.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {props.title || props.onBack || props.right ? (
-          <View style={k.head}>
+          <View style={[k.head, col, pc && k.headPc]}>
             {props.onBack ? (
               <Pressable onPress={props.onBack} accessibilityRole="button" accessibilityLabel="뒤로" hitSlop={10} style={k.back}>
                 <Text style={k.backT}>‹</Text>
@@ -36,7 +47,11 @@ export function Screen(props: {
           </View>
         ) : null}
         {body}
-        {props.footer ? <View style={k.foot}>{props.footer}</View> : null}
+        {props.footer ? (
+          <View style={[k.foot, pc && k.footPc]}>
+            <View style={[col, pc && k.footColPc, { gap: 8 }]}>{props.footer}</View>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -144,6 +159,12 @@ const k = StyleSheet.create({
   title: { flex: 1, fontSize: 24, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   titleSm: { fontSize: 18 },
   body: { padding: 20, paddingTop: 8, gap: 14, paddingBottom: 32 },
+  col: { width: '100%', maxWidth: 760, alignSelf: 'center' },
+  colWide: { width: '100%', maxWidth: 1400, alignSelf: 'center' },
+  bodyPc: { paddingHorizontal: 32, paddingBottom: 48 },
+  headPc: { paddingHorizontal: 32, paddingTop: 24, paddingBottom: 10 },
+  footPc: { paddingHorizontal: 0 },
+  footColPc: { paddingHorizontal: 32 },
   foot: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14, gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line, backgroundColor: C.bg },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '600', color: C.mut },
