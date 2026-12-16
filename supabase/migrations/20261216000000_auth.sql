@@ -7,6 +7,9 @@ create table public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- 새 테이블은 자동으로 열리지 않게 해 두었으니, 앱이 쓰는 권한만 직접 준다.
+grant select on public.profiles to authenticated;
+
 create policy "본인 프로필 읽기" on public.profiles
   for select to authenticated using (id = (select auth.uid()));
 
@@ -36,6 +39,8 @@ create table public.consents (
 create index consents_user_idx on public.consents (user_id, key, agreed_at desc);
 
 alter table public.consents enable row level security;
+
+grant select, insert on public.consents to authenticated;
 
 create policy "본인 동의 남기기" on public.consents
   for insert to authenticated with check (user_id = (select auth.uid()));
