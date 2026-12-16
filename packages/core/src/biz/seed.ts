@@ -4,6 +4,7 @@ import { payoutDate, TIERS } from './tier';
 import { addDaysYmd, fromYmd, ymd, type Booking } from './booking';
 import { DAYS, type ShopProfile } from './profile';
 import type { Extra, Job, Photo, Shop, Stage } from './types';
+import { SEED_VERSION, type Notes } from './store';
 
 /**
  * 시연용 가게와 맡은 일. 가게 등록을 건너뛰고 바로 홈 화면을 볼 때 쓴다 (EXPO_PUBLIC_DEMO_SEED=1).
@@ -51,7 +52,7 @@ type Spec = {
   extra?: Omit<Extra, 'id' | 'requestedAt' | 'decidedAt'>;
 };
 
-export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jobs: Job[]; bookings: Booking[] } {
+export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jobs: Job[]; bookings: Booking[]; notes: Notes } {
   P = photos;
   const shopId = 'demo-shop-' + ownerId;
   const shop: Shop = {
@@ -66,6 +67,7 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jo
     ownerName: '김사장',
     bankAccount: { bank: '카카오뱅크', account: '3333012345678', holder: '김사장', bankbookUri: pic('통장 사본', 210) },
     profile: demoProfile(),
+    seed: SEED_VERSION,
     createdAt: iso(at(20, 10)),
   };
   const st = ['예약', '입고', '세차 중', '세차 완료', '출고'];
@@ -133,7 +135,11 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jo
   });
 
   const bookings = demoBookings(shopId, jobs);
-  return { shop, jobs, bookings };
+  const notes: Notes = {
+    '01011112222': '3열까지 매트 따로 털어 달라고 하심. 현금영수증 필요',
+    '01086427531': '노쇼 2번. 전날 전화로 꼭 확인',
+  };
+  return { shop, jobs, bookings, notes };
 }
 
 function demoProfile(): ShopProfile {
@@ -161,8 +167,19 @@ function demoProfile(): ShopProfile {
           { id: 'g4', uri: pic('코팅 후', 160), caption: '코팅 후' },
         ],
     notice: '',
-    booking: { auto: false, slot: 30, capacity: 2, days: 14 },
+    booking: { auto: false, slot: 30, capacity: 2, days: 14, breakFrom: '12:00', breakTo: '13:00', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true },
+    blocks: [
+      { id: 'blk1', date: openDay(3), from: '14:00', to: '16:00', reason: '장비 점검' },
+      { id: 'blk2', date: openDay(6), from: '', to: '', reason: '개인 사정' },
+    ],
   };
+}
+
+/** 오늘부터 k일 뒤, 일요일(쉬는 날)이면 다음 날 */
+function openDay(k: number) {
+  let x = addDaysYmd(ymd(new Date()), k);
+  while (fromYmd(x).getDay() === 0) x = addDaysYmd(x, 1);
+  return x;
 }
 
 function demoBookings(shopId: string, jobs: Job[]): Booking[] {
@@ -173,12 +190,7 @@ function demoBookings(shopId: string, jobs: Job[]): Booking[] {
     const m = Math.max(0, Math.min(Math.ceil((n.getHours() * 60 + n.getMinutes()) / 30) * 30 + plus, 23 * 60 + 30));
     return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   };
-  // 일요일은 쉬는 날이라 피한다
-  const open = (k: number) => {
-    let x = d(k);
-    while (fromYmd(x).getDay() === 0) x = addDaysYmd(x, 1);
-    return x;
-  };
+  const open = openDay;
   const t = iso(minsAgo(40));
   const b = (id: string, p: Partial<Booking> & Pick<Booking, 'customerPhone' | 'service' | 'price' | 'item' | 'date' | 'time' | 'status'>): Booking => ({
     id: 'demo-bk-' + id, shopId, from: false, minutes: 60, request: '', createdAt: t, updatedAt: t, ...p,
@@ -187,14 +199,19 @@ function demoBookings(shopId: string, jobs: Job[]): Booking[] {
   if (sonata) sonata.bookingId = 'demo-bk-10';
   return [
     b('1', { customerPhone: '01024681357', menuId: 'm2', service: '손세차 + 실내 청소', price: 50000, minutes: 80, item: '스포티지 · 45거 1122', request: '강아지 털이 많아요', date: open(1), time: '10:00', status: 'requested', createdAt: iso(minsAgo(6)) }),
-    b('2', { customerPhone: '01086427531', menuId: 'm6', service: '유리막 코팅', price: 200000, from: true, minutes: 240, item: 'G80 · 89더 5566', request: '새 차예요. 출고 3일 됐어요', date: open(2), time: '15:30', status: 'requested', createdAt: iso(minsAgo(18)) }),
-    b('3', { customerPhone: '01013572468', menuId: 'm1', service: '외부 손세차', price: 30000, minutes: 40, item: '레이 · 67너 3344', date: open(1), time: '19:30', status: 'proposed', proposed: { date: open(1), time: '18:00' } }),
+    b('2', { customerPhone: '01086427531', menuId: 'm6', service: '유리막 코팅', price: 200000, from: true, minutes: 240, item: 'G80 · 89더 5566', request: '새 차예요. 출고 3일 됐어요', date: open(2), time: '15:00', status: 'requested', createdAt: iso(minsAgo(150)) }),
+    b('3', { customerPhone: '01013572468', menuId: 'm1', service: '외부 손세차', price: 30000, minutes: 40, item: '레이 · 67너 3344', date: open(1), time: '19:30', status: 'proposed', proposed: { date: open(1), time: '17:30' }, reason: '19:30은 마감이라 40분 작업이 어려워요' }),
     b('4', { customerPhone: '01011112222', menuId: 'm2', service: '손세차 + 실내 청소', price: 50000, minutes: 80, item: '카니발 · 11바 3579', request: '3열까지 부탁드려요', date: today, time: soon(60), status: 'confirmed' }),
     b('5', { customerPhone: '01044445555', menuId: 'm1', service: '외부 손세차', price: 30000, minutes: 40, item: '모닝 · 22사 4680', date: today, time: soon(150), status: 'confirmed' }),
     b('6', { customerPhone: '01033334444', menuId: 'm5', service: '실내 스팀 세척', price: 40000, from: true, minutes: 60, item: '투싼 · 78라 1234', date: open(1), time: '09:30', status: 'confirmed' }),
     b('7', { customerPhone: '01077778888', menuId: 'm3', service: '디테일링 세차', price: 120000, from: true, minutes: 180, item: '팰리세이드 · 33아 5791', date: open(1), time: '13:00', status: 'confirmed' }),
     b('8', { customerPhone: '01066667777', menuId: 'm1', service: '외부 손세차', price: 30000, minutes: 40, item: 'K5 · 90마 2468', date: open(3), time: '11:00', status: 'confirmed' }),
     b('9', { customerPhone: '01099990000', menuId: 'm2', service: '손세차 + 실내 청소', price: 50000, minutes: 80, item: '셀토스 · 12러 7788', date: open(4), time: '10:30', status: 'confirmed' }),
+    // 지난 기록: 노쇼 · 손님 취소
+    b('11', { customerPhone: '01086427531', menuId: 'm1', service: '외부 손세차', price: 30000, minutes: 40, item: 'G80 · 89더 5566', date: d(-9), time: '11:00', status: 'noshow' }),
+    b('12', { customerPhone: '01086427531', menuId: 'm2', service: '손세차 + 실내 청소', price: 50000, minutes: 80, item: 'G80 · 89더 5566', date: d(-23), time: '15:00', status: 'noshow' }),
+    b('13', { customerPhone: '01013572468', menuId: 'm1', service: '외부 손세차', price: 30000, minutes: 40, item: '레이 · 67너 3344', date: d(-5), time: '10:00', status: 'cancelled', cancelledBy: 'customer', reason: '일정이 생겼어요' }),
+    b('14', { customerPhone: '01055550123', menuId: 'm4', service: '철분·타르 제거', price: 20000, minutes: 30, item: '쏘나타 · 34나 5678', date: d(-2), time: '16:00', status: 'declined', reason: '그 시간은 예약이 꽉 찼어요' }),
     ...(sonata
       ? [b('10', { customerPhone: sonata.customerPhone, menuId: 'm2', service: sonata.service, price: sonata.basePrice, minutes: 80, item: sonata.item, date: today, time: soon(-60), status: 'done', jobId: sonata.id })]
       : []),

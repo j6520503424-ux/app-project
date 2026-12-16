@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, type BookingRules } from './booking';
+import { DEFAULT_RULES, type Block, type BookingRules } from './booking';
 
 /**
  * 가게 프로필: 손님이 가게 링크·QR·동네 목록에서 보는 화면.
@@ -30,6 +30,8 @@ export type ShopProfile = {
   /** 임시 휴무·이벤트 같은 짧은 알림 */
   notice: string;
   booking: BookingRules;
+  /** 막아 둔 날·시간 (손님에게는 '예약 마감'으로만 보임) */
+  blocks: Block[];
 };
 
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
@@ -50,11 +52,17 @@ export function emptyProfile(): ShopProfile {
     gallery: [],
     notice: '',
     booking: DEFAULT_RULES,
+    blocks: [],
   };
 }
 
 /** 저장된 프로필에 새로 생긴 칸을 기본값으로 채운다. */
-export const withDefaults = (p?: Partial<ShopProfile>): ShopProfile => ({ ...emptyProfile(), ...(p ?? {}) });
+export const withDefaults = (p?: Partial<ShopProfile>): ShopProfile => ({
+  ...emptyProfile(),
+  ...(p ?? {}),
+  booking: { ...DEFAULT_RULES, ...(p?.booking ?? {}) },
+  blocks: p?.blocks ?? [],
+});
 
 export const isHHMM = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 

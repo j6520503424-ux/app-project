@@ -1,7 +1,6 @@
 import { BizProvider, colors, createLocalBizStore, demoSeed, useAuth, useBiz, type DemoPhotos } from '@matgim/core';
-import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 // EXPO_PUBLIC_DEMO_SEED=1 (시연 페이지 빌드)이면 가게 등록을 건너뛰고 예시 가게·맡은 일로 시작한다.
 // 웹 시연판에서는 public/demo 의 사진을 쓴다 (앱에서는 그림으로 대신).
@@ -53,6 +52,8 @@ function Routes() {
         <Stack.Screen name="shop-edit" />
         <Stack.Screen name="booking/[id]" />
         <Stack.Screen name="booking-settings" />
+        <Stack.Screen name="booking-block" />
+        <Stack.Screen name="booking-history" />
         <Stack.Screen name="walkin" />
         <Stack.Screen name="profile/intro" />
         <Stack.Screen name="profile/menu" />

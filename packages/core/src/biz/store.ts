@@ -3,7 +3,13 @@ import { storage as AsyncStorage } from '../storage';
 import type { Booking } from './booking';
 import type { Job, Shop } from './types';
 
-type Seed = (ownerId: string) => { shop: Shop; jobs: Job[]; bookings: Booking[] };
+type Seed = (ownerId: string) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes };
+
+/** 손님 메모: 번호 → 사장님만 보는 메모 */
+export type Notes = Record<string, string>;
+
+/** 시연 데이터 모양이 바뀌면 올린다. 예전 시연 가게는 새 시연 데이터로 바뀐다. */
+export const SEED_VERSION = 3;
 
 /**
  * 가게·맡은 일 저장소. 지금은 폰 안(AsyncStorage)에 저장하고,
@@ -16,6 +22,9 @@ export interface BizStore {
   saveJob(job: Job): Promise<void>;
   listBookings(shopId: string): Promise<Booking[]>;
   saveBooking(b: Booking): Promise<void>;
+  /** 손님 메모 (사장님만 봄) */
+  getNotes(shopId: string): Promise<Notes>;
+  saveNote(shopId: string, phone: string, memo: string): Promise<void>;
   /** 가게 QR·링크로 연결된 손님 수, 후기 수 */
   stats(shopId: string): Promise<{ regulars: number; reviews: number }>;
 }
@@ -31,12 +40,13 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
   return {
     async getShop(ownerId) {
       const shop = await read<Shop | null>(k('shop', ownerId), null);
-      // 예전 시연 데이터(가게 꾸미기·예약 전)는 새 시연 데이터로 바꾼다.
-      const stale = !!shop && !!opts.seed && shop.id.startsWith('demo-shop-') && !shop.profile;
+      // 예전 시연 데이터는 새 시연 데이터로 바꾼다.
+      const stale = !!shop && !!opts.seed && shop.id.startsWith('demo-shop-') && shop.seed !== SEED_VERSION;
       if ((shop && !stale) || !opts.seed) return shop;
       const d = opts.seed(ownerId);
       await AsyncStorage.setItem(k('jobs', d.shop.id), JSON.stringify(d.jobs));
       await AsyncStorage.setItem(k('bookings', d.shop.id), JSON.stringify(d.bookings));
+      await AsyncStorage.setItem(k('notes', d.shop.id), JSON.stringify(d.notes ?? {}));
       await AsyncStorage.setItem(k('shop', ownerId), JSON.stringify(d.shop));
       return d.shop;
     },
@@ -56,6 +66,13 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       if (i >= 0) all[i] = b;
       else all.unshift(b);
       await AsyncStorage.setItem(k('bookings', b.shopId), JSON.stringify(all));
+    },
+    getNotes: (shopId) => read<Notes>(k('notes', shopId), {}),
+    async saveNote(shopId, phone, memo) {
+      const all = await read<Notes>(k('notes', shopId), {});
+      if (memo.trim()) all[phone] = memo.trim();
+      else delete all[phone];
+      await AsyncStorage.setItem(k('notes', shopId), JSON.stringify(all));
     },
     async stats(shopId) {
       // 손님 앱 연결 전: 맡김으로 일을 맡긴 서로 다른 손님 번호를 단골로 센다. 후기는 손님 앱에서 쌓인다.

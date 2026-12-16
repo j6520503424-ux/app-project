@@ -2,7 +2,7 @@ import type { ShopProfile } from './profile';
 
 /**
  * 예약. 손님이 손님 앱(또는 가게 링크)에서 가격표의 작업과 시간을 골라 보낸다.
- * 사장님은 수락·거절·다른 시간 제안만 하고, 손님이 오면 '도착 · 접수' 한 번으로 맡은 일이 된다.
+ * 사장님은 수락·거절·다른 시간 제안(확정 뒤에도)을 하고, 손님이 오면 '도착 · 접수' 한 번으로 맡은 일이 된다.
  *
  * requested: 손님이 보냄, 사장님 답 기다림
  * proposed : 사장님이 다른 시간을 제안, 손님 답 기다림
@@ -32,13 +32,16 @@ export type Booking = {
   proposed?: { date: string; time: string };
   /** 거절·취소 이유 */
   reason?: string;
-  cancelledBy?: 'customer' | 'owner';
+  /** auto: 사장님이 답 기한 안에 답하지 않아 자동 취소 */
+  cancelledBy?: 'customer' | 'owner' | 'auto';
+  /** 확정된 예약의 시간을 바꾸자고 한 것. 손님이 거절하면 원래 시간 그대로 확정 */
+  fromConfirmed?: boolean;
   jobId?: string;
   createdAt: string;
   updatedAt: string;
 };
 
-/** 예약 받는 방법. 가게 꾸미기 > 예약 설정에서 바꾼다. */
+/** 예약 받는 방법. 예약 탭 › 설정에서 바꾼다. */
 export type BookingRules = {
   /** 빈 시간이면 사장님 확인 없이 바로 확정 */
   auto: boolean;
@@ -48,13 +51,31 @@ export type BookingRules = {
   capacity: number;
   /** 며칠 뒤까지 받을지 */
   days: number;
+  /** 매일 쉬는 시간 (점심). 둘 다 ''면 없음 */
+  breakFrom: string;
+  breakTo: string;
+  /** 새 요청에 답할 시간. 지나면 자동 취소돼 손님이 다른 가게를 찾을 수 있다 */
+  replyHours: number;
+  /** 손님에게 전날 저녁 · 1시간 전 알림 */
+  remindDayBefore: boolean;
+  remindHourBefore: boolean;
+  /** 노쇼 2번 이상인 손님은 바로 확정하지 않고 사장님이 본다 */
+  noshowGuard: boolean;
 };
 
-export const DEFAULT_RULES: BookingRules = { auto: false, slot: 30, capacity: 1, days: 14 };
+export const DEFAULT_RULES: BookingRules = {
+  auto: false, slot: 30, capacity: 1, days: 14,
+  breakFrom: '', breakTo: '', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true,
+};
+
+/** 사장님이 막아 둔 시간. from·to가 ''면 하루 종일 */
+export type Block = { id: string; date: string; from: string; to: string; reason: string };
+export const BLOCK_REASONS = ['개인 사정', '장비 점검', '교육·행사', '단체 예약'];
+export const NOSHOW_LIMIT = 2;
 
 export const BOOKING_LABEL: Record<BookingStatus, { text: string; tone: 'acc' | 'warn' | 'ok' | 'mut' | 'dark' }> = {
   requested: { text: '새 예약 요청', tone: 'warn' },
-  proposed: { text: '시간 변경 제안함', tone: 'mut' },
+  proposed: { text: '시간 바꾸자고 함', tone: 'mut' },
   confirmed: { text: '확정', tone: 'ok' },
   done: { text: '도착 · 접수됨', tone: 'acc' },
   declined: { text: '거절함', tone: 'mut' },
@@ -90,32 +111,151 @@ export function dateLabel(s: string, short = false): string {
 }
 export const weekday = (s: string) => WD[fromYmd(s).getDay()];
 
-const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
-const toHm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+export const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+export const toHm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
-/**
- * 그날 예약 가능한 시간. 영업시간 안에서 slot 간격으로, 같은 시간 예약이 capacity보다 적은 곳.
- * 오늘이면 지금부터 30분 뒤 시간만.
- */
-export function slotsFor(profile: Pick<ShopProfile, 'hours' | 'booking'>, date: string, bookings: Booking[], exceptId?: string): { time: string; left: number }[] {
-  const rules = profile.booking;
-  const h = profile.hours[(fromYmd(date).getDay() + 6) % 7];
-  if (!h || h.closed) return [];
-  const taken = new Map<string, number>();
+type Prof = Pick<ShopProfile, 'hours' | 'booking' | 'blocks'>;
+
+/** 그날 영업시간. 쉬는 요일이면 null */
+export const hoursOn = (p: Pick<ShopProfile, 'hours'>, date: string) => {
+  const h = p.hours[(fromYmd(date).getDay() + 6) % 7];
+  return !h || h.closed ? null : { open: toMin(h.open), close: toMin(h.close) };
+};
+
+/** 작업이 차지하는 칸 수 (시간 간격 단위, 최소 1칸) */
+export const spanOf = (minutes: number, slot: number) => Math.max(1, Math.ceil(Math.max(0, minutes) / slot));
+
+/** 막힌 시간이면 그 막음 */
+export const blockAt = (p: Pick<ShopProfile, 'blocks'>, date: string, m: number) =>
+  p.blocks.find((b) => b.date === date && (!b.from || (toMin(b.from) <= m && m < toMin(b.to))));
+export const dayBlocked = (p: Pick<ShopProfile, 'blocks'>, date: string) => p.blocks.find((b) => b.date === date && !b.from);
+export const inBreak = (r: BookingRules, m: number) => !!r.breakFrom && !!r.breakTo && toMin(r.breakFrom) <= m && m < toMin(r.breakTo);
+
+/** 그날 자리를 차지하는 예약들. 바꾸자고 한 예약은 새 시간도, 확정에서 바꾸는 중이면 원래 시간도 잡아 둔다. */
+export function holding(bookings: Booking[], date: string, slot: number, exceptId?: string) {
+  const out: { b: Booking; start: number; end: number; at: 'main' | 'proposed' }[] = [];
   for (const b of bookings) {
     if (b.id === exceptId) continue;
-    if (isActive(b) && b.date === date) taken.set(b.time, (taken.get(b.time) ?? 0) + 1);
-    if (b.status === 'proposed' && b.proposed?.date === date) taken.set(b.proposed.time, (taken.get(b.proposed.time) ?? 0) + 1);
-  }
-  const now = new Date();
-  const earliest = date === ymd(now) ? now.getHours() * 60 + now.getMinutes() + 30 : 0;
-  const out: { time: string; left: number }[] = [];
-  for (let m = toMin(h.open); m + rules.slot <= toMin(h.close); m += rules.slot) {
-    if (m < earliest) continue;
-    const t = toHm(m);
-    out.push({ time: t, left: rules.capacity - (taken.get(t) ?? 0) });
+    const len = spanOf(b.minutes, slot) * slot;
+    const main = b.status === 'requested' || b.status === 'confirmed' || b.status === 'done' || (b.status === 'proposed' && b.fromConfirmed);
+    if (main && b.date === date) out.push({ b, start: toMin(b.time), end: toMin(b.time) + len, at: 'main' });
+    if (b.status === 'proposed' && b.proposed?.date === date) out.push({ b, start: toMin(b.proposed.time), end: toMin(b.proposed.time) + len, at: 'proposed' });
   }
   return out;
+}
+
+export type SlotWhy = 'past' | 'break' | 'block' | 'full' | 'close';
+export type Slot = { time: string; left: number; why?: SlotWhy };
+
+/**
+ * 그날 시작할 수 있는 시간. 고른 작업이 걸리는 시간(minutes)만큼 이어진 칸이
+ * 모두 영업시간 안이고, 쉬는 시간·막은 시간이 아니고, 자리(capacity)가 남아야 한다.
+ * 오늘이면 지금부터 30분 뒤 시간만.
+ */
+export function slotsFor(profile: Prof, date: string, bookings: Booking[], opts: { exceptId?: string; minutes?: number } = {}): Slot[] {
+  const r = profile.booking;
+  const h = hoursOn(profile, date);
+  if (!h) return [];
+  const need = spanOf(opts.minutes ?? r.slot, r.slot);
+  const held = holding(bookings, date, r.slot, opts.exceptId);
+  const used = (m: number) => held.filter((x) => x.start <= m && m < x.end).length;
+  const now = new Date();
+  const earliest = date === ymd(now) ? now.getHours() * 60 + now.getMinutes() + 30 : date < ymd(now) ? 24 * 60 : 0;
+  const out: Slot[] = [];
+  for (let m = h.open; m + r.slot <= h.close; m += r.slot) {
+    let why: SlotWhy | undefined = m < earliest ? 'past' : undefined;
+    let left = r.capacity;
+    for (let k = 0; k < need && !why; k++) {
+      const mm = m + k * r.slot;
+      if (mm + r.slot > h.close) why = 'close';
+      else if (inBreak(r, mm)) why = 'break';
+      else if (blockAt(profile, date, mm)) why = 'block';
+      else {
+        left = Math.min(left, r.capacity - used(mm));
+        if (left <= 0) why = 'full';
+      }
+    }
+    out.push({ time: toHm(m), left: why ? 0 : left, why });
+  }
+  return out;
+}
+
+/** 하루 시간표: 칸마다 상태, 예약마다 자리(lane) */
+export type GridRow = { m: number; time: string; kind: 'open' | 'break' | 'block' | 'past'; block?: Block; used: number };
+export type GridItem = { b: Booking; start: number; end: number; lane: number; at: 'main' | 'proposed' };
+export function dayGrid(profile: Prof, date: string, bookings: Booking[]) {
+  const r = profile.booking;
+  const h = hoursOn(profile, date);
+  const shown = [...holding(bookings, date, r.slot), ...bookings.filter((b) => b.status === 'noshow' && b.date === date).map((b) => ({ b, start: toMin(b.time), end: toMin(b.time) + spanOf(b.minutes, r.slot) * r.slot, at: 'main' as const }))];
+  if (!h && !shown.length) return null;
+  const open = Math.min(h?.open ?? 24 * 60, ...shown.map((x) => x.start));
+  const close = Math.max(h?.close ?? 0, ...shown.map((x) => x.end));
+  const now = new Date();
+  const nowM = date === ymd(now) ? now.getHours() * 60 + now.getMinutes() : date < ymd(now) ? 24 * 60 : -1;
+  const live = shown.filter((x) => x.b.status !== 'noshow');
+  const rows: GridRow[] = [];
+  for (let m = open - (open % r.slot); m < close; m += r.slot) {
+    const block = blockAt(profile, date, m);
+    const kind = block ? 'block' : inBreak(r, m) ? 'break' : m + r.slot <= nowM ? 'past' : 'open';
+    rows.push({ m, time: toHm(m), kind, block, used: live.filter((x) => x.start <= m && m < x.end).length });
+  }
+  // 겹치는 예약은 옆 칸으로
+  const items: GridItem[] = [];
+  const laneEnd: number[] = [];
+  for (const x of [...shown].sort((a, b) => a.start - b.start || a.b.id.localeCompare(b.b.id))) {
+    let lane = laneEnd.findIndex((e) => e <= x.start);
+    if (lane < 0) lane = laneEnd.length;
+    laneEnd[lane] = x.end;
+    items.push({ ...x, lane });
+  }
+  return { rows, items, lanes: Math.max(r.capacity, laneEnd.length), start: rows[0]?.m ?? open, nowM, slot: r.slot };
+}
+
+/** 예약 시간 "10:00~11:20" */
+export const timeRange = (time: string, minutes: number) => `${time}~${toHm(toMin(time) + Math.max(minutes, 0))}`;
+
+/** 새 요청 답 기한까지 남은 분. 기한이 없으면 null */
+export function replyLeft(b: Booking, r: BookingRules, now = Date.now()): number | null {
+  if (b.status !== 'requested' || !r.replyHours) return null;
+  return Math.floor((new Date(b.createdAt).getTime() + r.replyHours * 3600000 - now) / 60000);
+}
+export const leftText = (min: number) => (min <= 0 ? '곧 자동 취소돼요' : min < 60 ? `${min}분 안에 답해 주세요` : `${Math.floor(min / 60)}시간 ${min % 60 ? `${min % 60}분 ` : ''}안에 답해 주세요`);
+
+/** 손님 한 명의 이 가게 기록 */
+export type CustomerHistory = {
+  visits: number;
+  noshows: number;
+  cancels: number;
+  lines: { at: string; text: string; tone: 'ok' | 'warn' | 'mut' }[];
+};
+export function customerHistory(
+  phone: string,
+  bookings: Booking[],
+  jobs: { customerPhone: string; createdAt: string; service: string; stage: number; basePrice: number }[],
+  exceptId?: string,
+): CustomerHistory {
+  const js = jobs.filter((j) => j.customerPhone === phone);
+  const bs = bookings.filter((b) => b.customerPhone === phone && b.id !== exceptId);
+  const md = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getMonth() + 1}/${d.getDate()}`;
+  };
+  const lines = [
+    ...js.map((j) => ({ at: j.createdAt, text: `${md(j.createdAt)} ${j.service} · ${j.stage >= 4 ? '완료' : '진행 중'}`, tone: 'ok' as const })),
+    ...bs
+      .filter((b) => b.status === 'noshow' || (b.status === 'cancelled' && b.cancelledBy === 'customer'))
+      .map((b) => {
+        const at = fromYmd(b.date).toISOString();
+        return { at, text: `${md(at)} ${b.service} · ${b.status === 'noshow' ? '노쇼' : '손님 취소'}`, tone: b.status === 'noshow' ? ('warn' as const) : ('mut' as const) };
+      }),
+    ...bs.filter((b) => isActive(b)).map((b) => ({ at: fromYmd(b.date).toISOString(), text: `${dateLabel(b.date, true)} ${b.time} ${b.service} · 예약`, tone: 'mut' as const })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  return {
+    visits: js.length,
+    noshows: bs.filter((b) => b.status === 'noshow').length,
+    cancels: bs.filter((b) => b.status === 'cancelled' && b.cancelledBy === 'customer').length,
+    lines,
+  };
 }
 
 export const byTime = (a: Booking, b: Booking) => (a.date + a.time).localeCompare(b.date + b.time);

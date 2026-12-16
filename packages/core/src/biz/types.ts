@@ -17,10 +17,12 @@ export type Shop = {
   bankAccount: BankAccount;
   /** 손님에게 보이는 가게 꾸미기. 없으면 emptyProfile() */
   profile?: ShopProfile;
+  /** 시연 데이터 판 (시연 가게에만) */
+  seed?: number;
   createdAt: string;
 };
 
-export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt' | 'profile'>;
+export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt' | 'profile' | 'seed'>;
 
 /** before: 맡을 때 상태 · after: 완료 사진 · extra: 추가 작업 근거 */
 export type PhotoKind = 'before' | 'after' | 'extra';

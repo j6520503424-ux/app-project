@@ -2,10 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { maskKrPhone } from '../phone';
 import { industryOf } from './industries';
-import { addDaysYmd, isActive, slotsFor, ymd, type Booking } from './booking';
+import { addDaysYmd, isActive, NOSHOW_LIMIT, replyLeft, slotsFor, ymd, type Block, type Booking } from './booking';
 import { withDefaults, type ShopProfile } from './profile';
 import { won } from './money';
-import type { BizStore } from './store';
+import type { BizStore, Notes } from './store';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
 import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Shop, type ShopInput, type Stage } from './types';
 
@@ -33,11 +33,26 @@ type Biz = {
   markPaid: (jobId: string) => Promise<void>;
 
   bookings: Booking[];
-  /** 사장님 답: 수락 · 거절(이유) · 다른 시간 제안 · 확정 뒤 취소(이유) · 노쇼 */
+  /**
+   * 사장님 답: 수락 · 거절(이유) · 다른 시간 제안(요청이든 확정이든) · 제안 거두기(확정 예약만)
+   * · 취소(이유) · 노쇼
+   */
   decideBooking: (
     id: string,
-    a: { type: 'accept' } | { type: 'decline'; reason: string } | { type: 'propose'; date: string; time: string } | { type: 'cancel'; reason: string } | { type: 'noshow' },
+    a:
+      | { type: 'accept' }
+      | { type: 'decline'; reason: string }
+      | { type: 'propose'; date: string; time: string; reason?: string }
+      | { type: 'withdraw' }
+      | { type: 'cancel'; reason: string }
+      | { type: 'noshow' },
   ) => Promise<void>;
+  /** 시간 막기 · 풀기 */
+  addBlock: (b: Omit<Block, 'id'>) => Promise<void>;
+  removeBlock: (id: string) => Promise<void>;
+  /** 손님 메모 (번호 → 메모, 사장님만 봄) */
+  notes: Notes;
+  saveNote: (phone: string, memo: string) => Promise<void>;
   /** 예약 손님이 왔을 때. 맡은 일을 만들고 그 id를 돌려준다. */
   checkIn: (bookingId: string) => Promise<Job>;
   /** 시연: 손님 앱에서 새 예약이 들어온 것처럼 */
@@ -62,13 +77,17 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
   const latestB = useRef<Booking[]>([]);
   const shopRef = useRef<Shop | null>(null);
   shopRef.current = shop;
+  const [notes, setNotes] = useState<Notes>({});
 
   useEffect(() => {
     let alive = true;
     (async () => {
       const s = await store.getShop(ownerId);
-      const [j, st, b] = s ? await Promise.all([store.listJobs(s.id), store.stats(s.id), store.listBookings(s.id)]) : [[], { regulars: 0, reviews: 0 }, []];
+      const [j, st, b, n] = s
+        ? await Promise.all([store.listJobs(s.id), store.stats(s.id), store.listBookings(s.id), store.getNotes(s.id)])
+        : [[], { regulars: 0, reviews: 0 }, [], {}];
       if (!alive) return;
+      setNotes(n);
       latestB.current = b;
       setBookings(b);
       setShop(s);
@@ -114,6 +133,21 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
     [store],
   );
 
+  // 답 기한이 지난 요청은 자동 취소 (서버에서는 expire_booking_requests가 5분마다 한다)
+  useEffect(() => {
+    if (!shop) return;
+    const rules = withDefaults(shop.profile).booking;
+    const tick = () => {
+      for (const b of latestB.current) {
+        const left = replyLeft(b, rules);
+        if (left !== null && left < 0) void putB({ ...b, status: 'cancelled', cancelledBy: 'auto', reason: '사장님이 답 기한 안에 답하지 못했어요', updatedAt: now() });
+      }
+    };
+    tick();
+    const t = setInterval(tick, 60000);
+    return () => clearInterval(t);
+  }, [shop, putB]);
+
   const value = useMemo<Biz>(() => {
     const ev = (j: Job, text: string): Job => ({ ...j, events: [...j.events, { at: now(), text }] });
     const makeJob = async (input: JobInput, first: string, extra: Partial<Job> = {}) => {
@@ -136,6 +170,16 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       : [ind.itemHint];
     const demoPhone = () => '010' + String(Math.floor(10000000 + Math.random() * 89999999));
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+    const this_ = {
+      async saveProfile(p: Partial<ShopProfile>) {
+        const cur = shopRef.current;
+        if (!cur) throw new Error('가게 등록이 먼저예요.');
+        const s: Shop = { ...cur, profile: { ...withDefaults(cur.profile), ...p } };
+        shopRef.current = s;
+        await store.saveShop(s);
+        setShop(s);
+      },
+    };
     return {
       ready,
       shop,
@@ -149,14 +193,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         return s;
       },
       profile: withDefaults(shop?.profile),
-      async saveProfile(p) {
-        const cur = shopRef.current;
-        if (!cur) throw new Error('가게 등록이 먼저예요.');
-        const s: Shop = { ...cur, profile: { ...withDefaults(cur.profile), ...p } };
-        shopRef.current = s;
-        await store.saveShop(s);
-        setShop(s);
-      },
+      saveProfile: this_.saveProfile,
       createJob: (input) => makeJob(input, `접수 · ${maskKrPhone(input.customerPhone)} 손님`),
       addPhotos: (jobId, kind, uris) =>
         edit(jobId, (j) => ({ ...j, photos: [...j.photos, ...uris.map((uri) => ({ id: uid(), uri, kind, at: now() }))] })),
@@ -199,6 +236,8 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       bookings,
       async decideBooking(id, a) {
         const b = findB(id);
+        const fits = (date: string, time: string) =>
+          slotsFor(profile, date, latestB.current, { exceptId: b.id, minutes: b.minutes }).some((x) => x.time === time && x.left > 0);
         if (a.type === 'accept') {
           if (b.status !== 'requested') throw new Error('이미 답한 예약이에요.');
           return saveB(b, { status: 'confirmed' });
@@ -208,15 +247,33 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           return saveB(b, { status: 'declined', reason: a.reason });
         }
         if (a.type === 'propose') {
-          if (b.status !== 'requested') throw new Error('이미 답한 예약이에요.');
-          return saveB(b, { status: 'proposed', proposed: { date: a.date, time: a.time } });
+          if (b.status !== 'requested' && b.status !== 'confirmed') throw new Error('지금은 시간을 바꿀 수 없는 예약이에요.');
+          if (!fits(a.date, a.time)) throw new Error('그 시간으로는 바꿀 수 없어요. 다른 시간을 골라 주세요.');
+          return saveB(b, { status: 'proposed', proposed: { date: a.date, time: a.time }, fromConfirmed: b.status === 'confirmed', reason: a.reason || undefined });
+        }
+        if (a.type === 'withdraw') {
+          if (b.status !== 'proposed' || !b.fromConfirmed) throw new Error('거둘 제안이 없어요.');
+          return saveB(b, { status: 'confirmed', proposed: undefined, fromConfirmed: undefined, reason: undefined });
         }
         if (a.type === 'cancel') {
           if (!isActive(b)) throw new Error('이미 끝난 예약이에요.');
-          return saveB(b, { status: 'cancelled', reason: a.reason, cancelledBy: 'owner' });
+          return saveB(b, { status: 'cancelled', reason: a.reason, cancelledBy: 'owner', proposed: undefined });
         }
         if (b.status !== 'confirmed') throw new Error('확정된 예약만 노쇼로 바꿀 수 있어요.');
         return saveB(b, { status: 'noshow' });
+      },
+      async addBlock(x) {
+        if (x.from && x.from >= x.to) throw new Error('끝나는 시간이 시작보다 늦어야 해요.');
+        await this_.saveProfile({ blocks: [...profile.blocks.filter((k) => k.date >= ymd(new Date())), { ...x, id: uid() }].sort((p, q) => (p.date + p.from).localeCompare(q.date + q.from)) });
+      },
+      async removeBlock(id) {
+        await this_.saveProfile({ blocks: profile.blocks.filter((k) => k.id !== id) });
+      },
+      notes,
+      async saveNote(phone, memo) {
+        if (!shop) return;
+        await store.saveNote(shop.id, phone, memo);
+        setNotes(await store.getNotes(shop.id));
       },
       async checkIn(bookingId) {
         const b = findB(bookingId);
@@ -234,20 +291,26 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         const m = profile.menu.length ? pick(profile.menu) : { id: undefined, name: ind.serviceHint, price: ind.priceHint, from: false, minutes: 60 };
         let date = '';
         let time = '';
-        for (let d = 0; d < 7 && !time; d++) {
-          const day = addDaysYmd(ymd(new Date()), d === 0 ? 1 : d);
-          const free = slotsFor(profile, day, latestB.current).filter((x) => x.left > 0);
+        for (let d = 1; d <= 7 && !time; d++) {
+          const day = addDaysYmd(ymd(new Date()), d);
+          const free = slotsFor(profile, day, latestB.current, { minutes: m.minutes }).filter((x) => x.left > 0);
           if (free.length) {
             date = day;
             time = pick(free).time;
           }
         }
         if (!time) throw new Error('예약 받을 빈 시간이 없어요. 영업시간이나 예약 설정을 확인해 주세요.');
+        // 가끔은 전에 왔던 손님이 다시 예약한다
+        const known = [...new Set(latest.current.map((j) => j.customerPhone))];
+        const phone = known.length && Math.random() < 0.4 ? pick(known) : demoPhone();
+        const prev = latest.current.find((j) => j.customerPhone === phone);
+        const noshows = latestB.current.filter((x) => x.customerPhone === phone && x.status === 'noshow').length;
+        const guarded = profile.booking.noshowGuard && noshows >= NOSHOW_LIMIT;
         const t = now();
         const b: Booking = {
-          id: uid(), shopId: shop.id, customerPhone: demoPhone(), menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
-          item: pick(demoItems), request: pick(['', '오후에 바로 찾아가야 해요', '실내 냄새가 좀 나요', '처음 가 봐요. 주차 되나요?']),
-          date, time, status: profile.booking.auto ? 'confirmed' : 'requested', createdAt: t, updatedAt: t,
+          id: uid(), shopId: shop.id, customerPhone: phone, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
+          item: prev?.item ?? pick(demoItems), request: pick(['', '오후에 바로 찾아가야 해요', '실내 냄새가 좀 나요', '처음 가 봐요. 주차 되나요?']),
+          date, time, status: profile.booking.auto && !guarded ? 'confirmed' : 'requested', createdAt: t, updatedAt: t,
         };
         await putB(b);
         return b;
@@ -255,7 +318,10 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       async demoAnswerProposal(id, ok) {
         const b = findB(id);
         if (b.status !== 'proposed' || !b.proposed) return;
-        await saveB(b, ok ? { status: 'confirmed', date: b.proposed.date, time: b.proposed.time, proposed: undefined } : { status: 'cancelled', cancelledBy: 'customer', reason: '바뀐 시간이 안 맞아요' });
+        if (ok) return saveB(b, { status: 'confirmed', date: b.proposed.date, time: b.proposed.time, proposed: undefined, fromConfirmed: undefined, reason: undefined });
+        // 확정 예약이었으면 원래 시간 그대로, 새 요청이었으면 취소
+        if (b.fromConfirmed) return saveB(b, { status: 'confirmed', proposed: undefined, fromConfirmed: undefined, reason: '손님이 원래 시간을 원해요' });
+        return saveB(b, { status: 'cancelled', cancelledBy: 'customer', reason: '바뀐 시간이 안 맞아요', proposed: undefined });
       },
       async demoWalkIn() {
         const m = profile.menu.length ? pick(profile.menu) : { name: ind.serviceHint, price: ind.priceHint };
@@ -263,7 +329,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         return makeJob({ customerPhone: phone, item: pick(demoItems), service: m.name, basePrice: m.price, note: '' }, `손님이 가게 QR로 접수 · ${maskKrPhone(phone)}`);
       },
     };
-  }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB]);
+  }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB, notes]);
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
 }

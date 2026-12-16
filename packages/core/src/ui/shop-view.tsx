@@ -97,6 +97,11 @@ export function ShopView({ shop, profile, reviews = 0, compact }: { shop: Shop; 
               {h}
             </Text>
           ))}
+          {profile.booking?.breakFrom ? (
+            <Text style={s.hours}>
+              쉬는 시간 매일 {profile.booking.breakFrom}~{profile.booking.breakTo}
+            </Text>
+          ) : null}
         </View>
       </View>
     </View>
