@@ -1,0 +1,12 @@
+{
+  "name": "@matgim/core",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "@supabase/supabase-js": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

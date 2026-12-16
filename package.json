@@ -1,0 +1,10 @@
+{
+  "name": "matgim",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "customer": "npm run start -w customer",
+    "owner": "npm run start -w owner",
+    "typecheck": "npm exec -w customer -- tsc --noEmit && npm exec -w owner -- tsc --noEmit"
+  }
+}

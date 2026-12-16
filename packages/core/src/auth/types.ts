@@ -1,0 +1,26 @@
+import type { Consents } from '../consent';
+
+export type AppRole = 'customer' | 'owner';
+
+export type MatgimUser = { id: string; phone?: string; provider: 'phone' | 'kakao' | 'apple' | 'demo' };
+
+export type PhoneMode = 'signin' | 'link';
+
+export type AuthResult = { ok: true } | { ok: false; message: string };
+
+export interface AuthService {
+  /** 실제 서버 없이 시연용으로 도는지. 인증번호는 123456. */
+  readonly demo: boolean;
+  getUser(): Promise<MatgimUser | null>;
+  onChange(cb: (u: MatgimUser | null) => void): () => void;
+  /**
+   * 문자로 6자리 인증번호를 보낸다. phone은 010-1234-5678 꼴도 된다.
+   * mode 'link': 카카오·애플로 들어온 사람이 알림 받을 번호를 붙일 때.
+   */
+  sendCode(phone: string, mode?: PhoneMode): Promise<AuthResult>;
+  verifyCode(phone: string, code: string, consents: Consents, mode?: PhoneMode): Promise<AuthResult>;
+  signInWithKakao(): Promise<AuthResult>;
+  /** iOS에서 애플 로그인으로 받은 identityToken. */
+  signInWithApple(identityToken: string, nonce?: string): Promise<AuthResult>;
+  signOut(): Promise<void>;
+}
