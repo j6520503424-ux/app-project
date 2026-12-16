@@ -10,6 +10,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dots, stageText, stageTone } from '@/features/job-card';
 import { run } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
+import { useViewer } from '@/features/viewer';
 import { pickPhotos } from '@/features/photos';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -118,7 +119,13 @@ export default function JobDetail() {
           sub={approvedExtras(job) ? `기본 ${won(job.basePrice)} + 추가 ${won(approvedExtras(job))} (손님 동의)` : undefined}
           strong
         />
-        <Prop icon="person-outline" k="손님" v={maskKrPhone(job.customerPhone)} tag={visits > 1 ? `${visits}번 방문` : '처음 손님'} />
+        <Prop
+          icon="person-outline"
+          k="손님"
+          v={maskKrPhone(job.customerPhone)}
+          tag={visits > 1 ? `${visits}번 방문` : '처음 손님'}
+          onPress={() => router.push({ pathname: '/customer/[phone]', params: { phone: job.customerPhone } })}
+        />
         <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : '예약 없이 옴'} />
         <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
         {job.note ? <Prop icon="alert-circle-outline" k="원래 있던 것" v={job.note} last /> : null}
@@ -212,9 +219,9 @@ export default function JobDetail() {
   );
 }
 
-function Prop({ icon, k, v, sub, tag, strong, last }: { icon: IconName; k: string; v: string; sub?: string; tag?: string; strong?: boolean; last?: boolean }) {
+function Prop({ icon, k, v, sub, tag, strong, last, onPress }: { icon: IconName; k: string; v: string; sub?: string; tag?: string; strong?: boolean; last?: boolean; onPress?: () => void }) {
   return (
-    <View style={[s.prop, !last && s.propLine]}>
+    <Pressable disabled={!onPress} onPress={onPress} style={[s.prop, !last && s.propLine]} accessibilityRole={onPress ? 'button' : undefined}>
       <Ionicons name={icon} size={17} color={C.mut} />
       <Text style={s.propK}>{k}</Text>
       <View style={s.propV}>
@@ -228,15 +235,22 @@ function Prop({ icon, k, v, sub, tag, strong, last }: { icon: IconName; k: strin
         </View>
         {sub ? <Text style={s.propSub}>{sub}</Text> : null}
       </View>
-    </View>
+      {onPress ? <Ionicons name="chevron-forward" size={16} color={C.mut} /> : null}
+    </Pressable>
   );
 }
 
 function ExtraCard({ x, demo, onAnswer }: { x: Extra; demo: boolean; onAnswer: (ok: boolean) => void }) {
+  const viewer = useViewer();
   return (
     <View style={[s.extra, x.status === 'pending' && s.extraWait]}>
       <View style={s.exRow}>
-        {x.photoUri ? <Image source={{ uri: x.photoUri }} style={s.exPh} accessibilityLabel="추가 작업 근거 사진" /> : null}
+        {x.photoUri ? (
+          <Pressable onPress={() => viewer.open([x.photoUri as string])} accessibilityRole="imagebutton" accessibilityLabel="추가 작업 근거 사진 크게 보기">
+            <Image source={{ uri: x.photoUri }} style={s.exPh} />
+          </Pressable>
+        ) : null}
+        {viewer.node}
         <View style={{ flex: 1, gap: 2 }}>
           <View style={s.exHead}>
             <Text style={s.exTitle} numberOfLines={1}>

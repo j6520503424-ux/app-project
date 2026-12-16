@@ -78,7 +78,8 @@ export default function MyShop() {
       <View style={s.quick}>
         <Quick icon="qr-code-outline" label="가게 QR" href="/qr" />
         <Quick icon="eye-outline" label="손님 화면" href="/profile/preview" />
-        <Quick icon="wallet-outline" label="정산 내역" href="/settle" />
+        <Quick icon="people-outline" label="손님 장부" href="/customers" />
+        <Quick icon="notifications-outline" label="알림" href="/inbox" />
       </View>
 
       <Group title="가게 운영">

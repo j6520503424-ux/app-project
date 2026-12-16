@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CustomerBadges } from '@/features/booking-card';
-import { run } from '@/features/notify';
+import { confirmAsk, run } from '@/features/notify';
 
 type Mode = 'none' | 'decline' | 'propose' | 'cancel';
 const PROPOSE_REASONS = ['그 시간은 마감 전이라 작업이 빠듯해요', '앞 작업이 길어질 것 같아요', '가게 사정이 생겼어요'];
@@ -209,7 +209,9 @@ export default function BookingDetail() {
       {mode === 'none' && (b.status === 'confirmed' || (b.status === 'proposed' && b.fromConfirmed)) ? (
         <View style={s.row}>
           {b.status === 'confirmed' ? <Btn label="시간 바꾸기" kind="ghost" onPress={() => { setMode('propose'); setReason(''); }} style={{ flex: 1 }} /> : null}
-          {b.status === 'confirmed' ? <Btn label="노쇼 처리" kind="ghost" onPress={() => act(() => decideBooking(b.id, { type: 'noshow' }))} style={{ flex: 1 }} /> : null}
+          {b.status === 'confirmed' ? <Btn label="노쇼 처리" kind="ghost" onPress={async () => {
+                if (await confirmAsk('노쇼로 처리할까요?', '손님 기록에 노쇼가 남고, 되돌릴 수 없어요.', '노쇼 처리')) act(() => decideBooking(b.id, { type: 'noshow' }));
+              }} style={{ flex: 1 }} /> : null}
           <Btn label="예약 취소" kind="ghost" onPress={() => { setMode('cancel'); setReason(''); }} style={{ flex: 1 }} />
         </View>
       ) : null}
@@ -218,7 +220,14 @@ export default function BookingDetail() {
         <>
           <H>손님</H>
           <Card>
-            <Text style={s.v}>{maskKrPhone(b.customerPhone)}</Text>
+            <Pressable
+              onPress={() => router.push({ pathname: '/customer/[phone]', params: { phone: b.customerPhone } })}
+              style={s.custRow}
+              accessibilityRole="button"
+              accessibilityLabel="손님 장부 보기">
+              <Text style={[s.v, { flex: 1 }]}>{maskKrPhone(b.customerPhone)}</Text>
+              <Text style={s.custLink}>손님 장부 ›</Text>
+            </Pressable>
             <CustomerBadges b={b} />
             {hist.lines.length ? (
               <View style={s.hist}>
@@ -259,6 +268,8 @@ function Chip({ text, on, onPress, small }: { text: string; on: boolean; onPress
 }
 
 const s = StyleSheet.create({
+  custRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  custLink: { fontSize: 13, fontWeight: '700', color: C.accText },
   head: { alignItems: 'flex-start', gap: 8 },
   when: { fontSize: 20, fontWeight: '800', color: C.ink },
   row: { flexDirection: 'row', gap: 8 },

@@ -2,6 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors as C, maskKrPhone, type Review } from '@matgim/core';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useViewer } from '@/features/viewer';
+
 export function Stars({ n, size = 14 }: { n: number; size?: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 1 }} accessibilityLabel={`별 ${n}개`}>
@@ -19,6 +21,7 @@ export const shortDate = (s: string) => {
 
 /** 후기 한 건. onPress가 있으면 눌러서 답글 화면으로. full이면 글을 자르지 않는다. */
 export function ReviewCard({ r, onPress, full }: { r: Review; onPress?: () => void; full?: boolean }) {
+  const viewer = useViewer();
   const body = (
     <>
       <View style={s.top}>
@@ -36,9 +39,16 @@ export function ReviewCard({ r, onPress, full }: { r: Review; onPress?: () => vo
       ) : null}
       {r.photos.length ? (
         <View style={s.photos}>
-          {r.photos.map((u, i) => (
-            <Image key={i} source={{ uri: u }} style={s.photo} accessibilityLabel="후기 사진" />
-          ))}
+          {r.photos.map((u, i) =>
+            full ? (
+              <Pressable key={i} onPress={() => viewer.open(r.photos, i)} accessibilityRole="imagebutton" accessibilityLabel={`후기 사진 ${i + 1} 크게 보기`}>
+                <Image source={{ uri: u }} style={s.photo} />
+              </Pressable>
+            ) : (
+              <Image key={i} source={{ uri: u }} style={s.photo} accessibilityLabel="후기 사진" />
+            ),
+          )}
+          {full ? viewer.node : null}
         </View>
       ) : null}
       {r.report ? (

@@ -1,11 +1,18 @@
 import { colors as C, type Photo } from '@matgim/core';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useViewer } from '@/features/viewer';
+
+/** 사진 묶음. 누르면 크게 보고 옆으로 넘긴다. */
 export function PhotoGrid({ photos, onAdd, addLabel }: { photos: Photo[]; onAdd?: () => void; addLabel?: string }) {
+  const viewer = useViewer();
+  const uris = photos.map((p) => p.uri);
   return (
     <View style={s.grid}>
-      {photos.map((p) => (
-        <Image key={p.id} source={{ uri: p.uri }} style={s.ph} accessibilityLabel="찍은 사진" />
+      {photos.map((p, i) => (
+        <Pressable key={p.id} onPress={() => viewer.open(uris, i)} accessibilityRole="imagebutton" accessibilityLabel={`사진 ${i + 1} 크게 보기`}>
+          <Image source={{ uri: p.uri }} style={s.ph} />
+        </Pressable>
       ))}
       {onAdd ? (
         <Pressable onPress={onAdd} style={s.add} accessibilityRole="button" accessibilityLabel={addLabel ?? '사진 추가'}>
@@ -13,6 +20,7 @@ export function PhotoGrid({ photos, onAdd, addLabel }: { photos: Photo[]; onAdd?
           <Text style={s.addT}>{addLabel ?? '사진'}</Text>
         </Pressable>
       ) : null}
+      {viewer.node}
     </View>
   );
 }

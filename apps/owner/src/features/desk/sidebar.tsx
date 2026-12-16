@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors as C, industryOf, pendingExtra, useAuth, useBiz } from '@matgim/core';
 import { router, usePathname, type Href } from 'expo-router';
 import type { Hov } from './bars';
+import { ownerInbox, useSeenAt } from '@/features/inbox';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -12,7 +13,9 @@ export function Sidebar() {
   const { shop, jobs, bookings, reviews, tier, profile, demoSwitch } = useBiz();
   const { auth } = useAuth();
   const path = usePathname();
+  const seenAt = useSeenAt(shop?.id);
   if (!shop) return null;
+  const fresh = ownerInbox(jobs, bookings, reviews).filter((n) => n.at > seenAt).length;
   const asks = bookings.filter((b) => b.status === 'requested').length;
   const waiting = jobs.filter((j) => j.stage < 4 && pendingExtra(j)).length;
   const open = jobs.filter((j) => j.stage < 4).length;
@@ -24,6 +27,8 @@ export function Sidebar() {
     { href: '/bookings', title: '예약', icon: 'calendar-outline', on: (p) => p.startsWith('/booking'), badge: asks, warn: asks > 0 },
     { href: '/settle', title: '정산', icon: 'wallet-outline', on: (p) => p.startsWith('/settle') },
     { href: '/profile', title: '가게 꾸미기', icon: 'color-palette-outline', on: (p) => p.startsWith('/profile') || p.startsWith('/review'), badge: unreplied, warn: unreplied > 0 },
+    { href: '/customers', title: '손님 장부', icon: 'people-outline', on: (p) => p.startsWith('/customer') },
+    { href: '/inbox', title: '알림', icon: 'notifications-outline', on: (p) => p === '/inbox', badge: fresh },
     { href: '/shop', title: '내 가게', icon: 'storefront-outline', on: (p) => p.startsWith('/shop') || p === '/qr' || p === '/demo-industry' },
   ];
 

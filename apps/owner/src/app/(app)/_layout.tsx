@@ -44,6 +44,9 @@ function Routes() {
         <Stack.Screen name="profile/hours" />
         <Stack.Screen name="profile/preview" />
         <Stack.Screen name="review/[id]" />
+        <Stack.Screen name="inbox" />
+        <Stack.Screen name="customers" />
+        <Stack.Screen name="customer/[phone]" />
         <Stack.Screen name="demo-industry" />
       </Stack.Protected>
     </Stack>

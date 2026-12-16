@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Dashboard } from '@/features/desk/dashboard';
 import { JobCard } from '@/features/job-card';
+import { ownerInbox, useSeenAt } from '@/features/inbox';
 import { run } from '@/features/notify';
 
 const isToday = (iso?: string) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
@@ -18,10 +19,12 @@ export default function Home() {
 }
 
 function Today() {
-  const { shop, jobs, tier, bookings, profile, checkIn } = useBiz();
+  const { shop, jobs, tier, bookings, profile, reviews, checkIn } = useBiz();
   const { auth } = useAuth();
   const [tab, setTab] = useState<'open' | 'done'>('open');
+  const seenAt = useSeenAt(shop?.id);
   if (!shop) return null;
+  const fresh = ownerInbox(jobs, bookings, reviews).filter((n) => n.at > seenAt).length;
   const open = jobs.filter((j) => j.stage < 4);
   const done = jobs.filter((j) => j.stage === 4);
   const waiting = open.filter((j) => pendingExtra(j)).length;
@@ -44,6 +47,17 @@ function Today() {
         <Text style={s.brandT}>맡김 사장님</Text>
         <View style={{ flex: 1 }} />
         <Pill text={`${tier.name} ${Math.round(tier.rate * 1000) / 10}%`} tone="dark" />
+        <Pressable onPress={() => router.push('/customers')} hitSlop={6} style={s.bell} accessibilityRole="button" accessibilityLabel="손님 장부">
+          <Ionicons name="people-outline" size={22} color={C.ink} />
+        </Pressable>
+        <Pressable onPress={() => router.push('/inbox')} hitSlop={6} style={s.bell} accessibilityRole="button" accessibilityLabel={fresh ? `알림 ${fresh}개 새로 옴` : '알림'}>
+          <Ionicons name="notifications-outline" size={22} color={C.ink} />
+          {fresh ? (
+            <View style={s.badge}>
+              <Text style={s.badgeT}>{fresh > 9 ? '9+' : fresh}</Text>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
       <View>
         <Text style={s.shop} accessibilityRole="header" numberOfLines={1}>
@@ -161,6 +175,9 @@ function Stat({ k, v, warn, wide }: { k: string; v: string; warn?: boolean; wide
 const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   brandT: { fontSize: 14, fontWeight: '700', color: C.ink },
+  bell: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginLeft: 2 },
+  badge: { position: 'absolute', top: 2, right: 0, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#e5484d', alignItems: 'center', justifyContent: 'center' },
+  badgeT: { color: '#fff', fontSize: 10, fontWeight: '800' },
   shop: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   date: { fontSize: 14, color: C.mut, marginTop: 2 },
   stats: { flexDirection: 'row', gap: 8 },

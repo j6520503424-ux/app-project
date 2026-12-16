@@ -10,3 +10,4 @@ export { C as colors } from './ui/theme';
 export * from './biz';
 export { Screen, Field, Chips, Card, H, Row, Pill, Note, kitStyles, useWide, WIDE_MIN, setWideLayout } from './ui/kit';
 export * from './market';
+export { storage } from './storage';
