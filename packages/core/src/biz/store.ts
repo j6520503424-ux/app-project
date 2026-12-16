@@ -1,15 +1,16 @@
 import { storage as AsyncStorage } from '../storage';
 
 import type { Booking } from './booking';
+import { visibleReviews, type Review } from './reviews';
 import type { Job, Shop } from './types';
 
-type Seed = (ownerId: string) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes };
+type Seed = (ownerId: string) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes; reviews?: Review[] };
 
 /** 손님 메모: 번호 → 사장님만 보는 메모 */
 export type Notes = Record<string, string>;
 
 /** 시연 데이터 모양이 바뀌면 올린다. 예전 시연 가게는 새 시연 데이터로 바뀐다. */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 /**
  * 가게·맡은 일 저장소. 지금은 폰 안(AsyncStorage)에 저장하고,
@@ -25,6 +26,9 @@ export interface BizStore {
   /** 손님 메모 (사장님만 봄) */
   getNotes(shopId: string): Promise<Notes>;
   saveNote(shopId: string, phone: string, memo: string): Promise<void>;
+  /** 손님 후기 (손님 앱에서 쓰고, 사장님은 답글·신고만) */
+  listReviews(shopId: string): Promise<Review[]>;
+  saveReview(r: Review): Promise<void>;
   /** 가게 QR·링크로 연결된 손님 수, 후기 수 */
   stats(shopId: string): Promise<{ regulars: number; reviews: number }>;
 }
@@ -47,6 +51,7 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       await AsyncStorage.setItem(k('jobs', d.shop.id), JSON.stringify(d.jobs));
       await AsyncStorage.setItem(k('bookings', d.shop.id), JSON.stringify(d.bookings));
       await AsyncStorage.setItem(k('notes', d.shop.id), JSON.stringify(d.notes ?? {}));
+      await AsyncStorage.setItem(k('reviews', d.shop.id), JSON.stringify(d.reviews ?? []));
       await AsyncStorage.setItem(k('shop', ownerId), JSON.stringify(d.shop));
       return d.shop;
     },
@@ -74,10 +79,19 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       else delete all[phone];
       await AsyncStorage.setItem(k('notes', shopId), JSON.stringify(all));
     },
+    listReviews: (shopId) => read<Review[]>(k('reviews', shopId), []),
+    async saveReview(r) {
+      const all = await read<Review[]>(k('reviews', r.shopId), []);
+      const i = all.findIndex((x) => x.id === r.id);
+      if (i >= 0) all[i] = r;
+      else all.unshift(r);
+      await AsyncStorage.setItem(k('reviews', r.shopId), JSON.stringify(all));
+    },
     async stats(shopId) {
-      // 손님 앱 연결 전: 맡김으로 일을 맡긴 서로 다른 손님 번호를 단골로 센다. 후기는 손님 앱에서 쌓인다.
+      // 손님 앱 연결 전: 맡김으로 일을 맡긴 서로 다른 손님 번호를 단골로 센다.
       const jobs = await read<Job[]>(k('jobs', shopId), []);
-      return { regulars: new Set(jobs.filter((j) => j.stage >= 1).map((j) => j.customerPhone)).size, reviews: 0 };
+      const reviews = await read<Review[]>(k('reviews', shopId), []);
+      return { regulars: new Set(jobs.filter((j) => j.stage >= 1).map((j) => j.customerPhone)).size, reviews: visibleReviews(reviews).length };
     },
   };
 }

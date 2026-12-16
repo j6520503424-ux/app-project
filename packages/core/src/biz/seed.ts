@@ -5,6 +5,7 @@ import { addDaysYmd, fromYmd, ymd, type Booking } from './booking';
 import { DAYS, type ShopProfile } from './profile';
 import type { Extra, Job, Photo, Shop, Stage } from './types';
 import { SEED_VERSION, type Notes } from './store';
+import type { Review } from './reviews';
 
 /**
  * 시연용 가게와 맡은 일. 가게 등록을 건너뛰고 바로 홈 화면을 볼 때 쓴다 (EXPO_PUBLIC_DEMO_SEED=1).
@@ -52,7 +53,7 @@ type Spec = {
   extra?: Omit<Extra, 'id' | 'requestedAt' | 'decidedAt'>;
 };
 
-export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jobs: Job[]; bookings: Booking[]; notes: Notes } {
+export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jobs: Job[]; bookings: Booking[]; notes: Notes; reviews: Review[] } {
   P = photos;
   const shopId = 'demo-shop-' + ownerId;
   const shop: Shop = {
@@ -139,7 +140,36 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos): { shop: Shop; jo
     '01011112222': '3열까지 매트 따로 털어 달라고 하심. 현금영수증 필요',
     '01086427531': '노쇼 2번. 전날 전화로 꼭 확인',
   };
-  return { shop, jobs, bookings, notes };
+  return { shop, jobs, bookings, notes, reviews: demoReviews(shopId, jobs) };
+}
+
+/** 결제 끝난 일 중 몇 건에 남긴 후기. 두 건은 비워 둬서 시연 버튼으로 새 후기가 들어오게 한다. */
+function demoReviews(shopId: string, jobs: Job[]): Review[] {
+  const paid = jobs.filter((j) => j.stage === 4);
+  const after = (j: Job, h: number) => iso(new Date(Math.min(Date.now(), new Date(j.payment!.paidAt).getTime() + h * 3600000)));
+  const spec: { rating: Review['rating']; text: string; photo?: boolean; reply?: string; hours: number }[] = [
+    { rating: 5, text: '맡길 때 차 사진을 먼저 보내 주셔서 믿음이 갔어요. 끝나고 완료 사진도 바로 와서 좋았습니다.', photo: true, hours: 3 },
+    { rating: 4, text: '3열까지 꼼꼼하게 해 주셨어요. 다만 생각보다 30분 정도 더 걸렸네요.', reply: '3열까지 맡겨 주셔서 감사해요! 시간은 미리 말씀드렸어야 했는데 죄송합니다. 다음엔 시작할 때 끝나는 시간을 꼭 알려 드릴게요.', hours: 5 },
+    { rating: 5, text: '철분 제거 전에 사진으로 보여 주고 물어봐 주셔서 좋았어요. 휠이 새것 같아요.', reply: '좋게 봐 주셔서 감사합니다. 또 들러 주세요!', hours: 20 },
+    { rating: 3, text: '세차는 깔끔한데 실내 스팀은 거절했더니 시트 얼룩이 그대로라 조금 아쉬워요.', hours: 30 },
+    { rating: 5, text: '모닝인데도 대충 안 하시고 정성껏 해 주셨어요. 가격도 적당해요.', reply: '작은 차도 똑같이 소중하죠. 감사합니다!', hours: 8 },
+  ];
+  const order = [4, 1, 2, 5, 3]; // paid[] 안에서 어느 일에 남긴 후기인지 (투싼·카니발·그랜저·팰리세이드·모닝)
+  return spec.map((s, i) => {
+    const j = paid[order[i]];
+    return {
+      id: `demo-rv-${i + 1}`,
+      shopId,
+      jobId: j.id,
+      customerPhone: j.customerPhone,
+      rating: s.rating,
+      text: s.text,
+      photos: s.photo ? [P?.after ?? pic('세차 완료', 150)] : [],
+      service: j.service,
+      createdAt: after(j, s.hours),
+      reply: s.reply ? { text: s.reply, at: after(j, s.hours + 2) } : undefined,
+    };
+  });
 }
 
 function demoProfile(): ShopProfile {

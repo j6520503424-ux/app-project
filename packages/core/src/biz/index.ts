@@ -6,6 +6,7 @@ export * from './types';
 export * from './profile';
 export * from './booking';
 export * from './store';
+export * from './reviews';
 export { BizProvider, useBiz, useJob } from './context';
 export * from './links';
 export { demoSeed, type DemoPhotos } from './seed';

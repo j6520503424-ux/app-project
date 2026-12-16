@@ -5,6 +5,7 @@ import { industryOf } from './industries';
 import { addDaysYmd, isActive, NOSHOW_LIMIT, replyLeft, slotsFor, ymd, type Block, type Booking } from './booking';
 import { withDefaults, type ShopProfile } from './profile';
 import { won } from './money';
+import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
 import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Shop, type ShopInput, type Stage } from './types';
@@ -55,6 +56,12 @@ type Biz = {
   saveNote: (phone: string, memo: string) => Promise<void>;
   /** 예약 손님이 왔을 때. 맡은 일을 만들고 그 id를 돌려준다. */
   checkIn: (bookingId: string) => Promise<Job>;
+  /** 손님 후기. 사장님은 답글(달기·고치기·지우기)과 신고만 한다. */
+  reviews: Review[];
+  replyReview: (id: string, text: string) => Promise<void>;
+  reportReview: (id: string, reason: string) => Promise<void>;
+  /** 시연: 결제 끝난 일에 손님이 후기를 남긴 것처럼 */
+  demoReview: () => Promise<Review>;
   /** 시연: 손님 앱에서 새 예약이 들어온 것처럼 */
   demoBooking: () => Promise<Booking>;
   /** 시연: 손님이 바뀐 시간에 답함 */
@@ -78,15 +85,19 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
   const shopRef = useRef<Shop | null>(null);
   shopRef.current = shop;
   const [notes, setNotes] = useState<Notes>({});
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const latestR = useRef<Review[]>([]);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       const s = await store.getShop(ownerId);
-      const [j, st, b, n] = s
-        ? await Promise.all([store.listJobs(s.id), store.stats(s.id), store.listBookings(s.id), store.getNotes(s.id)])
-        : [[], { regulars: 0, reviews: 0 }, [], {}];
+      const [j, st, b, n, r] = s
+        ? await Promise.all([store.listJobs(s.id), store.stats(s.id), store.listBookings(s.id), store.getNotes(s.id), store.listReviews(s.id)])
+        : [[], { regulars: 0, reviews: 0 }, [], {}, []];
       if (!alive) return;
+      latestR.current = r;
+      setReviews(r);
       setNotes(n);
       latestB.current = b;
       setBookings(b);
@@ -129,6 +140,16 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       const all = latestB.current;
       latestB.current = all.some((x) => x.id === b.id) ? all.map((x) => (x.id === b.id ? b : x)) : [b, ...all];
       setBookings(latestB.current);
+    },
+    [store],
+  );
+
+  const putR = useCallback(
+    async (r: Review) => {
+      await store.saveReview(r);
+      latestR.current = latestR.current.some((x) => x.id === r.id) ? latestR.current.map((x) => (x.id === r.id ? r : x)) : [r, ...latestR.current];
+      setReviews(latestR.current);
+      setStats(await store.stats(r.shopId));
     },
     [store],
   );
@@ -286,6 +307,34 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         await saveB(b, { status: 'done', jobId: j.id });
         return j;
       },
+      reviews,
+      async replyReview(id, text) {
+        const r = latestR.current.find((x) => x.id === id);
+        if (!r) throw new Error('후기를 찾지 못했어요.');
+        const v = text.trim().slice(0, REVIEW_MAX.reply);
+        await putR({ ...r, reply: v ? { text: v, at: now() } : undefined });
+      },
+      async reportReview(id, reason) {
+        const r = latestR.current.find((x) => x.id === id);
+        if (!r) throw new Error('후기를 찾지 못했어요.');
+        if (r.report) throw new Error('이미 신고한 후기예요.');
+        await putR({ ...r, report: { reason, at: now(), status: 'pending' } });
+      },
+      async demoReview() {
+        if (!shop) throw new Error('가게 등록이 먼저예요.');
+        const done = new Set(latestR.current.map((r) => r.jobId));
+        const j = latest.current.find((x) => x.stage === 4 && !done.has(x.id));
+        if (!j) throw new Error('후기를 쓸 수 있는 결제 끝난 일이 없어요. 맡은 일을 끝내고 결제까지 해 보세요.');
+        const sample = pick([
+          { rating: 5 as const, text: '맡길 때 사진을 먼저 보내 주셔서 안심됐어요. 끝나고 사진도 와서 좋았습니다.' },
+          { rating: 5 as const, text: '시간 딱 맞춰 끝났어요. 실내 냄새가 싹 빠졌네요.' },
+          { rating: 4 as const, text: '깔끔하게 잘 됐어요. 주말엔 조금 기다렸어요.' },
+          { rating: 3 as const, text: '세차는 괜찮은데 휠 안쪽은 조금 덜 닦인 것 같아요.' },
+        ]);
+        const r: Review = { id: uid(), shopId: shop.id, jobId: j.id, customerPhone: j.customerPhone, service: j.service, photos: [], createdAt: now(), ...sample };
+        await putR(r);
+        return r;
+      },
       async demoBooking() {
         if (!shop) throw new Error('가게 등록이 먼저예요.');
         const m = profile.menu.length ? pick(profile.menu) : { id: undefined, name: ind.serviceHint, price: ind.priceHint, from: false, minutes: 60 };
@@ -329,7 +378,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         return makeJob({ customerPhone: phone, item: pick(demoItems), service: m.name, basePrice: m.price, note: '' }, `손님이 가게 QR로 접수 · ${maskKrPhone(phone)}`);
       },
     };
-  }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB, notes]);
+  }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB, notes, reviews, putR]);
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
 }

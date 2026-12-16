@@ -2,6 +2,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { industryOf } from '../biz/industries';
 import { hoursSummary, openState, priceText, type ShopProfile } from '../biz/profile';
+import { ratingText, reviewSummary, visibleReviews, type Review } from '../biz/reviews';
 import type { Shop } from '../biz/types';
 import { C } from './theme';
 
@@ -9,7 +10,10 @@ import { C } from './theme';
  * 손님에게 보이는 가게 화면. 사장님 앱의 미리보기와 손님 앱이 같이 쓴다.
  * compact: 미리보기용으로 가격표 4개·사진 4장까지만.
  */
-export function ShopView({ shop, profile, reviews = 0, compact }: { shop: Shop; profile: ShopProfile; reviews?: number; compact?: boolean }) {
+export function ShopView({ shop, profile, reviews = 0, reviewList, compact }: { shop: Shop; profile: ShopProfile; reviews?: number; reviewList?: Review[]; compact?: boolean }) {
+  const sum = reviewList ? reviewSummary(reviewList) : null;
+  const recent = reviewList ? visibleReviews(reviewList).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3) : [];
+  const count = sum ? sum.count : reviews;
   const ind = industryOf(shop.industry);
   const st = openState(profile.hours);
   const menu = compact ? profile.menu.slice(0, 4) : profile.menu;
@@ -40,7 +44,7 @@ export function ShopView({ shop, profile, reviews = 0, compact }: { shop: Shop; 
         <View style={s.line}>
           <View style={[s.dot, { backgroundColor: st.open ? '#2f9e44' : '#adb5bd' }]} />
           <Text style={[s.state, st.open && s.stateOn]}>{st.text}</Text>
-          {reviews > 0 ? <Text style={s.meta}> · 맡김 후기 {reviews}개</Text> : null}
+          {sum && sum.count ? <Text style={s.meta}> · <Text style={s.star}>★</Text> {ratingText(sum.avg)} (맡김 후기 {sum.count})</Text> : count > 0 ? <Text style={s.meta}> · 맡김 후기 {count}개</Text> : null}
         </View>
         {profile.tags.length ? (
           <View style={s.tags}>
@@ -87,6 +91,35 @@ export function ShopView({ shop, profile, reviews = 0, compact }: { shop: Shop; 
                 <Image key={g.id} source={{ uri: g.uri }} style={s.galImg} accessibilityLabel={g.caption || '작업 사진'} />
               ))}
             </View>
+          </View>
+        ) : null}
+
+        {recent.length ? (
+          <View style={s.sec}>
+            <Text style={s.secT}>후기 {sum?.count}</Text>
+            {recent.map((r) => (
+              <View key={r.id} style={s.rv}>
+                <Text style={s.rvTop}>
+                  <Text style={s.star}>{'★'.repeat(r.rating)}</Text>
+                  <Text style={s.rvOff}>{'★'.repeat(5 - r.rating)}</Text>
+                  {'  '}
+                  {r.service}
+                </Text>
+                {r.text ? (
+                  <Text style={s.rvT} numberOfLines={3}>
+                    {r.text}
+                  </Text>
+                ) : null}
+                {r.reply ? (
+                  <View style={s.rvReply}>
+                    <Text style={s.rvReplyH}>사장님 답글</Text>
+                    <Text style={s.rvReplyT} numberOfLines={2}>
+                      {r.reply.text}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ))}
           </View>
         ) : null}
 
@@ -138,6 +171,14 @@ const s = StyleSheet.create({
   menuS: { fontSize: 12, color: C.mut },
   menuP: { fontSize: 15, fontWeight: '700', color: C.ink },
   more: { fontSize: 13, color: C.mut },
+  star: { color: '#f59f00' },
+  rv: { gap: 4, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },
+  rvTop: { fontSize: 13, fontWeight: '700', color: C.ink },
+  rvOff: { color: '#d0d2d7' },
+  rvT: { fontSize: 14, color: C.ink, lineHeight: 20 },
+  rvReply: { backgroundColor: C.soft, borderRadius: 10, padding: 10, gap: 2 },
+  rvReplyH: { fontSize: 12, fontWeight: '700', color: C.mut },
+  rvReplyT: { fontSize: 13, color: C.ink, lineHeight: 18 },
   gal: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   galImg: { width: '48.5%', aspectRatio: 1, borderRadius: 10, backgroundColor: C.soft },
   hours: { fontSize: 14, color: C.ink },
