@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, colors as C, commas, Screen, totalOf, useMarket, won } from '@matgim/core';
+import { Btn, colors as C, commas, parseWon, Screen, totalOf, useMarket, won } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { notify, run } from '@/features/notify';
 import { Empty } from '@/features/parts';
@@ -13,11 +13,12 @@ const METHODS = [
   { id: 'phone', label: '휴대폰 결제', icon: 'phone-portrait-outline' },
 ] as const;
 
-/** 결제: 맡긴 금액 + 동의한 추가 작업 = 합계, 포인트 쓰기, 결제 수단 */
+/** 결제: 맡긴 금액 + 동의한 추가 작업 = 합계, 쓸 포인트(직접 입력·전액), 결제 수단 */
 export default function Pay() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { jobs, shopOf, points, pay } = useMarket();
-  const [usePts, setUsePts] = useState(points > 0);
+  // 쓸 포인트. null이면 아직 안 건드림 → 쓸 수 있는 만큼 모두
+  const [ptIn, setPtIn] = useState<number | null>(null);
   const [method, setMethod] = useState<string>('card');
   const [busy, setBusy] = useState(false);
   const j = jobs.find((x) => x.id === id);
@@ -30,7 +31,9 @@ export default function Pay() {
     );
   const total = totalOf(j);
   const extras = j.extras.filter((e) => e.status === 'approved');
-  const used = usePts ? Math.min(points, total) : 0;
+  const maxPts = Math.max(0, Math.min(points, total));
+  const used = Math.min(ptIn ?? maxPts, maxPts);
+  const over = ptIn !== null && ptIn > maxPts;
   const due = total - used;
   const label = METHODS.find((x) => x.id === method)?.label ?? '카드';
   const go = () =>
@@ -67,10 +70,37 @@ export default function Pay() {
         <View style={s.ptRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.ptK}>포인트 쓰기</Text>
-            <Text style={s.ptS}>가진 포인트 {commas(points)}P</Text>
+            <Text style={s.ptS}>
+              가진 포인트 {commas(points)}P{points > 0 && maxPts < points ? ` · 이번엔 ${commas(maxPts)}P까지` : ''}
+            </Text>
           </View>
-          <Switch value={usePts} onValueChange={setUsePts} disabled={points <= 0} trackColor={{ true: C.acc, false: '#d5d6da' }} thumbColor="#fff" {...{ activeThumbColor: '#fff' }} accessibilityLabel="포인트 쓰기" />
         </View>
+        <View style={s.ptIn}>
+          <View style={[s.ptBox, over && { borderColor: '#e5484d' }, points <= 0 && { opacity: 0.5 }]}>
+            <TextInput
+              value={used || ptIn !== null ? commas(ptIn ?? used) : ''}
+              onChangeText={(v) => setPtIn(v.replace(/[^0-9]/g, '') ? parseWon(v) : 0)}
+              onBlur={() => setPtIn(used)}
+              keyboardType="number-pad"
+              placeholder="0"
+              placeholderTextColor="#b4b6bc"
+              editable={points > 0}
+              style={s.ptInput}
+              accessibilityLabel="쓸 포인트"
+            />
+            <Text style={s.ptUnit}>P</Text>
+          </View>
+          <Pressable
+            onPress={() => setPtIn(used === maxPts ? 0 : maxPts)}
+            disabled={points <= 0}
+            style={[s.ptAll, used === maxPts && maxPts > 0 && s.ptAllOn, points <= 0 && { opacity: 0.5 }]}
+            accessibilityRole="button"
+            accessibilityLabel={used === maxPts && maxPts > 0 ? '포인트 안 쓰기' : '포인트 모두 쓰기'}>
+            <Text style={[s.ptAllT, used === maxPts && maxPts > 0 && { color: '#fff' }]}>{used === maxPts && maxPts > 0 ? '안 쓰기' : '모두 쓰기'}</Text>
+          </Pressable>
+        </View>
+        {over ? <Text style={s.ptErr}>최대 {commas(maxPts)}P까지 쓸 수 있어요. {commas(maxPts)}P로 계산했어요.</Text> : null}
+        {points <= 0 ? <Text style={s.ptS}>후기를 쓰면 포인트가 쌓여요.</Text> : null}
         {used ? <Row k="포인트 할인" v={`-${won(used)}`} /> : null}
       </View>
 
@@ -124,6 +154,14 @@ const s = StyleSheet.create({
   ptRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ptK: { fontSize: 15, fontWeight: '700', color: C.ink },
   ptS: { fontSize: 13, color: C.mut, marginTop: 2 },
+  ptIn: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  ptBox: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: C.line, borderRadius: 12, paddingHorizontal: 14, height: 48 },
+  ptInput: { flex: 1, minWidth: 0, width: '100%', outlineStyle: 'none' as never, fontSize: 17, fontWeight: '700', color: C.ink, textAlign: 'right', paddingVertical: 0 },
+  ptUnit: { fontSize: 16, fontWeight: '700', color: C.mut, marginLeft: 6 },
+  ptAll: { height: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: C.acc, alignItems: 'center', justifyContent: 'center' },
+  ptAllOn: { backgroundColor: C.acc },
+  ptAllT: { fontSize: 14, fontWeight: '800', color: C.accText },
+  ptErr: { fontSize: 13, color: '#e5484d' },
   sec: { fontSize: 15, fontWeight: '800', color: C.ink },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, minHeight: 52 },
   optOn: { borderColor: C.acc, backgroundColor: C.accSoft },
