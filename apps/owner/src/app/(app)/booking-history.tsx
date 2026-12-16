@@ -1,4 +1,4 @@
-import { Card, colors as C, dateLabel, Field, Note, Screen, useBiz, type Booking, type BookingStatus, ymd } from '@matgim/core';
+import { Card, colors as C, dateLabel, Field, industryOf, Note, Screen, useBiz, type Booking, type BookingStatus, ymd } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,9 +14,10 @@ const FILTERS: { v: F; label: string; has: (b: Booking) => boolean }[] = [
   { v: 'cancelled', label: '취소·거절', has: (b) => b.status === 'cancelled' || b.status === 'declined' },
 ];
 
-/** 예약 기록: 찾기(차량·이름·번호 뒷자리), 상태별로 보기, 이번 달 숫자 */
+/** 예약 기록: 찾기(맡길 것·메뉴·번호 뒷자리), 상태별로 보기, 이번 달 숫자 */
 export default function BookingHistory() {
-  const { bookings } = useBiz();
+  const { bookings, shop } = useBiz();
+  const ind = industryOf(shop?.industry);
   const [f, setF] = useState<F>('all');
   const [q, setQ] = useState('');
   const month = ymd(new Date()).slice(0, 7);
@@ -44,7 +45,7 @@ export default function BookingHistory() {
           <Stat n={n(['cancelled', 'declined'])} label="취소·거절" />
         </View>
       </Card>
-      <Field label="찾기" hideLabel value={q} onChangeText={setQ} placeholder="차량번호 · 차종 · 전화 뒷자리" />
+      <Field label="찾기" hideLabel value={q} onChangeText={setQ} placeholder={`${ind.itemLabel} · 메뉴 · 전화 뒷자리`} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         {FILTERS.map((x) => {
           const on = f === x.v;

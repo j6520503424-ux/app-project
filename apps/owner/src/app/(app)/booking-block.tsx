@@ -92,7 +92,7 @@ export default function BookingBlock() {
               <Chip key={x} text={x} on={reason === x && !own.trim()} onPress={() => { setReason(x); setOwn(''); }} />
             ))}
           </View>
-          <Field label="직접 쓰기 (선택)" value={own} onChangeText={setOwn} placeholder="예: 세차 기계 수리" maxLength={40} />
+          <Field label="직접 쓰기 (선택)" value={own} onChangeText={setOwn} placeholder="예: 장비 수리" maxLength={40} />
 
           {hit.length ? (
             <>

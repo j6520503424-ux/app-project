@@ -2,15 +2,16 @@ import { storage as AsyncStorage } from '../storage';
 
 import type { Booking } from './booking';
 import { visibleReviews, type Review } from './reviews';
+import type { IndustryId } from './industries';
 import type { Job, Shop } from './types';
 
-type Seed = (ownerId: string) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes; reviews?: Review[] };
+type Seed = (ownerId: string, industry?: IndustryId) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes; reviews?: Review[] };
 
 /** 손님 메모: 번호 → 사장님만 보는 메모 */
 export type Notes = Record<string, string>;
 
 /** 시연 데이터 모양이 바뀌면 올린다. 예전 시연 가게는 새 시연 데이터로 바뀐다. */
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 
 /**
  * 가게·맡은 일 저장소. 지금은 폰 안(AsyncStorage)에 저장하고,
@@ -31,6 +32,8 @@ export interface BizStore {
   saveReview(r: Review): Promise<void>;
   /** 가게 QR·링크로 연결된 손님 수, 후기 수 */
   stats(shopId: string): Promise<{ regulars: number; reviews: number }>;
+  /** 시연판만: 다른 업종의 시연 가게로 바꾼다 (지금 시연 데이터는 지워진다) */
+  reseed?(ownerId: string, industry: IndustryId): Promise<void>;
 }
 
 const k = (...p: string[]) => ['matgim-biz', ...p].join(':');
@@ -41,20 +44,31 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
     const v = await AsyncStorage.getItem(key);
     return v ? (JSON.parse(v) as T) : fallback;
   };
+  const plant = async (ownerId: string, industry: IndustryId | null) => {
+    const d = opts.seed!(ownerId, industry ?? undefined);
+    await AsyncStorage.setItem(k('jobs', d.shop.id), JSON.stringify(d.jobs));
+    await AsyncStorage.setItem(k('bookings', d.shop.id), JSON.stringify(d.bookings));
+    await AsyncStorage.setItem(k('notes', d.shop.id), JSON.stringify(d.notes ?? {}));
+    await AsyncStorage.setItem(k('reviews', d.shop.id), JSON.stringify(d.reviews ?? []));
+    await AsyncStorage.setItem(k('shop', ownerId), JSON.stringify(d.shop));
+    return d.shop;
+  };
   return {
     async getShop(ownerId) {
       const shop = await read<Shop | null>(k('shop', ownerId), null);
       // 예전 시연 데이터는 새 시연 데이터로 바꾼다.
       const stale = !!shop && !!opts.seed && shop.id.startsWith('demo-shop-') && shop.seed !== SEED_VERSION;
       if ((shop && !stale) || !opts.seed) return shop;
-      const d = opts.seed(ownerId);
-      await AsyncStorage.setItem(k('jobs', d.shop.id), JSON.stringify(d.jobs));
-      await AsyncStorage.setItem(k('bookings', d.shop.id), JSON.stringify(d.bookings));
-      await AsyncStorage.setItem(k('notes', d.shop.id), JSON.stringify(d.notes ?? {}));
-      await AsyncStorage.setItem(k('reviews', d.shop.id), JSON.stringify(d.reviews ?? []));
-      await AsyncStorage.setItem(k('shop', ownerId), JSON.stringify(d.shop));
-      return d.shop;
+      return plant(ownerId, (await AsyncStorage.getItem(k('demo-industry', ownerId))) as IndustryId | null);
     },
+    ...(opts.seed
+      ? {
+          async reseed(ownerId: string, industry: IndustryId) {
+            await AsyncStorage.setItem(k('demo-industry', ownerId), industry);
+            await plant(ownerId, industry);
+          },
+        }
+      : {}),
     saveShop: (shop) => AsyncStorage.setItem(k('shop', shop.ownerId), JSON.stringify(shop)),
     listJobs: (shopId) => read<Job[]>(k('jobs', shopId), []),
     async saveJob(job) {

@@ -1,12 +1,22 @@
-import { BizProvider, colors, createLocalBizStore, demoSeed, useAuth, useBiz, type DemoPhotos } from '@matgim/core';
+import { BizProvider, colors, createLocalBizStore, DEMO_KITS, demoSeed, useAuth, useBiz, type DemoPhotos, type IndustryId } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, Platform, View } from 'react-native';
 
 // EXPO_PUBLIC_DEMO_SEED=1 (시연 페이지 빌드)이면 가게 등록을 건너뛰고 예시 가게·맡은 일로 시작한다.
 // 웹 시연판에서는 public/demo 의 사진을 쓴다 (앱에서는 그림으로 대신).
-function demoPhotos(): DemoPhotos | undefined {
+function demoPhotos(industry: IndustryId = 'carwash'): DemoPhotos | undefined {
   if (Platform.OS !== 'web') return undefined;
   const base = ((globalThis as { __MB?: string }).__MB ?? '') + '/demo/';
+  if (industry !== 'carwash') {
+    // 다른 업종: public/demo/<업종>/ 의 대표 사진 1 · 작업 사진 3 · 맡을 때 1 · 끝난 뒤 1
+    const u = (n: string) => `${base}${industry}/${n}.jpg`;
+    return {
+      cover: u('cover'),
+      gallery: DEMO_KITS[industry].gallery.map((caption, i) => ({ uri: u(`g${i + 1}`), caption })),
+      front: u('before'),
+      after: u('after'),
+    };
+  }
   const u = (n: string) => `${base}${n}.jpg`;
   return {
     cover: u('cover'),
@@ -26,7 +36,9 @@ function demoPhotos(): DemoPhotos | undefined {
     seat: u('ex-seat'),
   };
 }
-const store = createLocalBizStore({ seed: process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? (id) => demoSeed(id, demoPhotos()) : undefined });
+const store = createLocalBizStore({
+  seed: process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? (id, industry) => demoSeed(id, demoPhotos(industry), industry) : undefined,
+});
 
 function Routes() {
   const { ready, shop } = useBiz();
@@ -60,6 +72,7 @@ function Routes() {
         <Stack.Screen name="profile/hours" />
         <Stack.Screen name="profile/preview" />
         <Stack.Screen name="review/[id]" />
+        <Stack.Screen name="demo-industry" />
       </Stack.Protected>
     </Stack>
   );

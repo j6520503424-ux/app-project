@@ -10,3 +10,4 @@ export * from './reviews';
 export { BizProvider, useBiz, useJob } from './context';
 export * from './links';
 export { demoSeed, type DemoPhotos } from './seed';
+export { DEMO_KITS, type DemoKit } from './demo-kits';

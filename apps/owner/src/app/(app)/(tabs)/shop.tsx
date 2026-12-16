@@ -6,7 +6,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 type Icon = keyof typeof Ionicons.glyphMap;
 
 export default function MyShop() {
-  const { shop, tier, stats, profile } = useBiz();
+  const { shop, tier, stats, profile, demoSwitch } = useBiz();
   const { auth, user } = useAuth();
   if (!shop) return null;
   const next = nextTierOf(stats);
@@ -105,7 +105,8 @@ export default function MyShop() {
 
       <Group title="계정">
         <Item icon="phone-portrait-outline" title="휴대폰" value={user?.phone ? maskKrPhone(user.phone) : '번호 없음'} last={!auth.demo} />
-        {auth.demo ? <Item icon="flask-outline" title="모드" value="시연 · 실제 알림·결제 없음" last /> : null}
+        {auth.demo ? <Item icon="flask-outline" title="모드" value="시연 · 실제 알림·결제 없음" last={!demoSwitch} /> : null}
+        {auth.demo && demoSwitch ? <Item icon="swap-horizontal-outline" title="시연 업종" value={ind.name} href="/demo-industry" last /> : null}
       </Group>
 
       <Pressable onPress={() => auth.signOut()} style={s.out} accessibilityRole="button" accessibilityLabel="로그아웃">

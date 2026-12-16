@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { maskKrPhone } from '../phone';
-import { industryOf } from './industries';
+import { industryOf, type IndustryId } from './industries';
+import { DEMO_KITS } from './demo-kits';
 import { addDaysYmd, isActive, NOSHOW_LIMIT, replyLeft, slotsFor, ymd, type Block, type Booking } from './booking';
 import { withDefaults, type ShopProfile } from './profile';
 import { won } from './money';
@@ -68,6 +69,8 @@ type Biz = {
   demoAnswerProposal: (bookingId: string, ok: boolean) => Promise<void>;
   /** 시연: 예약 없이 온 손님이 가게 QR로 접수함 */
   demoWalkIn: () => Promise<Job>;
+  /** 시연판에서 다른 업종의 시연 가게로 바꿀 수 있으면 함수, 아니면 없음 */
+  demoSwitch?: (industry: IndustryId) => Promise<void>;
 };
 
 const Ctx = createContext<Biz | null>(null);
@@ -87,6 +90,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
   const [notes, setNotes] = useState<Notes>({});
   const [reviews, setReviews] = useState<Review[]>([]);
   const latestR = useRef<Review[]>([]);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -110,7 +114,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
     return () => {
       alive = false;
     };
-  }, [ownerId, store]);
+  }, [ownerId, store, reload]);
 
   const tier = tierOf(stats);
 
@@ -186,9 +190,8 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
     };
     const saveB = (b: Booking, p: Partial<Booking>) => putB({ ...b, ...p, updatedAt: now() });
     const ind = industryOf(shop?.industry);
-    const demoItems = shop?.industry === 'carwash' || shop?.industry === 'car'
-      ? ['스포티지 · 45거 1122', '레이 · 67너 3344', 'G80 · 89더 5566', '셀토스 · 12러 7788', '봉고 · 34머 9900']
-      : [ind.itemHint];
+    const kit = DEMO_KITS[ind.id];
+    const demoItems = kit ? kit.items : [ind.itemHint];
     const demoPhone = () => '010' + String(Math.floor(10000000 + Math.random() * 89999999));
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
     const this_ = {
@@ -201,7 +204,14 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         setShop(s);
       },
     };
+    const reseed = store.reseed?.bind(store);
     return {
+      demoSwitch: reseed
+        ? async (industry: IndustryId) => {
+            await reseed(ownerId, industry);
+            setReload((n) => n + 1);
+          }
+        : undefined,
       ready,
       shop,
       jobs,
@@ -326,10 +336,10 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         const j = latest.current.find((x) => x.stage === 4 && !done.has(x.id));
         if (!j) throw new Error('후기를 쓸 수 있는 결제 끝난 일이 없어요. 맡은 일을 끝내고 결제까지 해 보세요.');
         const sample = pick([
-          { rating: 5 as const, text: '맡길 때 사진을 먼저 보내 주셔서 안심됐어요. 끝나고 사진도 와서 좋았습니다.' },
-          { rating: 5 as const, text: '시간 딱 맞춰 끝났어요. 실내 냄새가 싹 빠졌네요.' },
-          { rating: 4 as const, text: '깔끔하게 잘 됐어요. 주말엔 조금 기다렸어요.' },
-          { rating: 3 as const, text: '세차는 괜찮은데 휠 안쪽은 조금 덜 닦인 것 같아요.' },
+          { rating: 5 as const, text: '맡길 때 사진을 먼저 보내 주셔서 안심됐어요. 끝나고 완료 사진도 와서 좋았어요.' },
+          { rating: 5 as const, text: '말한 시간에 딱 맞춰 끝났어요. 다음에도 맡길게요.' },
+          { rating: 4 as const, text: '결과는 만족해요. 다만 주말이라 조금 기다렸어요.' },
+          { rating: 3 as const, text: '괜찮았는데 생각보다 오래 걸렸어요.' },
         ]);
         const r: Review = { id: uid(), shopId: shop.id, jobId: j.id, customerPhone: j.customerPhone, service: j.service, photos: [], createdAt: now(), ...sample };
         await putR(r);
@@ -358,7 +368,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         const t = now();
         const b: Booking = {
           id: uid(), shopId: shop.id, customerPhone: phone, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
-          item: prev?.item ?? pick(demoItems), request: pick(['', '오후에 바로 찾아가야 해요', '실내 냄새가 좀 나요', '처음 가 봐요. 주차 되나요?']),
+          item: prev?.item ?? pick(demoItems), request: pick(['', ...(kit?.requests ?? [])]),
           date, time, status: profile.booking.auto && !guarded ? 'confirmed' : 'requested', createdAt: t, updatedAt: t,
         };
         await putB(b);
