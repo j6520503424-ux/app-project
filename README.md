@@ -30,9 +30,19 @@ npm run typecheck
 1. Supabase 프로젝트를 만들고 `supabase/migrations`를 적용한다.
 2. `.env.example`을 각 앱의 `.env`로 복사해 URL과 anon key를 넣는다.
 3. Authentication → Providers
-   - Phone: 켠다. 문자는 Send SMS Hook으로 국내 문자 업체(예: 솔라피)에 보낸다.
+   - Phone: 켠다. 문자는 아래 "인증번호 문자" 순서대로 솔라피로 보낸다.
    - Kakao: 카카오 개발자 콘솔의 REST 키·Client Secret을 넣는다.
    - Apple: iOS 앱에서만 쓴다(번들 ID `kr.matgim.app`, `kr.matgim.owner`).
 4. Authentication → URL Configuration의 Redirect URLs에 `matgim://auth/callback`, `matgim-owner://auth/callback`을 넣는다.
 
 카카오·애플로 처음 들어온 사람은 알림을 받을 번호가 없어서, 로그인 직후 휴대폰 번호 연결 화면으로 간다.
+
+## 인증번호 문자 (솔라피)
+
+`supabase/functions/send-sms`가 Supabase의 Send SMS 훅을 받아 솔라피로 문자를 보낸다.
+
+1. Edge Functions → 새 함수 `send-sms` → `index.ts` 내용을 붙여넣고 배포. **JWT 확인(Verify JWT)은 끈다** (훅은 자체 서명으로 확인).
+2. Authentication → Hooks → Send SMS → HTTPS → 위 함수 주소 입력 → 비밀값 생성.
+3. Edge Functions → Secrets에 넣기: `SEND_SMS_HOOK_SECRET`(2번 비밀값), `SOLAPI_API_KEY`, `SOLAPI_API_SECRET`, `SOLAPI_SENDER`(등록한 발신번호, 숫자만).
+
+비밀값은 코드·채팅·`.env`에 적지 않는다. 앱에 들어가는 건 publishable 키뿐이다.
