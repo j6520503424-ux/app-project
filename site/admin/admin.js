@@ -256,7 +256,10 @@
       }
     });
     if (enroll) {
-      const qr = typeof enroll.qr_code === 'string' && enroll.qr_code.startsWith('data:image/svg+xml') ? h('img', { class: 'qr', src: enroll.qr_code, alt: 'OTP 등록 QR 코드' }) : null;
+      // 서버는 SVG 글자를 그대로 주고(예전 버전은 data: 주소), 그림(img)으로만 보여 준다 — img 안의 SVG 는 스크립트가 돌지 않는다
+      const raw = typeof enroll.qr_code === 'string' ? enroll.qr_code.trim() : '';
+      const src = raw.startsWith('data:image/svg+xml') ? raw : raw.startsWith('<svg') || raw.startsWith('<?xml') ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw) : '';
+      const qr = src ? h('img', { class: 'qr', src, alt: 'OTP 등록 QR 코드' }) : null;
       shell('2단계 인증 등록', '처음 한 번만 해요. 휴대폰의 OTP 앱(Google Authenticator, Microsoft Authenticator 등)으로 아래 QR 을 찍어 주세요.',
         h('ol', { class: 'steps' },
           h('li', { text: 'OTP 앱에서 ‘QR 코드 스캔’' }),
