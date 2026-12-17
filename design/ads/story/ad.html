@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-Bold.otf);font-weight:700}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;background:#111;font-family:P;color:#fff;-webkit-font-smoothing:antialiased}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;transform-origin:50% 40%}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.78) 78%,rgba(0,0,0,.85) 100%)}
+.cap{position:absolute;left:70px;right:70px;bottom:500px;text-align:center}
+.cap .ln{display:block;font-weight:800;font-size:84px;line-height:1.28;letter-spacing:-2.5px;text-shadow:0 4px 24px rgba(0,0,0,.45)}
+.cap .ln+.ln{margin-top:10px}
+mark{background:#ff5a1f;color:#fff;padding:0 18px;border-radius:16px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none}
+.app{background:linear-gradient(180deg,#fff3ec 0%,#ffe4d4 100%)}
+.app .cap{top:300px;bottom:auto}
+.app .cap .ln{color:#17191c;text-shadow:none}
+.card{position:absolute;left:50%;background:#fff;border-radius:48px;box-shadow:0 30px 80px rgba(150,60,20,.22);overflow:hidden}
+.card img{display:block;width:100%}
+#c3 .card{top:640px;width:820px;margin-left:-410px}
+#c4 .card{top:620px;width:860px;margin-left:-430px;padding:22px}
+.thumb{position:absolute;left:86px;top:356px;width:146px;height:146px;border-radius:22px;background:url(s1.png) 88% 80%/520% auto}
+.badge{position:absolute;left:50%;top:1420px;transform:translateX(-50%);background:#17191c;color:#fff;font-weight:700;font-size:46px;padding:26px 44px;border-radius:80px;white-space:nowrap;display:flex;gap:18px;align-items:center}
+.badge i{width:52px;height:52px;border-radius:50%;background:#ff5a1f;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:34px}
+.tap{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,90,31,.35);border:6px solid rgba(255,255,255,.9);pointer-events:none}
+#c5 .cap{bottom:520px}
+#c5 .ln{font-size:104px}
+#c6 .shade{background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.25) 30%,rgba(0,0,0,.82) 62%,rgba(0,0,0,.9))}
+.end{position:absolute;left:70px;right:70px;top:960px;text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:26px}
+.logo span{width:132px;height:132px;border-radius:36px;background:#ff5a1f;display:flex;align-items:center;justify-content:center}
+.logo img{width:92px}
+.logo b{font-weight:800;font-size:110px;letter-spacing:-4px}
+.end h2{margin-top:54px;font-weight:800;font-size:78px;line-height:1.3;letter-spacing:-2.5px}
+.end p{margin-top:26px;font-weight:500;font-size:44px;color:rgba(255,255,255,.82);letter-spacing:-1px}
+.cta{display:inline-block;margin-top:56px;background:#ff5a1f;color:#fff;font-weight:800;font-size:54px;padding:34px 70px;border-radius:90px;letter-spacing:-1.5px;box-shadow:0 18px 50px rgba(255,90,31,.45)}
+</style></head><body>
+<div class="sc" id="c1"><div class="bg" style="background-image:url(s1.png)"></div><div class="shade"></div>
+  <div class="cap"><span class="ln">세차하다 <mark>전화</mark> 오면</span><span class="ln">장갑부터 벗으셨죠?</span></div></div>
+<div class="sc" id="c2"><div class="bg" style="background-image:url(s2.png)"></div><div class="shade"></div>
+  <div class="cap"><span class="ln">예약 전화 받느라</span><span class="ln"><mark>작업</mark>이 자꾸 끊기고</span></div></div>
+<div class="sc app" id="c3"><div class="cap"><span class="ln">이제 손님이</span><span class="ln"><mark>빈 시간</mark>에 바로 예약해요</span></div>
+  <div class="card"><img src="app-book-crop.png"></div></div>
+<div class="sc app" id="c4"><div class="cap"><span class="ln">추가금은 사진 보내고</span><span class="ln"><mark>손님이 동의</mark>하면 끝</span></div>
+  <div class="card"><img src="app-extra-crop.png"><div class="thumb"></div></div><div class="tap" id="tap"></div>
+  <div class="badge" id="agree"><i>✓</i>손님이 동의했어요 · 바로 진행</div></div>
+<div class="sc" id="c5"><div class="bg" style="background-image:url(s5.png)"></div><div class="shade"></div>
+  <div class="cap"><span class="ln">입점비 <mark>0원</mark></span><span class="ln">월 사용료 <mark>0원</mark></span></div></div>
+<div class="sc" id="c6"><div class="bg" style="background-image:url(s6.png)"></div><div class="shade"></div>
+  <div class="end"><div class="logo"><span><img src="mark-white.png"></span><b>맡김</b></div>
+    <h2>지금 <mark>사전 입점 신청</mark><br>받아요</h2>
+    <p>결제된 건만 수수료 2.5%부터</p>
+    <div class="cta">입점 신청하기</div></div></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-clamp(x),3);
+const back=x=>{x=clamp(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const ids=['c1','c2','c3','c4','c5','c6'],LEN=[3.0,3.0,3.3,3.6,2.8,4.0];
+const S=[];LEN.reduce((a,l)=>(S.push([a,a+l]),a+l),0);const DUR=S[S.length-1][1];const X=0.35;
+function pop(el,t,a,dy=50){const p=ease((t-a)/0.45);el.style.opacity=p;el.style.transform=`translateY(${(1-p)*dy}px)`}
+function popin(el,t,a,base=''){const p=back((t-a)/0.5);el.style.opacity=clamp((t-a)/0.2);el.style.transform=`${base} scale(${0.8+0.2*p})`}
+function render(t){
+  ids.forEach((id,i)=>{const el=$('#'+id),[a,b]=S[i];
+    el.style.opacity=i===0?(t<b+X?1:0):clamp((t-a)/X)*(t<b+X||i===ids.length-1?1:0);el.style.zIndex=i;
+    const bg=$('.bg',el);if(bg){const k=clamp((t-a)/(b-a+X));const dir=i%2?-1:1;bg.style.transform=`scale(${1.04+0.08*k}) translateX(${dir*k*14}px)`}
+    $$('.cap .ln',el).forEach((l,j)=>pop(l,t,a+(i===0?0.1:0.25)+j*0.28));});
+  {const a=S[2][0],c=$('#c3 .card');const p=ease((t-a-0.5)/0.6);c.style.opacity=p;c.style.transform=`translateY(${(1-p)*160}px) scale(${1+0.03*clamp((t-a-1)/2.5)})`}
+  {const a=S[3][0],c=$('#c4 .card');const p=ease((t-a-0.5)/0.6);c.style.opacity=p;c.style.transform=`translateY(${(1-p)*160}px)`;
+   const tap=$('#tap'),tt=t-(a+1.8);tap.style.left='291px';tap.style.top='1152px';
+   tap.style.opacity=tt>0&&tt<0.6?1-tt/0.6:0;tap.style.transform=`scale(${0.6+0.8*clamp(tt/0.6)})`;
+   popin($('#agree'),t,a+2.2,'translateX(-50%)')}
+  {const a=S[5][0],s=$('#c6');pop($('.logo',s),t,a+0.3);pop($('h2',s),t,a+0.6);pop($('p',s),t,a+0.95);
+   const c=$('.cta',s),p=back((t-(a+1.3))/0.5);c.style.opacity=clamp((t-(a+1.3))/0.2);
+   c.style.transform=`scale(${(0.8+0.2*p)*(t>a+2?1+0.03*Math.sin((t-a-2)*5):1)})`}
+}
+window.render=render;window.DUR=DUR;
+if(!navigator.webdriver){const t0=performance.now();(function loop(){render(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(loop)})()}
+</script></body></html>
