@@ -114,6 +114,9 @@
   }
 
   const ERR = [
+    [/Could not find the function public\.(admin_stats|admin_traffic|admin_member)/, '이 화면에 필요한 DB 기능이 아직 없어요. Supabase SQL Editor에서 7-현황.sql 을 실행한 뒤 새로고침해 주세요.'],
+    [/Could not find the function/, 'DB에 아직 없는 기능이에요. 받은 SQL 파일을 순서대로 실행했는지 확인해 주세요.'],
+    [/bad phone/, '전화번호를 010-0000-0000 처럼 끝까지 넣어 주세요.'],
     [/admin only|permission denied/i, '운영자 권한이 없어요. 운영자 명단과 2단계 인증을 확인해 주세요.'],
     [/account not verified/, '정산 계좌가 아직 확인되지 않았어요. ‘가게·계좌’에서 통장 사본을 보고 확인해 주세요.'],
     [/account changed/, '이 정산 줄의 계좌가 지금 가게 계좌와 달라요. ‘계좌 다시 채우기’를 먼저 해 주세요.'],
