@@ -302,25 +302,46 @@
 
   function showApp() {
     clear(app);
-    nav = h('nav', { class: 'tabs', role: 'tablist' });
+    nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': '메뉴' });
     main = h('main');
-    app.appendChild(h('header', { class: 'top' },
-      h('div', { class: 'bar' },
+    app.appendChild(h('div', { class: 'layout' },
+      h('aside', { class: 'side' },
         h('div', { class: 'brand' }, h('img', { src: '/img/favicon-180.png', alt: '' }), '맡김 ', h('small', { text: '운영' })),
-        h('span', { class: 'who', text: (sess && sess.email) || '' }),
-        h('button', { class: 'btn sm', type: 'button', text: '새로고침', onclick: () => go(current) }),
-        h('button', { class: 'btn sm', type: 'button', text: '로그아웃', onclick: () => logout('로그아웃했어요.') })),
-      nav));
-    app.appendChild(main);
+        nav,
+        h('div', { class: 'foot' },
+          h('span', { class: 'who', text: (sess && sess.email) || '' }),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn sm', type: 'button', text: '새로고침', onclick: () => go(current) }),
+            h('button', { class: 'btn sm', type: 'button', text: '로그아웃', onclick: () => logout('로그아웃했어요.') })))),
+      h('div', { class: 'content' }, main)));
     go(current);
   }
+
+  // 메뉴 그림 (선 아이콘)
+  const ICON = {
+    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
+    stats: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    traffic: 'M5 20V11M12 20V5M19 20v-6',
+    refunds: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
+    reports: 'M5 21V4h11l-2 4 2 4H5',
+    preregs: 'M9 4h6v3H9zM6 6h12v15H6zM9 12h6M9 16h4',
+    shops: 'M4 10h16M5 10l1-5h12l1 5M5 10v10h14V10M10 20v-5h4v5',
+    payouts: 'M3 7h18v11H3zM3 11h18M7 15h3',
+    member: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+    log: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2',
+  };
+  const icon = (id) => {
+    const g = s('svg', { viewBox: '0 0 24 24', class: 'ic', 'aria-hidden': 'true' });
+    g.appendChild(s('path', { d: ICON[id] || '' }));
+    return g;
+  };
 
   function drawNav() {
     clear(nav);
     const badge = { refunds: summary && summary.refunds, reports: summary && summary.reports, preregs: summary && summary.preregs, shops: summary && summary.accounts, payouts: summary && summary.payoutsReady };
     for (const [id, label] of TABS) {
       nav.appendChild(h('button', { type: 'button', role: 'tab', class: id === current ? 'on' : '', 'aria-selected': id === current ? 'true' : 'false', onclick: () => go(id) },
-        label, badge[id] ? h('span', { class: 'n', text: badge[id] }) : null));
+        icon(id), h('span', { class: 'l', text: label }), badge[id] ? h('span', { class: 'n', text: badge[id] }) : null));
     }
   }
 
@@ -359,23 +380,24 @@
   const head = (title, sub) => [h('h2', { text: title }), h('p', { class: 'sub', text: sub })];
 
   // 통장 사본·환불 사진: 로그인 토큰으로 받아 이 화면에서만 보여 준다
+  async function loadFile(bucket, path) {
+    if (typeof path !== 'string' || !path || path.includes('..')) throw new Error('파일 경로가 이상해요.');
+    const token = await fresh();
+    const url = SB + '/storage/v1/object/authenticated/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/');
+    const res = await fetch(url, { headers: { apikey: KEY, Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store' });
+    if (!res.ok) throw new Error('파일을 열지 못했어요 (' + res.status + ')');
+    const blob = await res.blob();
+    return { obj: URL.createObjectURL(blob), type: blob.type };
+  }
+  const fileView = (f, alt) => (/^image\//.test(f.type) ? h('img', { src: f.obj, alt }) : h('p', { text: '사진이 아닌 파일이에요 (' + (f.type || '알 수 없음') + ').' }));
   async function viewFile(bucket, path) {
-    if (typeof path !== 'string' || !path || path.includes('..')) return;
     try {
-      const token = await fresh();
-      const url = SB + '/storage/v1/object/authenticated/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/');
-      const res = await fetch(url, { headers: { apikey: KEY, Authorization: 'Bearer ' + token }, credentials: 'omit', cache: 'no-store' });
-      if (!res.ok) throw new Error('파일을 열지 못했어요 (' + res.status + ')');
-      const blob = await res.blob();
-      const obj = URL.createObjectURL(blob);
-      const close = () => { URL.revokeObjectURL(obj); m.remove(); document.removeEventListener('keydown', onKey); };
+      const f = await loadFile(bucket, path);
+      const close = () => { URL.revokeObjectURL(f.obj); m.remove(); document.removeEventListener('keydown', onKey); };
       const onKey = (e) => { if (e.key === 'Escape') close(); };
-      const isImg = /^image\//.test(blob.type);
       const m = h('div', { class: 'modal', onclick: (e) => { if (e.target === m) close(); } },
-        h('div', { class: 'box' },
-          isImg ? h('img', { src: obj, alt: '' }) : h('p', { text: '사진이 아닌 파일이에요 (' + (blob.type || '알 수 없음') + ').' }),
-          h('div', { class: 'row' },
-            h('button', { class: 'btn sm', type: 'button', text: '닫기', onclick: close }))));
+        h('div', { class: 'box' }, fileView(f, ''),
+          h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: '닫기', onclick: close }))));
       document.addEventListener('keydown', onKey);
       document.body.appendChild(m);
     } catch (ex) {
@@ -383,27 +405,61 @@
     }
   }
 
+  // 통장 사본을 오른쪽에 펼쳐 놓고 가게 정보와 맞춰 본 뒤 그 자리에서 확인
+  async function bankbookPanel(shop) {
+    let f;
+    try { f = await loadFile('owner-docs', shop.bankbook_path); } catch (ex) { toast(ex.message, true); return; }
+    const close = () => { URL.revokeObjectURL(f.obj); bg.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const line = (k, v) => h('div', null, h('span', { text: k }), h('b', { text: v || '-' }));
+    const bg = h('div', { class: 'drawer-bg', onclick: (e) => { if (e.target === bg) close(); } },
+      h('aside', { class: 'drawer', role: 'dialog', 'aria-label': '통장 사본' },
+        h('div', { class: 'dh' }, h('b', { text: '통장 사본' }), h('button', { class: 'btn sm', type: 'button', text: '닫기', onclick: close })),
+        h('div', { class: 'doc' }, fileView(f, '통장 사본')),
+        h('div', { class: 'facts' },
+          line('가게', shop.name), line('대표', shop.owner_name), line('사업자번호', shop.biz_no),
+          line('은행·계좌', (shop.bank || '') + ' ' + (shop.account || '')), line('예금주', shop.holder),
+          line('상태', shop.verified_at ? '확인됨 ' + day(shop.verified_at) : '확인 전')),
+        h('p', { class: 'sub', text: '사본의 은행·계좌번호가 위와 같은지, 예금주가 대표 또는 사업자 이름과 같은지 보세요.' }),
+        h('div', { class: 'row end' },
+          shop.verified_at
+            ? h('button', { class: 'btn d', type: 'button', text: '확인 풀기', onclick: (e) => { if (confirm('확인을 풀면 이 가게 정산을 보낼 수 없어요. 풀까요?')) act(e.currentTarget, 'admin_verify_account', { p_shop: shop.id, p_ok: false }, '확인을 풀었어요.').then(close); } })
+            : h('button', { class: 'btn p', type: 'button', text: '맞아요 · 계좌 확인', onclick: (e) => { act(e.currentTarget, 'admin_verify_account', { p_shop: shop.id, p_ok: true }, '계좌를 확인했어요.').then(close); } }))));
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+  }
+
   const VIEWS = {};
 
   // 요약
   VIEWS.home = async () => {
     const s = summary || {};
-    const k = (label, value, sub, to, hot) => h(to ? 'button' : 'div', { class: 'kpi' + (hot ? ' hot' : ''), type: to ? 'button' : null, onclick: to ? () => go(to) : null },
-      h('div', { class: 'k', text: label }), h('div', { class: 'v', text: value }), sub ? h('div', { class: 's', text: sub }) : null);
+    const todo = (label, n, unit, sub, to) => h('button', { class: 'todo' + (n > 0 ? ' on' : ''), type: 'button', onclick: () => go(to) },
+      h('div', { class: 'k', text: label }), h('div', { class: 'v', text: (n || 0) + unit + (sub ? ' · ' + sub : '') }), h('div', { class: 'go', text: n > 0 ? '처리하기 →' : '없음' }));
+    let st = null;
+    try { st = await rpc('admin_stats', { p_days: 14 }); } catch { st = null; }
     return h('div', null,
-      head('요약', '지금 처리할 일과 최근 30일 숫자예요. 숫자를 누르면 그 화면으로 가요.'),
+      head('요약', '지금 처리할 일이 위에, 최근 숫자가 아래에 있어요. 칸을 누르면 그 화면으로 가요.'),
+      h('h3', { text: '지금 처리할 일' }),
+      h('div', { class: 'todos' },
+        todo('맡김 조정이 필요한 환불', s.refunds, '건', null, 'refunds'),
+        todo('처리할 후기 신고', s.reports, '건', null, 'reports'),
+        todo('새 입점 신청', s.preregs, '건', null, 'preregs'),
+        todo('확인 전 정산 계좌', s.accounts, '곳', null, 'shops'),
+        todo('보낼 정산', s.payoutsReady, '건', s.payoutsReady ? won(s.payoutsReadyAmount) : null, 'payouts'),
+        todo('멈춘·실패한 정산', s.payoutsHeld, '건', s.payoutsHeld ? won(s.payoutsHeldAmount) : null, 'payouts')),
+      h('h3', { text: '최근 30일' }),
       h('div', { class: 'kpis' },
-        k('맡김 조정이 필요한 환불', String(s.refunds || 0) + '건', '진행 중인 환불 전체 ' + (s.refundsOpen || 0) + '건', 'refunds', s.refunds > 0),
-        k('처리할 후기 신고', String(s.reports || 0) + '건', null, 'reports', s.reports > 0),
-        k('새 입점 신청', String(s.preregs || 0) + '건', null, 'preregs', s.preregs > 0),
-        k('확인 전 정산 계좌', String(s.accounts || 0) + '곳', '통장 사본 대조 필요', 'shops', s.accounts > 0),
-        k('보낼 정산', String(s.payoutsReady || 0) + '건', won(s.payoutsReadyAmount), 'payouts', s.payoutsReady > 0),
-        k('보냄(입금 확인 전)', String(s.payoutsRequested || 0) + '건', null, 'payouts'),
-        k('멈춘·실패한 정산', String(s.payoutsHeld || 0) + '건', won(s.payoutsHeldAmount), 'payouts', s.payoutsHeld > 0),
-        k('영업 중인 가게', String(s.shops || 0) + '곳', '최근 7일 새 가게 ' + (s.shopsNew7 || 0) + '곳', 'shops'),
-        k('오늘 접수', String(s.jobsToday || 0) + '건'),
-        k('최근 30일 결제', won(s.paid30), (s.count30 || 0) + '건 · 환불 뺀 금액'),
-        k('최근 30일 수수료', won(s.fee30), '카드 수수료 포함 금액')));
+        kpi('결제 (환불 뺀 금액)', won(s.paid30), (s.count30 || 0) + '건'),
+        kpi('맡김 수수료', won(s.fee30), '카드 수수료 포함 금액'),
+        kpi('영업 중인 가게', (s.shops || 0) + '곳', '최근 7일 새 가게 ' + (s.shopsNew7 || 0) + '곳'),
+        kpi('오늘 접수', (s.jobsToday || 0) + '건'),
+        kpi('보냄 · 입금 확인 전 정산', (s.payoutsRequested || 0) + '건')),
+      st ? h('div', { class: 'cols wide' },
+        barChart('하루 결제 금액 (14일)', st.daily, 'total', won, false, 0.6),
+        h('div', { class: 'panel' },
+          h('div', { class: 'ph' }, h('b', { text: '결제 많은 가게 (14일)' }), h('button', { class: 'btn sm', type: 'button', text: '현황 보기', onclick: () => go('stats') })),
+          st.topShops.length ? table(['가게', '건수', '결제'], st.topShops.slice(0, 6).map((x) => [x.name, num(x.count), won(x.total)]), [1, 2]) : empty('아직 결제가 없어요.'))) : null);
   };
 
   // 환불 조정
@@ -425,34 +481,37 @@
       const st = REFUND[r.status] || [r.status, ''];
       const decidable = ['requested', 'redo', 'declined', 'review', 'failed'].includes(r.status);
       const amount = h('input', { class: 't', type: 'number', min: 0, max: r.refundable, step: 100, value: String(r.amount || Math.min(r.asked, r.refundable || 0)), 'aria-label': '환불 금액' });
-      const note = h('input', { class: 't grow', type: 'text', maxlength: 300, placeholder: '손님·가게에게 보낼 한 줄 (선택)', 'aria-label': '메모' });
-      list.appendChild(h('div', { class: 'item' },
-        h('div', { class: 'h' }, tag(st[0], st[1]), h('b', { text: r.shop }), h('span', { class: 'm', text: (r.item ? r.item + ' · ' : '') + r.service + ' · 손님 끝번호 ' + (r.customer_tail || '-') }), h('span', { class: 'm', text: '· ' + (OPENED[r.opened_by] || r.opened_by) + ' · ' + when(r.requested_at) })),
-        h('div', { class: 'grid2' },
-          h('div', null, h('span', { text: '사유' }), r.reason),
-          h('div', null, h('span', { text: '손님이 원한 금액' }), won(r.asked)),
-          h('div', null, h('span', { text: '결제' }), won(r.paid)),
-          h('div', null, h('span', { text: '이미 환불' }), won(r.refunded)),
-          h('div', null, h('span', { text: '더 돌려줄 수 있음' }), won(r.refundable)),
-          r.amount ? h('div', null, h('span', { text: '정한 금액' }), won(r.amount)) : null),
-        r.detail ? h('div', { class: 'quote', text: r.detail }) : null,
-        r.answer ? h('div', { class: 'quote', text: '답: ' + r.answer }) : null,
+      const note = h('input', { class: 't', type: 'text', maxlength: 300, placeholder: '예: 얼룩이 남은 걸 확인해 일부 환불해요', 'aria-label': '메모' });
+      const money = (label, v, strong) => h('div', { class: 'money' + (strong ? ' strong' : '') }, h('span', { text: label }), h('b', { text: won(v) }));
+      list.appendChild(h('div', { class: 'item refund' + (r.status === 'review' || r.status === 'failed' ? ' urgent' : '') },
+        h('div', { class: 'h' }, tag(st[0], st[1]), h('span', { class: 'm', text: (OPENED[r.opened_by] || r.opened_by) + ' · ' + when(r.requested_at) + ' · 손님 끝번호 ' + (r.customer_tail || '-') })),
+        h('div', { class: 'title', text: r.shop + ' · ' + (r.item ? r.item + ' ' : '') + r.service }),
+        h('div', { class: 'moneys' },
+          money('결제', r.paid), money('손님이 원한 금액', r.asked), money('더 돌려줄 수 있음', r.refundable, true),
+          r.refunded ? money('이미 환불', r.refunded) : null, r.amount ? money('정한 금액', r.amount) : null),
+        h('div', { class: 'sides' },
+          h('div', { class: 'say' },
+            h('div', { class: 'lbl' }, h('span', { text: '손님 사유' }),
+              r.photo ? h('button', { class: 'btn sm', type: 'button', text: '사진 보기', onclick: () => viewFile('job-photos', r.photo) }) : null),
+            h('b', { text: r.reason }), r.detail ? h('p', { class: 'body', text: r.detail }) : null),
+          h('div', { class: 'say' },
+            h('div', { class: 'lbl' }, h('span', { text: '가게 답' })),
+            r.answer ? h('p', { class: 'body', text: r.answer }) : h('p', { class: 'm', text: '아직 답이 없어요.' }))),
         r.error ? h('div', { class: 'quote', text: '오류: ' + r.error }) : null,
-        h('div', { class: 'act' },
-          r.photo ? h('button', { class: 'btn sm', type: 'button', text: '손님 사진 보기', onclick: () => viewFile('job-photos', r.photo) }) : null,
-          decidable ? [
-            amount, note,
-            h('button', { class: 'btn sm p', type: 'button', text: r.status === 'failed' ? '결제 취소 다시' : '이 금액 환불', onclick: (e) => {
+        decidable ? h('div', { class: 'act' },
+          h('label', { class: 'fld' }, h('span', { text: '환불 금액 (원)' }), amount),
+          h('label', { class: 'fld grow' }, h('span', { text: '메모 · 손님과 가게에게 가요 (선택)' }), note),
+          h('div', { class: 'btns' },
+            h('button', { class: 'btn p', type: 'button', text: r.status === 'failed' ? '결제 취소 다시' : '이 금액 환불', onclick: (e) => {
               const v = Math.floor(Number(amount.value));
               if (!(v > 0)) { toast('환불 금액을 넣어 주세요.', true); return; }
               if (!confirm(r.shop + ' · ' + won(v) + ' 환불할까요?\n카드 결제가 바로 취소되고 되돌릴 수 없어요.')) return;
               act(e.currentTarget, 'admin_decide_refund', { p_refund: r.id, p_amount: v, p_note: note.value.trim() || null }, '환불하기로 했어요. 결제 취소가 진행돼요.', ['refund-run', 'notify-send']);
             } }),
-            r.status !== 'failed' ? h('button', { class: 'btn sm d', type: 'button', text: '환불 안 함', onclick: (e) => {
+            r.status !== 'failed' ? h('button', { class: 'btn d', type: 'button', text: '환불 안 함', onclick: (e) => {
               if (!confirm('환불하지 않고 끝낼까요? 손님에게 결과 알림이 가요.')) return;
               act(e.currentTarget, 'admin_decide_refund', { p_refund: r.id, p_amount: 0, p_note: note.value.trim() || null }, '환불 없이 끝냈어요.', ['notify-send']);
-            } }) : null,
-          ] : null)));
+            } }) : null)) : null));
     }
     box.appendChild(list);
     return box;
@@ -538,7 +597,7 @@
         h('td', null, acc),
         h('td', null, s.has_account ? (s.verified_at ? tag('확인됨 ' + day(s.verified_at), 'ok') : tag('확인 전', 'warn')) : null),
         h('td', null, h('div', { class: 'row' },
-          s.bankbook_path ? h('button', { class: 'btn sm', type: 'button', text: '통장 사본', onclick: () => viewFile('owner-docs', s.bankbook_path) }) : (s.has_account ? h('span', { class: 'm', text: '사본 없음' }) : null),
+          s.bankbook_path ? h('button', { class: 'btn sm', type: 'button', text: s.verified_at ? '통장 사본' : '통장 사본 보고 확인', onclick: () => bankbookPanel(s) }) : (s.has_account ? h('span', { class: 'm', text: '사본 없음' }) : null),
           s.has_account && !s.verified_at && s.bankbook_path ? h('button', { class: 'btn sm ok', type: 'button', text: '계좌 확인', onclick: (e) => {
             if (confirm(s.name + '\n' + s.bank + ' ' + s.account + ' (예금주 ' + s.holder + ')\n통장 사본과 사업자 정보가 맞나요?')) act(e.currentTarget, 'admin_verify_account', { p_shop: s.id, p_ok: true }, '계좌를 확인했어요.');
           } }) : null,
@@ -599,6 +658,10 @@
           toast(done + '건을 ‘보냄’으로 바꿨어요.' + (fails.length ? ' 실패 ' + fails.length + '건: ' + fails.join(' / ') : ''), fails.length > 0);
           go('payouts');
         } })),
+      h('div', { class: 'kpis three' },
+        kpi('보낼 차례', ((summary && summary.payoutsReady) || 0) + '건 · ' + won(summary && summary.payoutsReadyAmount), null, summary && summary.payoutsReady > 0),
+        kpi('보냄 · 입금 확인 전', ((summary && summary.payoutsRequested) || 0) + '건'),
+        kpi('멈춤 · 실패', ((summary && summary.payoutsHeld) || 0) + '건 · ' + won(summary && summary.payoutsHeldAmount), null, summary && summary.payoutsHeld > 0)),
       blocked.length ? h('p', { class: 'sub', text: '보낼 차례지만 계좌 확인이 필요한 줄 ' + blocked.length + '건은 목록에서 빠져요.' }) : null);
     if (!rows.length) { box.appendChild(empty('정산이 없어요.')); return box; }
     const tb = h('tbody');
@@ -681,9 +744,9 @@
     return 40 * p;
   }
   const compact = (v) => (v >= 100000000 ? (v / 100000000).toFixed(v % 100000000 ? 1 : 0) + '억' : v >= 10000 ? (v / 10000).toFixed(v % 10000 ? 1 : 0) + '만' : num(v));
-  function barChart(title, rows, key, fmt, whole) {
+  function barChart(title, rows, key, fmt, whole, part) {
     // 화면 폭에 맞춰 그려서 글자가 작아지지 않게
-    const W = Math.round(Math.max(300, Math.min(1240, ((main && main.clientWidth) || 960) - 34))), H = W < 600 ? 180 : 220, L = 48, R = 8, T = 12, B = 28;
+    const W = Math.round(Math.max(300, Math.min(1240, ((main && main.clientWidth) || 960) * (part && window.innerWidth > 860 ? part : 1) - 34))), H = W < 600 ? 180 : 220, L = 48, R = 8, T = 12, B = 28;
     const vals = rows.map((r) => Number(r[key]) || 0);
     const max = niceMax(Math.max(...vals, 0), whole);
     const pw = W - L - R, ph = H - T - B, slot = pw / Math.max(rows.length, 1), bw = Math.max(2, Math.min(24, slot - 2));
