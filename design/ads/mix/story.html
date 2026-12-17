@@ -1,0 +1,138 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-Bold.otf);font-weight:700}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;background:#111;font-family:P;color:#fff;-webkit-font-smoothing:antialiased}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center;transform-origin:50% 40%}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.78) 78%,rgba(0,0,0,.85) 100%)}
+#c1 .shade{z-index:4}
+#c1 .cap{z-index:5}
+.cap{position:absolute;left:60px;right:60px;bottom:500px;text-align:center}
+.cap .ln{display:block;font-weight:800;font-size:84px;line-height:1.28;letter-spacing:-2.5px;text-shadow:0 4px 24px rgba(0,0,0,.45)}
+.cap .ln+.ln{margin-top:10px}
+.cap .sub{display:block;margin-top:26px;font-weight:700;font-size:44px;color:rgba(255,255,255,.85);letter-spacing:-1px}
+mark{background:#ff5a1f;color:#fff;padding:0 18px;border-radius:16px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none}
+.tag{z-index:5;position:absolute;left:60px;top:290px;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.25);color:#fff;font-weight:700;font-size:40px;padding:14px 30px;border-radius:60px}
+/* 2 업종 벽 */
+#c2{background:#17191c}
+.wall{position:absolute;top:0;width:500px;display:flex;flex-direction:column;gap:20px}
+.wall.l{left:30px}.wall.r{right:30px}
+.tile{position:relative;height:300px;border-radius:28px;background-size:cover;background-position:center;overflow:hidden}
+.tile b{position:absolute;left:18px;bottom:18px;background:rgba(0,0,0,.62);font-weight:700;font-size:34px;padding:8px 20px;border-radius:40px;letter-spacing:-.5px}
+#c2 .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,25,28,.1) 0%,rgba(23,25,28,.55) 40%,rgba(23,25,28,.92) 58%,rgba(23,25,28,.92) 76%,rgba(23,25,28,.4) 100%)}
+#c2 .cap{bottom:auto;top:1080px}
+/* 3 알림 */
+#c3 .bg{filter:blur(18px) brightness(.55);transform:scale(1.15)}
+#c3 .cap{bottom:auto;top:380px}
+.clock{position:absolute;left:0;right:0;top:560px;text-align:center;font-weight:500;font-size:40px;color:rgba(255,255,255,.8)}
+.noti{position:absolute;left:60px;right:60px;background:rgba(245,245,247,.94);color:#17191c;border-radius:44px;padding:34px 38px;display:flex;gap:28px;align-items:flex-start;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.noti .ic{flex:none;width:96px;height:96px;border-radius:24px;background:#ff5a1f;display:flex;align-items:center;justify-content:center}
+.noti .ic img{width:66px}
+.noti .tx{flex:1;min-width:0}
+.noti .hd{display:flex;justify-content:space-between;font-weight:500;font-size:30px;color:#6b7280}
+.noti .t{margin-top:6px;font-weight:800;font-size:42px;letter-spacing:-1px}
+.noti .d{margin-top:6px;font-weight:500;font-size:36px;color:#3a3f47;letter-spacing:-.5px}
+/* 4 추가금 */
+#c4{background:linear-gradient(180deg,#fff3ec 0%,#ffe4d4 100%)}
+#c4 .cap{bottom:auto;top:380px}
+#c4 .cap .ln{color:#17191c;text-shadow:none}
+.ex{position:absolute;left:70px;right:70px;background:#fff;border-radius:40px;padding:24px 34px;box-shadow:0 20px 60px rgba(150,60,20,.16);color:#17191c}
+.ex .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:32px;color:#6b7280}
+.ex .top b{color:#17191c;font-size:36px}
+.ex .row{display:flex;gap:28px;margin-top:14px;align-items:center}
+.ex .ph{flex:none;width:120px;height:120px;border-radius:24px;background-size:cover;background-position:center}
+.ex .nm{font-weight:700;font-size:40px;letter-spacing:-1px}
+.ex .pr{margin-top:6px;font-weight:800;font-size:50px;color:#ff5a1f;letter-spacing:-1px}
+.ex .bt{display:flex;gap:18px;margin-top:18px;height:84px;position:relative}
+.ex .bt span{flex:1;display:flex;align-items:center;justify-content:center;border-radius:24px;font-weight:700;font-size:36px}
+.ex .bt .y{background:#ff5a1f;color:#fff}.ex .bt .n{border:3px solid #ff5a1f;color:#ff5a1f}
+.ex .ok{position:absolute;inset:0;border-radius:24px;background:#17191c;color:#fff;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:700;font-size:38px;opacity:0}
+.ex .ok i{width:50px;height:50px;border-radius:50%;background:#ff5a1f;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:32px}
+#c5 .ln{font-size:104px}
+#c6 .bg{filter:brightness(.35) saturate(.9)}
+.end{position:absolute;left:60px;right:60px;top:900px;text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:26px}
+.logo span{width:132px;height:132px;border-radius:36px;background:#ff5a1f;display:flex;align-items:center;justify-content:center}
+.logo img{width:92px}
+.logo b{font-weight:800;font-size:110px;letter-spacing:-4px}
+.end h2{margin-top:54px;font-weight:800;font-size:78px;line-height:1.3;letter-spacing:-2.5px}
+.end p{margin-top:26px;font-weight:500;font-size:44px;color:rgba(255,255,255,.85);letter-spacing:-1px}
+.cta{display:inline-block;margin-top:56px;background:#ff5a1f;color:#fff;font-weight:800;font-size:54px;padding:34px 70px;border-radius:90px;letter-spacing:-1.5px;box-shadow:0 18px 50px rgba(255,90,31,.45)}
+.keep{position:absolute;left:0;right:0;top:330px;display:flex;justify-content:center;z-index:9;opacity:0}
+.keep span{background:#fff;color:#17191c;font-weight:800;font-size:52px;padding:22px 44px;border-radius:70px;letter-spacing:-1.5px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.keep em{font-style:normal;color:#ff5a1f;margin-left:10px}
+.chip{position:absolute;left:70px;top:270px;display:flex;gap:14px;align-items:center;z-index:6}
+.chip b{background:#ff5a1f;color:#fff;font-weight:800;font-size:44px;padding:10px 30px;border-radius:50px;letter-spacing:-1px}
+.chip i{display:block;width:46px;height:12px;border-radius:6px;background:rgba(255,255,255,.3)}
+.chip i.on{background:#ff5a1f}
+#c4 .chip i{background:rgba(23,25,28,.15)}#c4 .chip i.on{background:#ff5a1f}
+</style></head><body>
+<div class="sc" id="c1">
+  <div class="bg h" style="background-image:url(s1.png)"></div><div class="bg h" style="background-image:url(b-916.png)"></div><div class="bg h" style="background-image:url(c-916.png)"></div>
+  <div class="shade"></div><div class="tag" id="tag">세차장</div>
+  <div class="cap"><span class="ln">작업하다 <mark>전화</mark> 오면</span><span class="ln">손부터 멈추셨죠?</span></div></div>
+<div class="keep" id="keep"><span>끝까지 보시면 비용이 나와요<em>▼</em></span></div>
+<div class="sc" id="c2"><div class="wall l" id="wl"></div><div class="wall r" id="wr"></div><div class="veil"></div>
+  <div class="cap"><span class="ln">손님이 <mark>맡기고 기다리는</mark></span><span class="ln">가게라면 다 돼요</span><span class="sub">세차장 · 애견미용 · 세탁소 · 수리점 등 23가지 업종</span></div></div>
+<div class="sc" id="c3"><div class="chip"><b>1 / 4</b><i class="on"></i><i></i><i></i><i></i></div><div class="bg" style="background-image:url(c-916.png)"></div>
+  <div class="cap"><span class="ln">손님이 <mark>빈 시간</mark>에</span><span class="ln">바로 예약해요</span></div>
+  <div class="noti n"><div class="ic"><img src="mark-white.png"></div><div class="tx"><div class="hd"><span>맡김 사장님</span><span>지금</span></div><div class="t">새 예약 · 바로 확정</div><div class="d">세차장 · 손세차 + 실내 청소 · 내일 10:00</div></div></div>
+  <div class="noti n"><div class="ic"><img src="mark-white.png"></div><div class="tx"><div class="hd"><span>맡김 사장님</span><span>지금</span></div><div class="t">새 예약 · 바로 확정</div><div class="d">애견미용 · 전체 미용 + 목욕 · 목 14:00</div></div></div>
+  <div class="noti n"><div class="ic"><img src="mark-white.png"></div><div class="tx"><div class="hd"><span>맡김 사장님</span><span>지금</span></div><div class="t">새 예약 · 바로 확정</div><div class="d">휴대폰 수리 · 액정 교체 · 금 11:00</div></div></div></div>
+<div class="sc" id="c4"><div class="chip"><b>3 / 4</b><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="cap"><span class="ln">추가 작업은 사진 보내고</span><span class="ln"><mark>손님이 동의</mark>하면 진행</span></div>
+  <div class="ex"><div class="top"><b>애견미용</b><span>미용 중</span></div><div class="row"><div class="ph" style="background-image:url(th-pet.jpg)"></div><div><div class="nm">털 엉킴 제거</div><div class="pr">+10,000원</div></div></div><div class="bt"><span class="y">동의하고 진행</span><span class="n">안 할게요</span><div class="ok"><i>✓</i>손님이 동의했어요</div></div></div>
+  <div class="ex"><div class="top"><b>휴대폰 수리</b><span>수리 중</span></div><div class="row"><div class="ph" style="background-image:url(th-phone.jpg)"></div><div><div class="nm">배터리 교체</div><div class="pr">+60,000원</div></div></div><div class="bt"><span class="y">동의하고 진행</span><span class="n">안 할게요</span><div class="ok"><i>✓</i>손님이 동의했어요</div></div></div>
+  <div class="ex"><div class="top"><b>세탁·수선</b><span>세탁 중</span></div><div class="row"><div class="ph" style="background-image:url(th-wash.jpg)"></div><div><div class="nm">특수 얼룩 제거</div><div class="pr">+8,000원</div></div></div><div class="bt"><span class="y">동의하고 진행</span><span class="n">안 할게요</span><div class="ok"><i>✓</i>손님이 동의했어요</div></div></div></div>
+<div class="sc" id="c5"><div class="bg" style="background-image:url(s5.png)"></div><div class="shade"></div>
+  <div class="cap"><span class="ln">입점비 <mark>0원</mark></span><span class="ln">월 사용료 <mark>0원</mark></span></div></div>
+<div class="sc" id="c6"><div class="bg" style="background-image:url(b-916.png)"></div>
+  <div class="end"><div class="logo"><span><img src="mark-white.png"></span><b>맡김</b></div>
+    <h2>지금 <mark>사전 입점 신청</mark><br>받아요</h2>
+    <p>결제된 건만 수수료 2.5%부터</p>
+    <div class="cta">입점 신청하기</div></div></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-clamp(x),3);
+const back=x=>{x=clamp(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const IND=[['carwash','세차장'],['pet','애견미용'],['wash','세탁·수선'],['phone','휴대폰 수리'],['car','카센터'],['shoe','신발 세탁'],['bag','가방 수선'],['watch','시계 수리'],['aircon','에어컨 청소'],['inst','악기 수리'],['pc','컴퓨터 수리'],['pethotel','애견호텔'],
+ ['body','판금·도색'],['tint','썬팅·블랙박스'],['moto','오토바이 정비'],['bike','자전거 수리'],['glasses','안경'],['fix','가전 수리'],['home','인테리어'],['clean','청소'],['plumb','설비·보일러'],['furniture','가구 리폼'],['move','포장이사']];
+const tile=([id,n])=>`<div class="tile" style="background-image:url(cov/${id}.jpg)"><b>${n}</b></div>`;
+const L=IND.filter((_,i)=>i%2==0),Rr=IND.filter((_,i)=>i%2==1);
+$('#wl').innerHTML=[...L,...L].map(tile).join('');$('#wr').innerHTML=[...Rr,...Rr].map(tile).join('');
+const ids=['c1','c2','c3','c4','c5','c6'],LEN=[3.6,3.4,3.6,4.6,2.8,4.2];
+const S=[];LEN.reduce((a,l)=>(S.push([a,a+l]),a+l),0);const DUR=S[S.length-1][1];const X=0.01;
+function pop(el,t,a,dy=50){const p=ease((t-a)/0.45);el.style.opacity=p;el.style.transform=`translateY(${(1-p)*dy}px)`}
+function render(t){
+  ids.forEach((id,i)=>{const el=$('#'+id),[a,b]=S[i];
+    el.style.opacity=i===0?(t<b+X?1:0):clamp((t-a)/X)*(t<b+X||i===ids.length-1?1:0);el.style.zIndex=i;
+    if(id!=='c3')$$('.bg',el).forEach(bg=>{const k=clamp((t-a)/(b-a+X));bg.style.transform=`scale(${1.04+0.08*k}) translateX(${(i%2?-1:1)*k*14}px)`});
+    $$('.cap .ln, .cap .sub',el).forEach((l,j)=>pop(l,t,a+(i===0?0.1:0.25)+j*0.28));});
+  // 1: 업종 세 컷
+  {const hs=$$('#c1 .h'),names=['세차장','애견미용','휴대폰 수리'],k=Math.min(2,Math.floor(t/1.2));
+   hs.forEach((h,j)=>{h.style.opacity=j===k?1:(j===k-1?1-clamp((t-k*1.2)/0.15):0);h.style.zIndex=j===k?2:1;
+     const q=clamp((t-j*1.2)/1.6);h.style.transform=`scale(${1.12-0.08*q})`});
+   $('#tag').textContent=names[k];const tp=ease(((t%1.2)||0)/0.3);$('#tag').style.opacity=t<S[0][1]?tp:0;}
+  // 2: 업종 벽 흐름
+  {const a=S[1][0],k=t-a;$('#wl').style.transform=`translateY(${-80-k*120}px)`;$('#wr').style.transform=`translateY(${-1400+k*120}px)`;}
+  // 3: 알림 세 개
+  {const a=S[2][0];$$('#c3 .noti').forEach((n,j)=>{const at=a+0.9+j*0.55,p=back((t-at)/0.5);n.style.top=(760+j*250)+'px';
+     n.style.opacity=clamp((t-at)/0.2);n.style.transform=`translateY(${(1-p)*-60}px) scale(${0.92+0.08*p})`});}
+  // 4: 추가금 세 장
+  {const a=S[3][0];$$('#c4 .ex').forEach((c,j)=>{const at=a+0.6+j*0.3,p=ease((t-at)/0.5);c.style.top=(700+j*350)+'px';
+     c.style.opacity=p;c.style.transform=`translateY(${(1-p)*80}px)`;
+     const ok=$('.ok',c),ot=a+1.9+j*0.6,q=back((ot<=t?(t-ot)/0.4:0));ok.style.opacity=clamp((t-ot)/0.15);ok.style.transform=`scale(${0.9+0.1*q})`;
+     $('.y',c).style.transform=`scale(${t>ot-0.18&&t<ot?0.94:1})`;});}
+  // 이탈 방지: 2장면 동안 '끝까지 보면 비용' 스티커
+  {const a=S[1][0],b=S[1][1],k=$('#keep'),p=back((t-a-0.15)/0.35);k.style.opacity=(t>a&&t<b)?clamp((t-a-0.15)/0.1)*(1-clamp((t-b+0.2)/0.2)):0;
+   k.style.transform=`scale(${0.7+0.3*p}) translateY(${Math.sin((t-a)*7)*(t>a+0.6?6:0)}px)`;}
+  // 6
+  {const a=S[5][0],s=$('#c6');pop($('.logo',s),t,a+0.3);pop($('h2',s),t,a+0.6);pop($('p',s),t,a+0.95);
+   const c=$('.cta',s),p=back((t-(a+1.3))/0.5);c.style.opacity=clamp((t-(a+1.3))/0.2);
+   c.style.transform=`scale(${(0.8+0.2*p)*(t>a+2?1+0.03*Math.sin((t-a-2)*5):1)})`}
+}
+window.render=render;window.DUR=DUR;
+if(!navigator.webdriver){const t0=performance.now();(function loop(){render(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(loop)})()}
+</script></body></html>
