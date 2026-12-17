@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, commas, POINT_RULES, REVIEW_POINTS, Screen, useMarket } from '@matgim/core';
+import { colors as C, commas, INVITE_RULES, POINT_RULES, REVIEW_POINTS, Screen, useMarket } from '@matgim/core';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Empty } from '@/features/parts';
 
@@ -62,8 +62,15 @@ export default function Points() {
         <Rule text="결제할 때 1P = 1원으로 써요." />
         <Rule text={`한 번에 결제 금액의 절반, ${commas(POINT_RULES.maxPerPay)}P까지 쓸 수 있어요.`} />
         <Rule text={`후기를 쓰면 ${commas(REVIEW_POINTS)}P. 결제 ${POINT_RULES.vestDays}일 뒤에 들어와요.`} />
+        <Rule text={`친구를 초대해 친구가 첫 결제를 하면 둘 다 ${commas(INVITE_RULES.reward)}P.`} />
         <Rule text="들어온 날부터 1년이 지나면 사라져요. 쓸 때는 먼저 사라질 포인트부터 써요." />
       </View>
+
+      <Pressable onPress={() => router.push('/invite')} style={s.inv} accessibilityRole="button">
+        <Ionicons name="people-outline" size={20} color={C.accText} />
+        <Text style={s.invT}>친구 초대하고 {commas(INVITE_RULES.reward)}P 받기</Text>
+        <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />
+      </Pressable>
 
       <Text style={s.sec}>내역</Text>
       {log.length === 0 ? (
@@ -114,6 +121,8 @@ const s = StyleSheet.create({
   sec: { fontSize: 16, fontWeight: '800', color: C.ink },
   box: { borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14 },
   rules: { backgroundColor: C.soft, borderRadius: 14, padding: 14, gap: 4 },
+  inv: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14 },
+  invT: { flex: 1, fontSize: 15, fontWeight: '700', color: C.ink },
   ruleH: { fontSize: 14, fontWeight: '800', color: C.ink, marginBottom: 2 },
   rule: { flexDirection: 'row', gap: 6 },
   dot: { fontSize: 13, color: C.mut, lineHeight: 19 },

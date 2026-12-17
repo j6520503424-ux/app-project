@@ -6,6 +6,7 @@ import { SEED_VERSION } from '../biz/store';
 import { statsOf, type ShopStats } from '../biz/tier';
 import type { Job, Shop } from '../biz/types';
 import { demoPhotoSet } from './photos';
+import type { Invite } from './invite';
 import { earnLine, vestAt, type PointLine } from './points';
 
 /** 손님 앱에서 보는 가게 하나: 가게·꾸미기, 후기, 그 가게의 예약(빈 시간 계산용, 남의 예약은 시간만 쓴다) */
@@ -31,10 +32,14 @@ export type MarketData = {
   searches?: string[];
   /** 알림함을 마지막으로 본 시각 */
   seenAt?: string;
+  /** 가입할 때 넣은 친구 초대 코드 */
+  invitedBy?: { code: string; at: string };
+  /** 내가 초대한 친구 (최근이 앞) */
+  invites?: Invite[];
 };
 
 /** 시연 데이터 모양이 바뀌면 올린다. */
-export const MARKET_VERSION = `3.${SEED_VERSION}`;
+export const MARKET_VERSION = `4.${SEED_VERSION}`;
 
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
@@ -101,6 +106,12 @@ export function marketSeed(me: string): MarketData {
   }
   // 가입은 오래전: 가입 축하 포인트가 곧 사라진다고 알려 주는 모습까지 보이게
   pointLog.push(earnLine('맡김 가입 축하', 1000, ago(24 * 340)));
+  // 친구 초대: 한 명은 첫 결제까지 해서 1,000P 받음, 한 명은 가입만 함
+  const invites: Invite[] = [
+    { phone: '010-****-7730', joinedAt: ago(24 * 2) },
+    { phone: '010-****-2481', joinedAt: ago(24 * 20), paidAt: ago(24 * 18) },
+  ];
+  pointLog.push(earnLine('친구 초대 · 010-****-2481 첫 결제', 1000, ago(24 * 18), vestAt(ago(24 * 18), ago(24 * 18))));
   pointLog.sort((a, b) => b.at.localeCompare(a.at));
-  return { v: MARKET_VERSION, me, region: '전국', shops, jobs, pointLog };
+  return { v: MARKET_VERSION, me, region: '전국', shops, jobs, pointLog, invites };
 }

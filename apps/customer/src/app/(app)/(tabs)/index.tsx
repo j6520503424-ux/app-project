@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  byTime, colors as C, commas, dateLabel, DemoBadge, pendingExtra, Pill, Screen, totalOf, useAuth, useMarket, withDefaults, won,
+  byTime, colors as C, commas, dateLabel, DemoBadge, INVITE_RULES, pendingExtra, Pill, Screen, totalOf, useAuth, useMarket, withDefaults, won,
   type Booking, type Job, type MarketShop,
 } from '@matgim/core';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -180,6 +180,17 @@ export default function Home() {
           <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />
         </Pressable>
       ) : null}
+
+      <Pressable onPress={() => router.push('/invite')} style={s.rv} accessibilityRole="button">
+        <Ionicons name="people-outline" size={20} color={C.accText} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.rvT}>친구 초대하면 둘 다 {commas(INVITE_RULES.reward)}P</Text>
+          <Text style={s.rvS} numberOfLines={1}>
+            친구가 첫 결제를 하면 7일 뒤 함께 받아요
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />
+      </Pressable>
 
       {again.length ? (
         <View style={{ gap: 10 }}>

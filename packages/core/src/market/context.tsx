@@ -10,6 +10,7 @@ import { payoutDate, statsOf, tierOf } from '../biz/tier';
 import { pendingExtra, totalOf, type Extra, type Job, type Stage } from '../biz/types';
 import { storage } from '../storage';
 import { demoPhotoSet } from './photos';
+import { cleanCode, INVITE_RULES, inviteCodeOf, isCodeShape, rewardedThisMonth, type Invite } from './invite';
 import { earnLine, maxPointsFor, pointState, vestAt, type PointState } from './points';
 import { MARKET_VERSION, marketSeed, type MarketData, type MarketShop, type PointLine } from './seed';
 
@@ -55,6 +56,16 @@ type Market = {
   /** 결제 (실제로는 결제대행사 웹훅이 바꾼다) */
   pay: (jobId: string, opt: { points: number; method: string }) => Promise<void>;
   writeReview: (jobId: string, x: { rating: Review['rating']; text: string; photos: string[] }) => Promise<Review>;
+  /** 내 초대 코드 */
+  inviteCode: string;
+  /** 내가 넣은 초대 코드 */
+  invitedBy?: { code: string; at: string };
+  /** 내가 초대한 친구 */
+  invites: Invite[];
+  /** 초대 코드를 넣을 수 없는 까닭 (넣을 수 있으면 '') */
+  inviteBlock: string;
+  /** 친구 초대 코드 넣기 (첫 결제 전에만) */
+  enterInvite: (code: string) => Promise<void>;
   /** 시연: 사장님 쪽에서 일어나는 일 */
   demo: {
     accept: (bookingId: string) => Promise<void>;
@@ -62,6 +73,10 @@ type Market = {
     advance: (jobId: string) => Promise<void>;
     askExtra: (jobId: string) => Promise<void>;
     reset: () => Promise<void>;
+    /** 내가 초대한 친구가 가입함 */
+    friendJoins: () => Promise<void>;
+    /** 가입한 친구가 첫 결제를 함 → 나도 1,000P (7일 뒤) */
+    friendPays: () => Promise<void>;
   };
 };
 
@@ -128,6 +143,10 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
     const putJ = (j: Job) => change((x) => ({ ...x, jobs: x.jobs.some((k) => k.id === j.id) ? x.jobs.map((k) => (k.id === j.id ? { ...j, updatedAt: now() } : k)) : [j, ...x.jobs] }));
     const ev = (j: Job, text: string): Job => ({ ...j, events: [...j.events, { at: now(), text }] });
     const ptState = pointState(d?.pointLog ?? []);
+    const myPaid = (x: MarketData | null) => (x?.jobs ?? []).some((j) => j.customerPhone === me && j.payment);
+    const blockOf = (x: MarketData | null) =>
+      x?.invitedBy ? `이미 초대 코드(${x.invitedBy.code})를 넣었어요.` : myPaid(x) ? '초대 코드는 첫 결제 전에만 넣을 수 있어요.' : '';
+    const myCode = inviteCodeOf(me);
     const pics = (shopId: string) => demoPhotoSet(industryOf(mustShop(shopId).shop.industry).id);
 
     return {
@@ -230,6 +249,8 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const paidAt = new Date();
         const fee = Math.round(total * tier.rate);
         const st = industryOf(mustShop(j.shopId).shop.industry).stages;
+        // 초대받아 가입했고 이게 첫 결제(1만 원 이상)면 나도 1,000P (7일 뒤). 초대한 친구 몫은 서버가 준다.
+        const first = !myPaid(ref.current) && !!ref.current?.invitedBy && total >= INVITE_RULES.minPay;
         const paid = ev(
           { ...j, stage: 4, payment: { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(tier, paidAt).toISOString(), usedPoints: used || undefined, method: opt.method } },
           `결제 완료 ${won(total)} · ${st[4]}`,
@@ -237,8 +258,25 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         await change((x) => ({
           ...x,
           jobs: x.jobs.map((k) => (k.id === j.id ? { ...paid, updatedAt: now() } : k)),
-          pointLog: used ? [{ at: now(), text: `결제에 사용 · ${mustShop(j.shopId).shop.name}`, amount: -used }, ...x.pointLog] : x.pointLog,
+          pointLog: [
+            ...(first ? [earnLine(`친구 초대 · 첫 결제 축하 (${x.invitedBy?.code})`, INVITE_RULES.friendReward, paidAt.toISOString(), vestAt(paidAt.toISOString(), paidAt.toISOString()))] : []),
+            ...(used ? [{ at: now(), text: `결제에 사용 · ${mustShop(j.shopId).shop.name}`, amount: -used }] : []),
+            ...x.pointLog,
+          ],
         }));
+      },
+      inviteCode: myCode,
+      invitedBy: d?.invitedBy,
+      invites: d?.invites ?? [],
+      inviteBlock: blockOf(d),
+      async enterInvite(raw) {
+        const code = cleanCode(raw);
+        const block = blockOf(ref.current);
+        if (block) throw new Error(block);
+        if (!isCodeShape(code)) throw new Error('초대 코드는 영문·숫자 6자리예요.');
+        if (code === myCode) throw new Error('내 초대 코드는 넣을 수 없어요.');
+        // 실제로는 서버가 코드 주인을 찾고, 가입 30일 안인지 확인한다 (use_invite_code)
+        await change((x) => ({ ...x, invitedBy: { code, at: now() } }));
       },
       async writeReview(jobId, x) {
         const j = jobOf(jobId);
@@ -301,6 +339,22 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
           const [title, amount, reason, alt] = kit.extras.find((x) => !j.extras.some((e) => e.title === x[0])) ?? kit.extras[0];
           const e: Extra = { id: uid(), title, amount, reason, alt, status: 'pending', requestedAt: now(), photoUri: j.photos.find((p) => p.kind === 'before')?.uri };
           await putJ(ev({ ...j, stage: 2, extras: [...j.extras, e] }, `추가 작업 동의 요청 · ${title} ${won(amount)}`));
+        },
+        async friendJoins() {
+          const n = String(1000 + Math.floor(Math.random() * 9000));
+          await change((x) => ({ ...x, invites: [{ phone: `010-****-${n}`, joinedAt: now() }, ...(x.invites ?? [])] }));
+        },
+        async friendPays() {
+          const list = ref.current?.invites ?? [];
+          const f = list.find((k) => !k.paidAt);
+          if (!f) throw new Error('첫 결제를 기다리는 친구가 없어요. 먼저 친구가 가입하게 해 보세요.');
+          const at = now();
+          const capped = rewardedThisMonth(list) >= INVITE_RULES.monthlyMax;
+          await change((x) => ({
+            ...x,
+            invites: (x.invites ?? []).map((k) => (k === f || (k.phone === f.phone && k.joinedAt === f.joinedAt) ? { ...k, paidAt: at, capped: capped || undefined } : k)),
+            pointLog: capped ? x.pointLog : [earnLine(`친구 초대 · ${f.phone} 첫 결제`, INVITE_RULES.reward, at, vestAt(at, at)), ...x.pointLog],
+          }));
         },
         async reset() {
           const d2 = marketSeed(me);

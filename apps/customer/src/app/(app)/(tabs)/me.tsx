@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, commas, maskKrPhone, Note, Screen, useAuth, useMarket } from '@matgim/core';
+import { colors as C, commas, INVITE_RULES, maskKrPhone, Note, Screen, useAuth, useMarket } from '@matgim/core';
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -53,6 +53,7 @@ export default function Me() {
       </View>
 
       <Group title="이용">
+        <Item icon="gift-outline" title="친구 초대" value={`둘 다 ${commas(INVITE_RULES.reward)}P`} href="/invite" />
         <Item icon="location-outline" title="지역" value={region} href="/region" />
         <Item icon="receipt-outline" title="맡긴 일" href="/jobs" />
         <Item icon="calendar-outline" title="예약" href="/bookings" />

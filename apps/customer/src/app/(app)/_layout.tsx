@@ -22,6 +22,7 @@ function Routes() {
       <Stack.Screen name="pay/[id]" />
       <Stack.Screen name="review/[id]" />
       <Stack.Screen name="points" />
+      <Stack.Screen name="invite" />
       <Stack.Screen name="receipt/[id]" />
       <Stack.Screen name="my-reviews" />
       <Stack.Screen name="saved" />
