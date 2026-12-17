@@ -94,3 +94,26 @@ td .row { display: flex; gap: 6px; flex-wrap: wrap; }
 .modal img { max-width: 88vw; max-height: 80vh; object-fit: contain; border-radius: 8px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; z-index: 30; max-width: 90vw; }
 .toast.bad { background: var(--danger); }
+
+/* 현황판 */
+main h3 { font-size: 14px; margin: 22px 0 10px; color: var(--ink2); }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+.panel .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.panel .ph .m { color: var(--ink3); font-size: 12px; }
+.panel details { margin-top: 6px; font-size: 13px; }
+.panel summary { cursor: pointer; color: var(--ink2); }
+.panel details .tbwrap { max-height: 280px; overflow: auto; margin-top: 8px; }
+.chartbox { position: relative; }
+svg.chart { display: block; width: 100%; height: auto; }
+svg.chart .grid { stroke: var(--line); stroke-width: 1; }
+svg.chart .base { stroke: #c9ccd2; stroke-width: 1; }
+svg.chart .ax { fill: var(--ink3); font-size: 11px; }
+svg.chart .bar { fill: var(--brand); }
+svg.chart .hit { fill: transparent; cursor: default; }
+svg.chart .hit:hover { fill: rgba(23, 25, 28, .04); }
+.tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; }
+.tip.hidden { display: none; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; }
+.cols > div { min-width: 0; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .bar .who { display: none; } }

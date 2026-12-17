@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>맡김 사장님 · 사전 입점 신청</title>
 <script src="business.js"></script>
+<script src="/track.js"></script>
 <meta name="description" content="맡기고 기다리는 가게를 위한 예약·작업 기록·결제 앱. 입점비 0원, 월 사용료 0원. 결제된 건만 수수료 5% (카드 수수료 포함), 단골이 늘면 4%까지.">
 <meta property="og:title" content="맡김 사장님 · 사전 입점 신청">
 <meta property="og:description" content="사장님, 아직도 전화로 예약 받으세요? 입점비 0원 · 월 사용료 0원. 예약부터 추가 작업 동의, 결제·정산까지 한 앱에서.">
@@ -468,6 +469,8 @@
     var q = new URLSearchParams(location.search);
     var src = (q.get('src') || [q.get('utm_source'), q.get('utm_content')].filter(Boolean).join('_') || '').replace(/[^\w.-]/g, '').slice(0, 40);
     try { if (src) sessionStorage.setItem('matgim_src', src); else src = sessionStorage.getItem('matgim_src') || ''; } catch (e) {}
+    // 방문 집계 (개인정보 없이: track.js 참고)
+    if (window.matgimTrack) matgimTrack('view', '/', src);
 
     // 아래쪽 고정 버튼: 신청서가 보이면 숨김
     var bar = document.getElementById('bar'), apply = document.getElementById('apply');
@@ -489,6 +492,7 @@
     });
 
     var f = document.getElementById('f'), msg = document.getElementById('msg'), send = document.getElementById('send');
+    f.addEventListener('focusin', function () { if (window.matgimTrack) matgimTrack('form', '/', src); });
     function err(t, el) { msg.className = 'msg err'; msg.textContent = t; if (el) el.focus(); }
 
     f.addEventListener('submit', function (e) {

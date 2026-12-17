@@ -285,11 +285,14 @@
   // ── 운영 화면 ───────────────────────────────────────────
   const TABS = [
     ['home', '요약'],
+    ['stats', '현황'],
+    ['traffic', '방문·신청'],
     ['refunds', '환불 조정'],
     ['reports', '후기 신고'],
     ['preregs', '입점 신청'],
     ['shops', '가게·계좌'],
     ['payouts', '정산'],
+    ['member', '회원 찾기'],
     ['log', '기록'],
   ];
   let current = 'home';
@@ -485,7 +488,8 @@
     const sel = h('select', { class: 't', onchange: (e) => { preFilter = e.target.value; go('preregs'); } },
       h('option', { value: '', text: '전체' }), Object.entries(PRE).map(([v, t]) => h('option', { value: v, text: t })));
     sel.value = preFilter;
-    const box = h('div', null, head('입점 신청', 'matgim.app 신청서로 들어온 사장님이에요. 연락한 뒤 상태와 메모를 남겨 두세요.'), h('div', { class: 'tools' }, sel));
+    const box = h('div', null, head('입점 신청', 'matgim.app 신청서로 들어온 사장님이에요. 연락한 뒤 상태와 메모를 남겨 두세요.'), h('div', { class: 'tools' }, sel,
+      h('button', { class: 'btn', type: 'button', text: '전체 내려받기 (엑셀)', onclick: (e) => preregCsv(e.currentTarget) })));
     if (!rows.length) { box.appendChild(empty('신청이 없어요.')); return box; }
     const tb = h('tbody');
     for (const r of rows) {
@@ -556,16 +560,20 @@
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   };
-  function downloadCsv(rows) {
-    const lines = [['정산일', '가게', '사업자번호', '은행', '계좌번호', '예금주', '금액', '건수', '정산 번호'].map(cell).join(',')];
-    for (const p of rows) lines.push([p.payout_on, p.shop, p.biz_no, p.bank, p.account, p.holder, p.amount, p.count, p.id].map(cell).join(','));
+  function saveCsv(name, header, rows) {
+    const lines = [header.map(cell).join(',')];
+    for (const r of rows) lines.push(r.map(cell).join(','));
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const a = h('a', { href: url, download: '맡김-정산-' + new Date().toISOString().slice(0, 10) + '.csv' });
+    const a = h('a', { href: url, download: name + '-' + new Date().toISOString().slice(0, 10) + '.csv' });
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function downloadCsv(rows) {
+    saveCsv('matgim-payouts', ['정산일', '가게', '사업자번호', '은행', '계좌번호', '예금주', '금액', '건수', '정산 번호'],
+      rows.map((p) => [p.payout_on, p.shop, p.biz_no, p.bank, p.account, p.holder, p.amount, p.count, p.id]));
   }
 
   VIEWS.payouts = async () => {
@@ -636,10 +644,201 @@
     return box;
   };
 
+  // ── 현황판 공통 ─────────────────────────────────────────
+  const INDUSTRY = {
+    pet: '애견미용', pethotel: '애견호텔·유치원', car: '카센터', carwash: '세차장', body: '판금·도색', tint: '썬팅·블랙박스', moto: '오토바이 정비',
+    bike: '자전거·킥보드 수리', wash: '세탁·수선', shoe: '신발 세탁·수선', bag: '가방·명품 수선', watch: '시계·주얼리 수리', glasses: '안경',
+    phone: '휴대폰·태블릿 수리', pc: '컴퓨터·노트북 수리', fix: '가전 수리', inst: '악기 수리', home: '인테리어', clean: '청소',
+    aircon: '에어컨·가전 청소', plumb: '설비·보일러', furniture: '가구 수리·리폼', move: '포장이사',
+  };
+  const num = (n) => (Number(n) || 0).toLocaleString('ko-KR');
+  const pct = (a, b) => (b > 0 ? ((a / b) * 100).toFixed(1) + '%' : '-');
+  const kpi = (label, value, sub, hot) => h('div', { class: 'kpi' + (hot ? ' hot' : '') },
+    h('div', { class: 'k', text: label }), h('div', { class: 'v', text: value }), sub ? h('div', { class: 's', text: sub }) : null);
+  const table = (heads, rows, numCols) => h('div', { class: 'tbwrap' }, h('table', { class: 'tb' },
+    h('thead', null, h('tr', null, heads.map((t, i) => h('th', { class: numCols && numCols.includes(i) ? 'num' : null, text: t })))),
+    h('tbody', null, rows.map((r) => h('tr', null, r.map((v, i) => h('td', { class: numCols && numCols.includes(i) ? 'num' : null, text: v })))))));
+  let statDays = 30;
+  const periodPicker = (tab) => {
+    const sel = h('select', { class: 't', 'aria-label': '기간', onchange: (e) => { statDays = Number(e.target.value); go(tab); } },
+      [[7, '최근 7일'], [30, '최근 30일'], [90, '최근 90일'], [365, '최근 1년']].map(([v, t]) => h('option', { value: String(v), text: t })));
+    sel.value = String(statDays);
+    return sel;
+  };
+  const ymd = (d) => String(d).slice(5, 10).replace('-', '.');
+
+  // 하루 단위 막대 그래프 (한 가지 값). 막대 위에 손을 올리면 그날 숫자, 아래 ‘표로 보기’ 에 전부.
+  const SVG = 'http://www.w3.org/2000/svg';
+  const s = (tag, attrs) => { const el = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v)); return el; };
+  // 눈금 4칸이 깔끔한 숫자가 되게 (사람·건수는 정수만)
+  function niceMax(v, whole) {
+    const step = Math.max(v, 1) / 4;
+    const p = Math.pow(10, Math.floor(Math.log10(step)));
+    for (const m of whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]) {
+      const s = m * p;
+      if (s >= step && (!whole || Number.isInteger(s))) return s * 4;
+    }
+    return 40 * p;
+  }
+  const compact = (v) => (v >= 100000000 ? (v / 100000000).toFixed(v % 100000000 ? 1 : 0) + '억' : v >= 10000 ? (v / 10000).toFixed(v % 10000 ? 1 : 0) + '만' : num(v));
+  function barChart(title, rows, key, fmt, whole) {
+    // 화면 폭에 맞춰 그려서 글자가 작아지지 않게
+    const W = Math.round(Math.max(300, Math.min(1240, ((main && main.clientWidth) || 960) - 34))), H = W < 600 ? 180 : 220, L = 48, R = 8, T = 12, B = 28;
+    const vals = rows.map((r) => Number(r[key]) || 0);
+    const max = niceMax(Math.max(...vals, 0), whole);
+    const pw = W - L - R, ph = H - T - B, slot = pw / Math.max(rows.length, 1), bw = Math.max(2, Math.min(24, slot - 2));
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': title });
+    for (let i = 0; i <= 4; i++) {
+      const v = (max / 4) * i, y = T + ph - (ph * i) / 4;
+      svg.appendChild(s('line', { x1: L, x2: W - R, y1: y, y2: y, class: i === 0 ? 'base' : 'grid' }));
+      const t = s('text', { x: L - 8, y: y + 4, class: 'ax', 'text-anchor': 'end' }); t.textContent = compact(v); svg.appendChild(t);
+    }
+    const tip = h('div', { class: 'tip hidden', role: 'status' });
+    rows.forEach((r, i) => {
+      const v = vals[i], bh = (ph * v) / max, x = L + slot * i + (slot - bw) / 2, y = T + ph - bh;
+      if (v > 0) {
+        const rr = Math.min(4, bw / 2, bh);
+        svg.appendChild(s('path', { class: 'bar', d: `M${x},${T + ph}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + bw - rr}Q${x + bw},${y} ${x + bw},${y + rr}V${T + ph}Z` }));
+      }
+      const hit = s('rect', { x: L + slot * i, y: T, width: slot, height: ph, class: 'hit' });
+      hit.addEventListener('mouseenter', () => {
+        tip.textContent = r.day + ' · ' + fmt(v);
+        tip.classList.remove('hidden');
+        tip.style.left = ((L + slot * (i + 0.5)) / W) * 100 + '%';
+      });
+      hit.addEventListener('mouseleave', () => tip.classList.add('hidden'));
+      svg.appendChild(hit);
+    });
+    [0, Math.floor((rows.length - 1) / 2), rows.length - 1].filter((v, i, a) => a.indexOf(v) === i && rows[v]).forEach((i) => {
+      const t = s('text', { x: L + slot * (i + 0.5), y: H - 8, class: 'ax', 'text-anchor': 'middle' }); t.textContent = ymd(rows[i].day); svg.appendChild(t);
+    });
+    const total = vals.reduce((a, b) => a + b, 0);
+    return h('div', { class: 'panel' },
+      h('div', { class: 'ph' }, h('b', { text: title }), h('span', { class: 'm', text: '합계 ' + fmt(total) })),
+      h('div', { class: 'chartbox' }, svg, tip),
+      h('details', null, h('summary', { text: '표로 보기' }),
+        table(['날짜', title], rows.slice().reverse().map((r) => [r.day, fmt(Number(r[key]) || 0)]), [1])));
+  }
+
+  // ── 현황 (플랫폼 전체) ──────────────────────────────────
+  const BOOK = { requested: '요청', confirmed: '확정', proposed: '시간 제안', declined: '거절', canceled: '취소', done: '방문함', noshow: '노쇼', expired: '답 없음' };
+  VIEWS.stats = async () => {
+    const d = await rpc('admin_stats', { p_days: statDays });
+    const u = d.users, sh = d.shops, p = d.pay, pt = d.points, jb = d.jobs;
+    const net = p.total - p.refunded;
+    const books = Object.entries(d.bookings || {});
+    const issued = Object.entries(pt.issued || {});
+    const KIND = { review: '후기', invite: '초대한 사람', invited: '초대받은 친구', signup: '가입', admin: '운영' };
+    return h('div', null,
+      head('현황', '맡김 전체 숫자예요. 기간을 바꾸면 그 기간만 세요. (운영자 계정은 회원 수에서 빠져요)'),
+      h('div', { class: 'tools' }, periodPicker('stats')),
+      h('h3', { text: '회원·가게' }),
+      h('div', { class: 'kpis' },
+        kpi('회원', num(u.total) + '명', '손님 앱 ' + num(u.customers) + ' · 사장님 앱 ' + num(u.owners)),
+        kpi('새로 가입', num(u.new) + '명', '탈퇴 ' + num(u.deleted) + '명'),
+        kpi('영업 중인 가게', num(sh.open) + '곳', '새 가게 ' + num(sh.new) + '곳'),
+        kpi('결제가 있었던 가게', num(sh.withPay) + '곳', '영업 중 가게의 ' + pct(sh.withPay, sh.open))),
+      h('h3', { text: '돈' }),
+      h('div', { class: 'kpis' },
+        kpi('결제 (환불 뺀 금액)', won(net), num(p.count) + '건 · 결제한 손님 ' + num(p.payers) + '명', true),
+        kpi('맡김 수수료', won(p.fee), '결제의 ' + pct(p.fee, net) + ' · 카드 수수료 비용은 계약 요율로 따로 계산'),
+        kpi('환불', won(p.refunded)),
+        kpi('결제에 쓴 포인트 (맡김 부담)', won(p.points)),
+        kpi('손님이 가진 포인트', won(pt.balance), '7일 뒤 들어올 포인트 ' + won(pt.pending)),
+        kpi('지금까지 전체', won(p.allTotal), '수수료 ' + won(p.allFee))),
+      h('h3', { text: '일' }),
+      h('div', { class: 'kpis' },
+        kpi('맡은 일', num(jb.total) + '건', '완료 ' + num(jb.done) + ' · QR 현장 접수 ' + num(jb.walkIn)),
+        kpi('예약', num(books.reduce((a, [, c]) => a + Number(c), 0)) + '건', books.map(([k, c]) => (BOOK[k] || k) + ' ' + c).join(' · ') || '없음')),
+      barChart('하루 결제 금액', d.daily, 'total', won),
+      barChart('하루 새 가입', d.daily, 'signups', (v) => num(v) + '명', true),
+      h('div', { class: 'cols' },
+        h('div', null, h('h3', { text: '결제 많은 가게' }),
+          d.topShops.length ? table(['가게', '업종', '건수', '결제', '수수료'], d.topShops.map((x) => [x.name, INDUSTRY[x.industry] || x.industry, num(x.count), won(x.total), won(x.fee)]), [2, 3, 4]) : empty('이 기간 결제가 없어요.')),
+        h('div', null, h('h3', { text: '업종별 가게' }),
+          Object.keys(sh.byIndustry).length ? table(['업종', '가게'], Object.entries(sh.byIndustry).sort((a, b) => b[1] - a[1]).map(([k, c]) => [INDUSTRY[k] || k, num(c)]), [1]) : empty('가게가 없어요.'),
+          issued.length ? [h('h3', { text: '이 기간 준 포인트' }), table(['이유', '포인트'], issued.map(([k, v]) => [KIND[k] || k, won(v)]), [1])] : null)));
+  };
+
+  // ── 방문·신청 (matgim.app) ──────────────────────────────
+  async function preregCsv(btn) {
+    btn.disabled = true;
+    try {
+      const rows = await rpc('admin_preregs', { p_status: null });
+      saveCsv('matgim-preregistrations', ['신청일', '가게', '업종', '지역', '연락처', '대표', '메모', '광고', '상태', '운영 메모'],
+        rows.map((r) => [String(r.created_at).slice(0, 10), r.shop_name, r.industry, r.region, r.phone, r.owner_name, r.memo, r.source, PRE[r.status] || r.status, r.note]));
+      toast(rows.length + '건을 내려받았어요.');
+    } catch (ex) { toast(ex.message, true); }
+    btn.disabled = false;
+  }
+  VIEWS.traffic = async () => {
+    const d = await rpc('admin_traffic', { p_days: statDays });
+    const sum = (k) => d.daily.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    const views = sum('views'), forms = sum('forms'), applies = sum('applies'), qr = sum('qr');
+    return h('div', null,
+      head('방문·신청', 'matgim.app 에 들어온 사람과 사전 입점 신청이에요. 같은 사람이 새로고침하면 한 번으로 세요. 이름·번호·IP 는 남기지 않아요.'),
+      h('div', { class: 'tools' }, periodPicker('traffic'),
+        h('button', { class: 'btn', type: 'button', text: '입점 신청 전체 내려받기 (엑셀)', onclick: (e) => preregCsv(e.currentTarget) })),
+      h('div', { class: 'kpis' },
+        kpi('방문', num(views) + '명', '폰 ' + num(d.mobile) + ' · PC ' + num(d.desktop)),
+        kpi('신청서 쓰기 시작', num(forms) + '명', '방문의 ' + pct(forms, views)),
+        kpi('새 입점 신청', num(applies) + '건', '방문의 ' + pct(applies, views), applies > 0),
+        kpi('가게 QR 열림', num(qr) + '번', '손님이 가게 QR 을 찍어 연 횟수')),
+      barChart('하루 방문', d.daily, 'views', (v) => num(v) + '명', true),
+      barChart('하루 새 입점 신청', d.daily, 'applies', (v) => num(v) + '건', true),
+      h('h3', { text: '광고별 (주소 끝 ?src=)' }),
+      d.bySrc.length ? table(['광고 표시', '방문', '신청서 시작', '신청', '신청률'],
+        d.bySrc.map((x) => [x.src, num(x.views), num(x.forms), num(x.applies), pct(x.applies, x.views)]), [1, 2, 3, 4]) : empty('아직 기록이 없어요.'),
+      h('div', { class: 'cols' },
+        h('div', null, h('h3', { text: '들어오기 전 사이트' }),
+          d.byRef.length ? table(['사이트', '방문'], d.byRef.map((x) => [x.ref, num(x.views)]), [1]) : empty('아직 기록이 없어요.')),
+        h('div', null, h('h3', { text: '페이지' }),
+          d.pages.length ? table(['페이지', '방문'], d.pages.map((x) => [x.page === '/' ? '첫 화면 (/)' : x.page === '/s' ? '가게 QR (/s)' : x.page, num(x.views)]), [1]) : empty('아직 기록이 없어요.'))));
+  };
+
+  // ── 회원 찾기 (전화번호 전체로만, 찾을 때마다 기록) ───────────
+  const STAGE = ['접수', '맡음', '작업 중', '완료', '찾아감'];
+  let memberPhone = '';
+  VIEWS.member = async () => {
+    const q = h('input', { class: 't grow', type: 'tel', inputmode: 'numeric', placeholder: '010-0000-0000 (번호 전체)', value: memberPhone, maxlength: 13, autocomplete: 'off' });
+    const form = h('form', { class: 'tools' }, q, h('button', { class: 'btn p', type: 'submit', text: '찾기' }));
+    form.addEventListener('submit', (e) => { e.preventDefault(); memberPhone = q.value.trim(); go('member'); });
+    const box = h('div', null, head('회원 찾기', '고객센터 문의를 받을 때 써요. 번호 전체를 넣어야 찾을 수 있고, 찾은 기록이 ‘기록’ 탭에 남아요.'), form);
+    if (!memberPhone) return box;
+    const m = await rpc('admin_member', { p_phone: memberPhone });
+    if (!m.found) {
+      box.appendChild(h('div', { class: 'item' },
+        h('div', { class: 'h' }, h('b', { text: '가입한 회원이 아니에요' })),
+        h('div', { class: 'grid2' },
+          h('div', null, h('span', { text: '이 번호로 가게가 맡은 일' }), num(m.jobs) + '건'),
+          m.prereg ? h('div', null, h('span', { text: '입점 신청' }), m.prereg.shop_name + ' · ' + (PRE[m.prereg.status] || m.prereg.status)) : null)));
+      return box;
+    }
+    box.appendChild(h('div', { class: 'item' },
+      h('div', { class: 'h' }, h('b', { text: memberPhone }), m.deleted ? tag('탈퇴 ' + day(m.deleted), 'bad') : tag('이용 중', 'ok'),
+        (m.apps || []).map((a) => tag(a === 'owner' ? '사장님 앱' : '손님 앱'))),
+      h('div', { class: 'grid2' },
+        h('div', null, h('span', { text: '가입' }), day(m.joined)),
+        h('div', null, h('span', { text: '결제 (환불 뺀)' }), won(m.paid)),
+        h('div', null, h('span', { text: '포인트' }), won(m.points)),
+        h('div', null, h('span', { text: '예약' }), num(m.bookings) + '건'),
+        h('div', null, h('span', { text: '후기' }), num(m.reviews) + '개'),
+        h('div', null, h('span', { text: '광고 문자 동의' }), m.marketing ? '예' : '아니요'),
+        m.shop ? h('div', null, h('span', { text: '가게' }), m.shop.name + ' · ' + (INDUSTRY[m.shop.industry] || m.shop.industry) + (m.shop.closed_at ? ' (닫음)' : '')) : null,
+        m.prereg ? h('div', null, h('span', { text: '입점 신청' }), m.prereg.shop_name + ' · ' + (PRE[m.prereg.status] || m.prereg.status)) : null)));
+    box.appendChild(h('h3', { text: '맡긴 일 (최근 20건)' }));
+    box.appendChild(m.jobs.length
+      ? table(['날짜', '가게', '맡긴 것', '단계', '결제', '환불'], m.jobs.map((j) => [
+          day(j.created_at), j.shop, (j.item ? j.item + ' · ' : '') + j.service + (j.walk_in ? ' (QR 현장 접수)' : ''),
+          STAGE[j.stage] || String(j.stage), j.paid != null ? won(j.paid) : '-', j.refund ? (REFUND[j.refund] || [j.refund])[0] : (j.refunded ? won(j.refunded) : '')]), [4])
+      : empty('맡긴 일이 없어요.'));
+    return box;
+  };
+
   // 기록
   const ACTION = {
     refund: '환불 결정', review_hide: '후기 가림', review_keep: '후기 그대로', prereg: '입점 신청 상태', account_ok: '계좌 확인', account_unverify: '계좌 확인 풀기',
-    payout_requested: '정산 보냄', payout_paid: '정산 입금됨', payout_failed: '정산 실패', payout_held: '정산 멈춤', payout_refill: '정산 계좌 다시 채움',
+    payout_requested: '정산 보냄', payout_paid: '정산 입금됨', payout_failed: '정산 실패', payout_held: '정산 멈춤', payout_refill: '정산 계좌 다시 채움', member_lookup: '회원 조회',
   };
   VIEWS.log = async () => {
     const rows = await rpc('admin_log_list', { p_limit: 300 });

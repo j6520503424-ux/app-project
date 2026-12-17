@@ -60,6 +60,7 @@
 
   <footer>운영: 스쿨에이치 · <a href="/terms.html">이용약관</a> · <a href="/privacy-policy.html">개인정보처리방침</a> · <a href="/support.html">고객센터</a></footer>
 </main>
+<script src="/track.js"></script>
 <script>
   // 앱이 스토어에 올라가면 주소를 넣는다 (비어 있으면 '출시 준비 중'으로 보인다)
   const STORE = { ios: '', android: '' };
@@ -70,6 +71,8 @@
   const m = location.pathname.match(/^\/s\/([0-9a-fA-F-]{36})\/?$/);
   const id = m ? m[1].toLowerCase() : '';
   const now = new URLSearchParams(location.search).get('now') === '1';
+  // QR 이 몇 번 찍혔는지 (가게·사람은 남기지 않음: track.js 참고)
+  if (id && window.matgimTrack) matgimTrack('qr', '/s', now ? 'now' : 'qr');
   const $ = (k) => document.getElementById(k);
 
   $('open').href = id ? 'matgim://s/' + id + (now ? '?now=1' : '') : '#';
