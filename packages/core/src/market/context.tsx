@@ -6,7 +6,8 @@ import { DEMO_KITS } from '../biz/demo-kits';
 import { industryOf } from '../biz/industries';
 import { won } from '../biz/money';
 import { withDefaults } from '../biz/profile';
-import { reviewPointsFor, type Review } from '../biz/reviews';
+import { authorLabel, authorOf, reviewPointsFor, type BlockedUser, type Review } from '../biz/reviews';
+import { BANNED_MESSAGE, hasBannedWords } from '../biz/words';
 import { openRefund, refundBlock, REFUND_RULES, refundLeft, settleRefund } from '../biz/refund';
 import { payoutDate, statsOf, tierOf } from '../biz/tier';
 import { pendingExtra, totalOf, type Extra, type Job, type Refund, type Stage } from '../biz/types';
@@ -65,6 +66,14 @@ type Market = {
   /** 결제 (실제로는 결제대행사 웹훅이 바꾼다) */
   pay: (jobId: string, opt: { points: number; method: string }) => Promise<void>;
   writeReview: (jobId: string, x: { rating: Review['rating']; text: string; photos: string[] }) => Promise<Review>;
+  /** 내가 신고한 후기 id · 내가 차단한 사람 (이 후기들은 shops·shopOf 에서 빠져 있다) */
+  reported: string[];
+  blocked: BlockedUser[];
+  /** 남의 후기 신고. 나에게는 바로 안 보이고, 맡김이 보고 모두에게 가릴지 정한다 */
+  reportReview: (review: Review, reason: string) => Promise<void>;
+  /** 이 후기를 쓴 사람 차단: 그 사람 후기가 나에게 안 보인다 */
+  blockAuthor: (review: Review) => Promise<void>;
+  unblock: (id: string) => Promise<void>;
   /** 환불 요청 (결제 3개월 안, 진행 중인 요청이 없을 때) */
   requestRefund: (jobId: string, x: { reason: string; detail: string; amount: number; photoUri?: string }) => Promise<void>;
   /** 가게 답에: 받아들임 · 맡김 조정 요청 · (가게가 답하기 전) 요청 거두기 */
@@ -186,10 +195,21 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
 
   const value = useMemo<Market>(() => {
     const d = data;
-    const shops = d?.shops ?? [];
-    const shopOf = (id: string | undefined) => (id ? ref.current?.shops.find((s) => s.shop.id === id) : undefined);
+    // 내가 신고한 후기와 차단한 사람의 후기는 나에게 안 보이게 (내 후기는 그대로)
+    const seen = (x: MarketData | null) => {
+      const rep = new Set(x?.reported ?? []);
+      const blk = new Set((x?.blocked ?? []).map((b) => b.id));
+      return (ms: MarketShop): MarketShop =>
+        !rep.size && !blk.size ? ms : { ...ms, reviews: ms.reviews.filter((r) => r.customerPhone === me || (!rep.has(r.id) && !blk.has(authorOf(r)))) };
+    };
+    const shops = (d?.shops ?? []).map(seen(d));
+    const rawShopOf = (id: string | undefined) => (id ? ref.current?.shops.find((s) => s.shop.id === id) : undefined);
+    const shopOf = (id: string | undefined) => {
+      const s = rawShopOf(id);
+      return s ? seen(ref.current)(s) : undefined;
+    };
     const mustShop = (id: string) => {
-      const s = shopOf(id);
+      const s = rawShopOf(id);
       if (!s) throw new Error('가게를 찾지 못했어요.');
       return s;
     };
@@ -393,6 +413,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         const s = mustShop(j.shopId);
         if (s.reviews.some((r) => r.jobId === j.id)) throw new Error('이 일에는 이미 후기를 썼어요.');
         if (x.text.trim().length < 10) throw new Error('후기를 10자 이상 써 주세요.');
+        if (hasBannedWords(x.text)) throw new Error(BANNED_MESSAGE);
         if (srv) {
           await srv.writeReview({ shopId: s.shop.id, jobId: j.id, service: j.service, rating: x.rating, text: x.text, photos: x.photos });
           await refresh();
@@ -410,6 +431,29 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
           pointLog: pts ? [earnLine(`후기 포인트 · ${s.shop.name}`, pts, at, vestAt(j.payment?.paidAt ?? at, at)), ...d2.pointLog] : d2.pointLog,
         }));
         return r;
+      },
+      reported: d?.reported ?? [],
+      blocked: d?.blocked ?? [],
+      async reportReview(r, reason) {
+        if (r.customerPhone === me) throw new Error('내가 쓴 후기는 신고할 수 없어요.');
+        if (!reason) throw new Error('신고 이유를 골라 주세요.');
+        if (srv) await srv.reportReview(r.id, reason);
+        await change((x) => ({ ...x, reported: [...new Set([r.id, ...(x.reported ?? [])])] }));
+        if (srv) await refresh();
+      },
+      async blockAuthor(r) {
+        if (r.customerPhone === me) throw new Error('나를 차단할 수는 없어요.');
+        const id = authorOf(r);
+        if (!id) throw new Error('이 후기는 차단할 수 없어요.');
+        const label = authorLabel(r);
+        if (srv) await srv.block(id, label);
+        await change((x) => ({ ...x, blocked: [{ id, label, at: now() }, ...(x.blocked ?? []).filter((b) => b.id !== id)] }));
+        if (srv) await refresh();
+      },
+      async unblock(id) {
+        if (srv) await srv.unblock(id);
+        await change((x) => ({ ...x, blocked: (x.blocked ?? []).filter((b) => b.id !== id) }));
+        if (srv) await refresh();
       },
       async requestRefund(jobId, x) {
         const j = jobOf(jobId);

@@ -14,7 +14,7 @@ import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toReview, toShop, ty
 export type PayMethod = 'card' | 'bank' | 'phone';
 
 /** 서버에서 불러온 것 (찜·최근 본·검색어·지역처럼 폰에만 두는 것은 빼고) */
-export type MarketServerData = Pick<MarketData, 'shops' | 'jobs' | 'pointLog' | 'invitedBy' | 'invites'> & { inviteCode: string };
+export type MarketServerData = Pick<MarketData, 'shops' | 'jobs' | 'pointLog' | 'invitedBy' | 'invites' | 'reported' | 'blocked'> & { inviteCode: string };
 
 /**
  * 손님 앱 서버 연결. MarketProvider 에 backend 로 넘기면 시연 데이터 대신 이것을 쓴다.
@@ -34,6 +34,11 @@ export interface MarketBackend {
   enterInvite(code: string): Promise<void>;
   requestRefund(jobId: string, x: { reason: string; detail: string; amount: number; photoUri?: string }): Promise<void>;
   replyRefund(refundId: string, action: 'accept' | 'escalate' | 'withdraw'): Promise<void>;
+  /** 남의 후기 신고 (나에게는 바로 안 보이고, 맡김이 보고 모두에게 가릴지 정한다) */
+  reportReview(reviewId: string, reason: string): Promise<void>;
+  /** 후기 쓴 사람 차단 · 풀기 */
+  block(authorId: string, label: string): Promise<void>;
+  unblock(authorId: string): Promise<void>;
 }
 
 /** 서버 함수 오류에서 한국어 메시지 꺼내기 */
@@ -68,7 +73,7 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         claimed = true;
         await sb.rpc('claim_my_jobs');
       }
-      const [shopsR, reviewsR, statsR, busyR, blocksR, jobsR, myBR, ledgerR, codeR, invR, refR] = await Promise.all([
+      const [shopsR, reviewsR, statsR, busyR, blocksR, jobsR, myBR, ledgerR, codeR, invR, refR, repR, ubR] = await Promise.all([
         sb.from('shops').select(SHOP_SELECT).limit(2000),
         sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(3000),
         sb.rpc('all_shop_stats'),
@@ -80,6 +85,8 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         sb.rpc('my_invite_code'),
         sb.rpc('my_invites'),
         sb.from('referrals').select('code, created_at').eq('invitee_id', uid).maybeSingle(),
+        sb.from('review_reports').select('review_id').eq('reporter_id', uid).limit(1000),
+        sb.from('user_blocks').select('blocked_id, label, created_at').eq('blocker_id', uid).limit(1000),
       ]);
       const jobRows = check(jobsR) as unknown as JobRow[];
       // 문 닫은(탈퇴한) 가게는 목록에서 빼되, 내가 맡겼던 가게는 지난 기록을 보여 주려고 남긴다
@@ -109,7 +116,9 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         phone: x.phone, joinedAt: x.joined_at, paidAt: x.paid_at ?? undefined, capped: x.capped || undefined,
       }));
       const ref = refR.data as { code: string; created_at: string } | null;
-      return { shops, jobs, pointLog, invites, invitedBy: ref ? { code: ref.code, at: ref.created_at } : undefined, inviteCode: (codeR.data as string) ?? '' };
+      const reported = (check(repR) as { review_id: string }[]).map((x) => x.review_id);
+      const blocked = (check(ubR) as { blocked_id: string; label: string; created_at: string }[]).map((x) => ({ id: x.blocked_id, label: x.label, at: x.created_at }));
+      return { shops, jobs, pointLog, invites, reported, blocked, invitedBy: ref ? { code: ref.code, at: ref.created_at } : undefined, inviteCode: (codeR.data as string) ?? '' };
     },
 
     async book(x) {
@@ -183,6 +192,18 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
     async replyRefund(refundId, action) {
       check(await sb.rpc('reply_refund', { p_refund: refundId, p_action: action }));
       kickNotify(sb);
+    },
+    async reportReview(reviewId, reason) {
+      const { error } = await sb.from('review_reports').insert({ review_id: reviewId, reason: reason.slice(0, 100) });
+      // 같은 후기를 두 번 신고하면 이미 된 것으로 본다
+      if (error && error.code !== '23505') throw new Error('신고하지 못했어요. 잠시 뒤 다시 해 주세요.');
+    },
+    async block(authorId, label) {
+      const { error } = await sb.from('user_blocks').insert({ blocked_id: authorId, label: label.slice(0, 40) });
+      if (error && error.code !== '23505') throw new Error('차단하지 못했어요. 잠시 뒤 다시 해 주세요.');
+    },
+    async unblock(authorId) {
+      check(await sb.from('user_blocks').delete().eq('blocked_id', authorId));
     },
   };
 }

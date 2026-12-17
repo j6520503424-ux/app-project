@@ -115,6 +115,7 @@ Customer app test number: <번호>  code: <6자리>
 Owner app test number: <번호>  code: <6자리>
 Payments are for real-world services performed at the shop (guideline 3.1.3(e)); no digital goods are sold, so in-app purchase is not used. Paying is not needed to review the other features.
 Account deletion: Me tab (owner app: My Shop tab) > bottom > "회원 탈퇴".
+User-generated content (reviews): every review has "신고·차단" (report / block author) under it on the shop page > 후기 tab. Reported reviews and blocked users' reviews are hidden for that user at once, and we review reports within 24 hours. Blocked users can be unblocked in Me tab > "차단한 사용자". Reviews and replies with abusive words are rejected.
 ```
 
 ## 7. 개발자 계정
@@ -129,7 +130,8 @@ Account deletion: Me tab (owner app: My Shop tab) > bottom > "회원 탈퇴".
 - [x] 카카오 로그인이 있어서 Apple 로그인도 넣음 (가이드라인 4.8)
 - [x] 앱 안 계정 삭제 (가이드라인 5.1.1(v), Play 계정 삭제 정책)
 - [x] 카메라·사진 권한 문구가 실제 쓰임과 같음
-- [ ] **손님 쪽 후기 신고·차단**: 지금은 사장님만 후기를 신고할 수 있어요. Apple은 사용자 제작 콘텐츠가 있는 앱에 "신고"와 "차단"을 요구해요 (가이드라인 1.2). 손님 앱 후기에 신고 버튼을 넣은 뒤 제출하는 게 안전해요.
+- [x] 사용자 제작 콘텐츠(가이드라인 1.2): 후기마다 신고·차단, 차단 목록에서 풀기, 욕설 거르기, 약관에 허용하지 않는 내용과 1일 안 처리 명시, 고객센터 연락처
+- [ ] 신고는 매일 확인 (`docs/연결-안내.md` 6-2)
 - [ ] 사이트 주소 확정 → `EXPO_PUBLIC_SITE_URL`, 개인정보처리방침 서버 지역
 - [ ] 심사용 번호·시험 가게 (6장)
 - [ ] 토스페이먼츠 심사 통과 (실결제), 솔라피 발신번호 등록

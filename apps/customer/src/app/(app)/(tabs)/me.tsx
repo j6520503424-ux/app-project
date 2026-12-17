@@ -12,7 +12,7 @@ import type { Icon } from '@/features/parts';
 /** 내 정보: 번호 · 지역 · 포인트 · 내 후기 · 약관 · 로그아웃 */
 export default function Me() {
   const { user, auth } = useAuth();
-  const { me, region, points, reviews, jobs, bookings, demo, likes, recent, seenAt, shopOf } = useMarket();
+  const { me, region, points, reviews, jobs, bookings, demo, likes, recent, seenAt, shopOf, blocked } = useMarket();
   const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
   const paid = jobs.filter((j) => j.payment).sort((a, b) => (b.payment?.paidAt ?? '').localeCompare(a.payment?.paidAt ?? ''));
   const phone = user?.phone || me;
@@ -58,7 +58,8 @@ export default function Me() {
         <Item icon="location-outline" title="지역" value={region} href="/region" />
         <Item icon="receipt-outline" title="맡긴 일" href="/jobs" />
         <Item icon="calendar-outline" title="예약" href="/bookings" />
-        <Item icon="document-outline" title="최근 영수증" value={paid[0] ? shopOf(paid[0].shopId)?.shop.name : '아직 없어요'} href={paid[0] ? { pathname: '/receipt/[id]', params: { id: paid[0].id } } : undefined} last />
+        <Item icon="document-outline" title="최근 영수증" value={paid[0] ? shopOf(paid[0].shopId)?.shop.name : '아직 없어요'} href={paid[0] ? { pathname: '/receipt/[id]', params: { id: paid[0].id } } : undefined} />
+        <Item icon="person-remove-outline" title="차단한 사용자" value={blocked.length ? `${blocked.length}명` : undefined} href="/blocked" last />
       </Group>
 
       <Group title="알림">

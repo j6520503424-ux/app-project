@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, colors as C, formatTel, hoursSummary, industryOf, maskKrPhone, openState, priceText, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
+  authorLabel, Btn, colors as C, formatTel, hoursSummary, industryOf, openState, priceText, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -25,7 +25,7 @@ async function share(name: string, ind: string, address: string) {
 /** 가게 화면: 손님이 가격표에서 작업을 골라 바로 예약으로 간다. */
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { shopOf, jobs, likes, toggleLike, viewShop } = useMarket();
+  const { me, shopOf, jobs, likes, toggleLike, viewShop } = useMarket();
   const m = shopOf(id);
   const viewer = useViewer();
   // 최근 본 가게에 남긴다
@@ -179,7 +179,7 @@ export default function ShopPage() {
               <View style={s.rvTop}>
                 <Stars n={r.rating} />
                 <Text style={s.meta}>
-                  {r.service} · {maskKrPhone(r.customerPhone).slice(-4)}님
+                  {r.service} · {r.customerPhone === me ? '내 후기' : authorLabel(r)}
                 </Text>
               </View>
               <Text style={s.rvT}>{r.text}</Text>
@@ -198,6 +198,17 @@ export default function ShopPage() {
                   <Text style={s.replyH}>사장님 답글</Text>
                   <Text style={s.replyT}>{r.reply.text}</Text>
                 </View>
+              ) : null}
+              {r.customerPhone !== me ? (
+                <Pressable
+                  onPress={() => router.push({ pathname: '/review-report/[id]', params: { id: r.id, shop: m.shop.id } })}
+                  hitSlop={8}
+                  style={s.rvMore}
+                  accessibilityRole="button"
+                  accessibilityLabel="이 후기 신고·차단">
+                  <Ionicons name="flag-outline" size={13} color={C.mut} />
+                  <Text style={s.rvMoreT}>신고·차단</Text>
+                </Pressable>
               ) : null}
             </View>
           ))}
@@ -243,6 +254,8 @@ export default function ShopPage() {
 }
 
 const s = StyleSheet.create({
+  rvMore: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingVertical: 2 },
+  rvMoreT: { fontSize: 12, color: C.mut, fontWeight: '600' },
   acts: { flexDirection: 'row', gap: 4 },
   act: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   cover: { height: 190, marginHorizontal: -20, marginTop: -8, backgroundColor: '#eceef2' },

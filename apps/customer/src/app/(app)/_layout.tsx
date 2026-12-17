@@ -29,6 +29,8 @@ function Routes() {
       <Stack.Screen name="my-reviews" />
       <Stack.Screen name="saved" />
       <Stack.Screen name="inbox" />
+      <Stack.Screen name="review-report/[id]" />
+      <Stack.Screen name="blocked" />
     </Stack>
   );
 }

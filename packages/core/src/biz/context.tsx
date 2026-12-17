@@ -13,6 +13,7 @@ import type { BizStore, Notes } from './store';
 import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
 import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
+import { BANNED_MESSAGE, hasBannedWords } from './words';
 
 const uid = newId;
 const now = () => new Date().toISOString();
@@ -423,6 +424,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         const r = latestR.current.find((x) => x.id === id);
         if (!r) throw new Error('후기를 찾지 못했어요.');
         const v = text.trim().slice(0, REVIEW_MAX.reply);
+        if (hasBannedWords(v)) throw new Error(BANNED_MESSAGE);
         await putR({ ...r, reply: v ? { text: v, at: now() } : undefined });
       },
       async reportReview(id, reason) {

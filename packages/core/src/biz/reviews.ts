@@ -20,7 +20,22 @@ export type Review = {
   report?: ReviewReport;
   /** 후기를 쓰고 받은 맡김 포인트. 있으면 '포인트 지급 후기'로 표시한다 (표시광고법) */
   points?: number;
+  /** 쓴 사람 (차단할 때 쓴다). 실제 서버는 계정 id, 시연은 번호 */
+  authorId?: string;
+  /** 쓴 사람 번호 끝 4자리 (다른 손님 번호는 앱에 오지 않아서 따로 받는다) */
+  authorTail?: string;
 };
+
+/** 후기 쓴 사람 표시: "5678님" */
+export const authorLabel = (r: Review) => `${r.authorTail || r.customerPhone.replace(/\D/g, '').slice(-4) || '손님'}님`;
+/** 차단할 때 쓰는 쓴 사람 */
+export const authorOf = (r: Review) => r.authorId || r.customerPhone;
+
+/** 손님이 남의 후기를 신고하는 이유 */
+export const CUSTOMER_REPORT_REASONS = ['욕설·비방·혐오 표현이 있어요', '음란하거나 불쾌한 내용이에요', '개인정보가 드러나 있어요', '광고·도배예요', '거짓 후기 같아요'] as const;
+
+/** 내가 차단한 사람 */
+export type BlockedUser = { id: string; label: string; at: string };
 
 /** 후기 한 건에 주는 포인트 */
 export const REVIEW_POINTS = 500;

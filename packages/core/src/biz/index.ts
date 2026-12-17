@@ -8,6 +8,7 @@ export * from './profile';
 export * from './booking';
 export * from './store';
 export * from './reviews';
+export * from './words';
 export { BizProvider, useBiz, useJob } from './context';
 export * from './links';
 export { demoSeed, type DemoPhotos } from './seed';

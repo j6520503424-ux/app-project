@@ -44,7 +44,7 @@ type RefundRow = {
 };
 export type ReviewRow = {
   id: string; shop_id: string; job_id: string; customer_id: string; rating: number; text: string; photo_paths: string[]; service: string; created_at: string;
-  reply: string | null; reply_at: string | null; report_reason: string | null; report_at: string | null; report_status: 'pending' | 'hidden' | 'kept' | null; points?: number;
+  reply: string | null; reply_at: string | null; report_reason: string | null; report_at: string | null; report_status: 'pending' | 'hidden' | 'kept' | null; points?: number; author_tail?: string;
   jobs?: { customer_phone: string } | null;
 };
 
@@ -190,6 +190,8 @@ export function toReview(r: ReviewRow, files: Files, phone?: string): Review {
     reply: r.reply ? { text: r.reply, at: r.reply_at ?? r.created_at } : undefined,
     report: r.report_reason ? { reason: r.report_reason, at: r.report_at ?? r.created_at, status: r.report_status ?? 'pending' } : undefined,
     points: r.points || undefined,
+    authorId: r.customer_id,
+    authorTail: r.author_tail || undefined,
   };
 }
 

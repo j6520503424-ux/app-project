@@ -1,6 +1,6 @@
 import type { Booking } from '../biz/booking';
 import { INDUSTRY_IDS, type IndustryId } from '../biz/industries';
-import { REVIEW_POINTS, type Review } from '../biz/reviews';
+import { REVIEW_POINTS, type BlockedUser, type Review } from '../biz/reviews';
 import { demoSeed } from '../biz/seed';
 import { SEED_VERSION } from '../biz/store';
 import { statsOf, type ShopStats } from '../biz/tier';
@@ -36,6 +36,10 @@ export type MarketData = {
   invitedBy?: { code: string; at: string };
   /** 내가 초대한 친구 (최근이 앞) */
   invites?: Invite[];
+  /** 내가 신고한 후기 id (나에게는 바로 안 보인다) */
+  reported?: string[];
+  /** 내가 차단한 사람 (그 사람 후기가 나에게 안 보인다) */
+  blocked?: BlockedUser[];
 };
 
 /** 시연 데이터 모양이 바뀌면 올린다. */
