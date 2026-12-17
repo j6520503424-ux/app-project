@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-Bold.otf);font-weight:700}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+:root{--W:1080px;--H:1920px;--top:260px;--bot:430px;--brand:#ff5a1f}
+body.feed{--H:1350px;--top:90px;--bot:90px}
+body{width:var(--W);height:var(--H);overflow:hidden;font-family:P;word-break:keep-all;background:#111;color:#fff}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0;will-change:transform,opacity}
+.bg{position:absolute;inset:-4%;background-size:cover;background-position:center}
+.safe{position:absolute;left:80px;right:80px;top:var(--top);bottom:var(--bot);display:flex;flex-direction:column}
+.ln{display:block;opacity:0}
+.em{color:#ff8a5c}
+.dark{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,11,13,.82),rgba(10,11,13,.45) 55%,rgba(10,11,13,.15))}
+.chip{display:inline-flex;align-items:center;gap:12px;font-weight:700;font-size:30px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:10px 20px 10px 10px;border-radius:999px;align-self:flex-start}
+.chip i,.logo i{width:44px;height:44px;border-radius:12px;background:var(--brand);display:grid;place-items:center;font-style:normal;font-size:26px;font-weight:800;color:#fff}
+/* 1 */
+#s1 h1{font-size:104px;font-weight:800;line-height:1.18;letter-spacing:-.03em;margin-top:40px}
+.ring{position:absolute;right:90px;width:150px;height:150px;border-radius:50%;background:var(--brand);display:grid;place-items:center;box-shadow:0 0 0 0 rgba(255,90,31,.5)}
+.ring svg{width:78px;height:78px}
+/* 2 */
+#s2 .safe,#s3 .safe,#s4 .safe{justify-content:center}
+#s2 .ln{font-size:70px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
+#s2 .big{font-size:96px;font-weight:800;margin-top:36px}
+/* 3 */
+#s3{background:#fff4ee;color:#17191c}
+#s3 h2,#s4 h2{font-size:72px;font-weight:800;line-height:1.22;letter-spacing:-.025em}
+.card{margin-top:44px;background:#fff;border-radius:36px;padding:40px;box-shadow:0 20px 50px rgba(23,25,28,.12)}
+.card .day{font-size:34px;font-weight:700;color:#4b5058;margin-bottom:24px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.slot{height:96px;border-radius:22px;border:2px solid #e3e6ea;display:grid;place-items:center;font-size:36px;font-weight:700;color:#17191c;position:relative}
+.slot.off{background:#f1f2f4;color:#a9aeb5;border-color:#f1f2f4;font-size:26px;line-height:1.15;text-align:center}
+.slot.pick{transition:none}
+.toast{margin-top:30px;background:#17191c;color:#fff;border-radius:26px;padding:28px 32px;display:flex;gap:20px;align-items:center;opacity:0}
+.toast .ok{flex:none;width:60px;height:60px;border-radius:50%;background:#1f9d55;display:grid;place-items:center;font-size:36px;font-weight:800}
+.toast b{display:block;font-size:36px}
+.toast span{display:block;font-size:28px;color:#b7bcc4;margin-top:2px}
+.foot{margin-top:56px;font-size:44px;font-weight:700;color:#4b5058;opacity:0}
+/* 4 */
+#s4{background:#fff;color:#17191c}
+.chk{display:flex;gap:26px;align-items:center;margin-top:46px;opacity:0}
+.chk .c{flex:none;width:76px;height:76px;border-radius:24px;background:var(--brand);display:grid;place-items:center}
+.chk .c svg{width:44px;height:44px}
+.chk p{font-size:50px;font-weight:700;line-height:1.3;letter-spacing:-.02em}
+.chk p small{display:block;font-size:34px;font-weight:500;color:#6b7078;margin-top:6px;letter-spacing:0}
+/* 5 */
+#s5{background:#17191c}
+#s5 .safe{justify-content:center}
+.stat{opacity:0;margin:26px 0}
+.stat .k{font-size:44px;font-weight:700;color:#b7bcc4}
+.stat .v{font-size:150px;font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.stat .v small{font-size:60px;letter-spacing:-.02em;margin-left:6px}
+.stat.s .v{font-size:88px;line-height:1.15}
+/* 6 */
+#s6{background:var(--brand)}
+#s6 .safe{justify-content:center;align-items:center;text-align:center}
+.logo{display:flex;align-items:center;gap:20px;font-size:64px;font-weight:800;opacity:0}
+.logo i{width:96px;height:96px;border-radius:26px;background:#fff;color:var(--brand);font-size:56px}
+#s6 h2{font-size:92px;font-weight:800;line-height:1.2;letter-spacing:-.03em;margin:56px 0 28px;opacity:0}
+#s6 p{font-size:44px;font-weight:600;color:rgba(255,255,255,.92);opacity:0}
+.cta{margin-top:70px;background:#fff;color:var(--brand);font-size:52px;font-weight:800;padding:40px 70px;border-radius:30px;opacity:0;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.tags{display:flex;gap:16px;margin-top:50px;flex-wrap:wrap;justify-content:center;opacity:0}
+.tags span{background:rgba(255,255,255,.18);border-radius:999px;padding:14px 26px;font-size:32px;font-weight:700}
+</style></head>
+<body>
+
+<div class="sc" id="s1">
+  <div class="bg" style="background-image:url(a-45.jpg);background-position:30% 50%"></div><div class="dark"></div>
+  <div class="safe">
+    <span class="chip"><i>맡</i>맡김 사장님</span>
+    <h1><span class="ln">사장님,</span><span class="ln">아직도</span><span class="ln em">전화로 예약</span><span class="ln">받으세요?</span></h1>
+  </div>
+  <div class="ring" id="ring"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></div>
+</div>
+
+<div class="sc" id="s2">
+  <div class="bg" id="bg2" style="background-image:url(b-45.jpg);background-position:40% 50%"></div><div class="dark" style="background:rgba(10,11,13,.62)"></div>
+  <div class="safe">
+    <span class="ln">세차하다 장갑 벗고</span>
+    <span class="ln">미용하다 손 닦고</span>
+    <span class="ln">수리하다 공구 내려놓고</span>
+    <span class="ln big">또 <span class="em">전화</span> 받으셨죠?</span>
+  </div>
+</div>
+
+<div class="sc" id="s3">
+  <div class="safe">
+    <h2><span class="ln">맡김은</span><span class="ln">빈 시간만 열어 두면 끝</span></h2>
+    <div class="card ln" id="card">
+      <div class="day">내일 · 12월 18일 (금)</div>
+      <div class="slots">
+        <div class="slot">10:00</div><div class="slot off">막은<br>시간</div><div class="slot" id="pick">11:00</div>
+        <div class="slot off">쉬는<br>시간</div><div class="slot">14:00</div><div class="slot">15:30</div>
+      </div>
+      <div class="toast" id="toast"><div class="ok">✓</div><div><b>새 예약 · 11:00 확정</b><span>손세차 + 실내 청소 · 50,000원</span></div></div>
+    </div>
+    <div class="foot" id="foot3">손님이 골라서, 바로 확정돼요</div>
+  </div>
+</div>
+
+<div class="sc" id="s4">
+  <div class="safe">
+    <h2 class="ln">전화 안 받아도<br>예약은 알아서</h2>
+    <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>쉬는 시간·막은 시간은<br>알아서 피해요</p></div>
+    <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>노쇼 잦은 손님은<br>사장님이 보고 받아요</p></div>
+    <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>새 예약은 문자로 알려 드려요<small>작업 끝나고 확인하면 돼요</small></p></div>
+  </div>
+</div>
+
+<div class="sc" id="s5">
+  <div class="safe">
+    <div class="stat"><div class="k">입점비</div><div class="v">0<small>원</small></div></div>
+    <div class="stat"><div class="k">월 사용료</div><div class="v">0<small>원</small></div></div>
+    <div class="stat s"><div class="k">수수료</div><div class="v">결제된 건만<br><span class="em">2.5%</span>부터</div></div>
+  </div>
+</div>
+
+<div class="sc" id="s6">
+  <div class="safe">
+    <div class="logo"><i>맡</i>맡김 사장님</div>
+    <h2>지금 사전 입점<br>신청 받아요</h2>
+    <p>신청은 1분, 비용은 0원</p>
+    <div class="cta">사전 입점 신청하기</div>
+    <div class="tags"><span>세차장</span><span>애견미용</span><span>세탁소</span><span>수리점</span><span>+19개 업종</span></div>
+  </div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const back = (x) => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const seg = (t, a, d) => ease((t - a) / d);
+// 장면 시작·끝 (초)
+const S = [[0, 3.2], [3.2, 6.6], [6.6, 10.4], [10.4, 13.4], [13.4, 15.8], [15.8, 19]];
+const DUR = 19;
+function pop(el, t, a, dy = 40) { const p = ease((t - a) / 0.45); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; }
+function render(t) {
+  $$('.sc').forEach((el, i) => {
+    const [a, b] = S[i];
+    const inn = i === 0 ? 1 : seg(t, a, 0.45), out = i === S.length - 1 ? 0 : seg(t, b - 0.05, 0.45);
+    const vis = t >= a && t < b + 0.45;
+    el.style.opacity = vis ? (i === 0 ? 1 : Math.min(1, inn * 1.4)) : 0;
+    el.style.transform = `translateX(${(1 - inn) * 100 + -out * 30}%) scale(${1 - out * 0.04})`;
+    el.style.zIndex = i;
+  });
+  // 1
+  { const s = $('#s1'), l = $$('.ln', s); [0.15, 0.45, 0.75, 1.05].forEach((a, i) => pop(l[i], t, a, 60));
+    $('.bg', s).style.transform = `scale(${1 + t * 0.02})`;
+    const r = $('#ring'), sh = t > 1.4 ? Math.sin(t * 60) * 12 * (Math.sin(t * 6) > 0 ? 1 : 0.2) : 0, rp = back((t - 1.3) / 0.5);
+    r.style.top = 'auto'; r.style.bottom = `calc(var(--bot) + 40px)`;
+    r.style.transform = `scale(${rp}) rotate(${sh}deg)`; r.style.opacity = clamp((t - 1.3) / 0.2);
+    const wave = ((t - 1.4) % 0.8) / 0.8; r.style.boxShadow = t > 1.4 ? `0 0 0 ${wave * 60}px rgba(255,90,31,${0.5 * (1 - wave)})` : 'none'; }
+  // 2
+  { const s = $('#s2'), l = $$('.ln', s), a = S[1][0]; [0.4, 0.95, 1.5, 2.15].forEach((d, i) => pop(l[i], t, a + d, 50));
+    $('#bg2').style.transform = `scale(${1.06 - (t - a) * 0.015})`; }
+  // 3
+  { const s = $('#s3'), a = S[2][0], l = $$('h2 .ln', s); pop(l[0], t, a + 0.35); pop(l[1], t, a + 0.6); pop($('#card'), t, a + 0.95, 80);
+    const pk = $('#pick'), tap = t - (a + 1.9);
+    const on = tap > 0; pk.style.background = on ? '#ff5a1f' : '#fff'; pk.style.color = on ? '#fff' : '#17191c'; pk.style.borderColor = on ? '#ff5a1f' : '#e3e6ea';
+    pk.style.transform = `scale(${tap > 0 && tap < 0.25 ? 0.92 : 1})`;
+    const ts = $('#toast'); const p = back((t - (a + 2.35)) / 0.5); ts.style.opacity = clamp((t - (a + 2.35)) / 0.2); ts.style.transform = `translateY(${(1 - p) * 40}px) scale(${0.9 + 0.1 * p})`;
+    pop($('#foot3'), t, a + 2.8); }
+  // 4
+  { const s = $('#s4'), a = S[3][0]; pop($('h2', s), t, a + 0.3); $$('.chk', s).forEach((el, i) => { pop(el, t, a + 0.8 + i * 0.55, 50);
+      const c = $('.c', el), p = back((t - (a + 0.9 + i * 0.55)) / 0.45); c.style.transform = `scale(${p})`; }); }
+  // 5
+  { const s = $('#s5'), a = S[4][0]; $$('.stat', s).forEach((el, i) => { const p = back((t - (a + 0.3 + i * 0.5)) / 0.5); el.style.opacity = clamp((t - (a + 0.3 + i * 0.5)) / 0.2); el.style.transform = `translateX(${(1 - p) * -80}px)`; }); }
+  // 6
+  { const s = $('#s6'), a = S[5][0]; pop($('.logo', s), t, a + 0.3); pop($('h2', s), t, a + 0.6); pop($('p', s), t, a + 0.95);
+    const c = $('.cta', s), p = back((t - (a + 1.3)) / 0.5); c.style.opacity = clamp((t - (a + 1.3)) / 0.2);
+    c.style.transform = `scale(${(0.8 + 0.2 * p) * (t > a + 2 ? 1 + 0.03 * Math.sin((t - a - 2) * 5) : 1)})`;
+    pop($('.tags', s), t, a + 1.7); }
+}
+window.render = render; window.DUR = DUR;
+if (location.hash === '#feed') document.body.classList.add('feed');
+if (!navigator.webdriver) { const t0 = performance.now(); (function loop() { render(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })(); }
+</script>
+</body></html>
