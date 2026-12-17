@@ -104,13 +104,14 @@ export function marketSeed(me: string): MarketData {
     if (ind === 'carwash') m.booking('13');
     shops.push({ shop: d.shop, reviews: d.reviews, bookings: d.bookings, stats: statsOf(d.jobs, d.reviews) });
   }
-  // 가입은 오래전: 가입 축하 포인트가 곧 사라진다고 알려 주는 모습까지 보이게
-  pointLog.push(earnLine('맡김 가입 축하', 1000, ago(24 * 340)));
-  // 친구 초대: 한 명은 첫 결제까지 해서 1,000P 받음, 한 명은 가입만 함
+  // 가입 포인트는 없다: 친구 초대로 들어오고 첫 결제를 해야 둘 다 1,000P.
+  // 친구 초대: 오래전 한 명(포인트가 곧 사라진다고 알려 주는 모습까지), 최근 한 명은 첫 결제까지, 한 명은 가입만 함
   const invites: Invite[] = [
     { phone: '010-****-7730', joinedAt: ago(24 * 2) },
     { phone: '010-****-2481', joinedAt: ago(24 * 20), paidAt: ago(24 * 18) },
+    { phone: '010-****-5516', joinedAt: ago(24 * 349), paidAt: ago(24 * 347) },
   ];
+  pointLog.push(earnLine('친구 초대 · 010-****-5516 첫 결제', 1000, ago(24 * 347), vestAt(ago(24 * 347), ago(24 * 347))));
   pointLog.push(earnLine('친구 초대 · 010-****-2481 첫 결제', 1000, ago(24 * 18), vestAt(ago(24 * 18), ago(24 * 18))));
   pointLog.sort((a, b) => b.at.localeCompare(a.at));
   return { v: MARKET_VERSION, me, region: '전국', shops, jobs, pointLog, invites };

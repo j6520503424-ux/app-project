@@ -261,7 +261,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           const paidAt = new Date();
           const total = totalOf(j);
           const fee = Math.round(total * tier.rate);
-          const payment = { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(tier, paidAt).toISOString() };
+          const payment = { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(paidAt).toISOString() };
           return ev({ ...j, stage: 4, payment }, `결제 완료 ${won(total)} · ${industryOf(shop?.industry).stages[4]}`);
         }),
       bookings,

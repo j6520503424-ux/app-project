@@ -148,7 +148,7 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: Industr
       const fee = Math.round(total * tier.rate);
       // 시연: 몇 건은 손님이 맡김 포인트를 섞어 냄 (포인트만큼은 맡김이 채워서 입금)
       const usedPoints = n % 3 === 1 ? Math.min(total, n % 2 ? 1500 : 500) : 0;
-      payment = { total, rate: tier.rate, fee, payout: total - fee, paidAt: iso(paidAt), payoutOn: iso(payoutDate(tier, paidAt)), usedPoints: usedPoints || undefined, method: '카드' };
+      payment = { total, rate: tier.rate, fee, payout: total - fee, paidAt: iso(paidAt), payoutOn: iso(payoutDate(paidAt)), usedPoints: usedPoints || undefined, method: '카드' };
       events.push({ at: iso(paidAt), text: `결제 완료 ${won(total)} · ${st[4]}` });
     }
     const last = events[events.length - 1].at;

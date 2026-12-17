@@ -252,7 +252,7 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         // 초대받아 가입했고 이게 첫 결제(1만 원 이상)면 나도 1,000P (7일 뒤). 초대한 친구 몫은 서버가 준다.
         const first = !myPaid(ref.current) && !!ref.current?.invitedBy && total >= INVITE_RULES.minPay;
         const paid = ev(
-          { ...j, stage: 4, payment: { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(tier, paidAt).toISOString(), usedPoints: used || undefined, method: opt.method } },
+          { ...j, stage: 4, payment: { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(paidAt).toISOString(), usedPoints: used || undefined, method: opt.method } },
           `결제 완료 ${won(total)} · ${st[4]}`,
         );
         await change((x) => ({

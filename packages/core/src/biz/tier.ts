@@ -10,15 +10,17 @@ export type Tier = {
   rate: number;
   regulars: number;
   reviews: number;
-  daily: boolean;
   payoutText: string;
   perk: string;
 };
 
+/** 정산은 모든 등급이 2주에 한 번(격주 수요일). 이체 수수료를 한 번에 묶어 줄이려고. */
+export const PAYOUT_TEXT = '2주에 한 번 정산 (격주 수요일)';
+
 export const TIERS: Tier[] = [
-  { id: 'basic', name: '기본', rate: 0.025, regulars: 0, reviews: 0, daily: false, payoutText: '주 1회 정산 (매주 수요일)', perk: '입점비·월 사용료 없음' },
-  { id: 'silver', name: '실버', rate: 0.02, regulars: 10, reviews: 0, daily: true, payoutText: '매일 정산 (다음 영업일 입금)', perk: '수수료 2.0% · 매일 정산' },
-  { id: 'gold', name: '골드', rate: 0.015, regulars: 30, reviews: 20, daily: true, payoutText: '매일 정산 (다음 영업일 입금)', perk: '수수료 1.5% · 동네 목록 위쪽 노출 · 맡김 인증 배지' },
+  { id: 'basic', name: '기본', rate: 0.025, regulars: 0, reviews: 0, payoutText: PAYOUT_TEXT, perk: '입점비·월 사용료 없음' },
+  { id: 'silver', name: '실버', rate: 0.02, regulars: 10, reviews: 0, payoutText: PAYOUT_TEXT, perk: '수수료 2.0%' },
+  { id: 'gold', name: '골드', rate: 0.015, regulars: 30, reviews: 20, payoutText: PAYOUT_TEXT, perk: '수수료 1.5% · 동네 목록 위쪽 노출 · 맡김 인증 배지' },
 ];
 
 export type ShopStats = { regulars: number; reviews: number };
@@ -61,13 +63,15 @@ const addDays = (d: Date, n: number) => {
   return x;
 };
 
-/** 입금 예정일. 매일 정산은 다음 영업일(주말 건너뜀), 주 1회는 다음 수요일. 공휴일은 서버에서 다시 맞춘다. */
-export function payoutDate(tier: Tier, paidAt: Date): Date {
-  if (tier.daily) {
-    let d = addDays(paidAt, 1);
-    while (d.getDay() === 0 || d.getDay() === 6) d = addDays(d, 1);
-    return d;
-  }
-  const gap = (3 - paidAt.getDay() + 7) % 7 || 7;
-  return addDays(paidAt, gap);
+/** 정산일 기준: 2026년 1월 7일(수)부터 14일마다. */
+const PAYOUT_ANCHOR = new Date(2026, 0, 7);
+
+/**
+ * 입금 예정일: 결제한 다음 날부터 따져 가장 가까운 정산 수요일(격주). 등급과 상관없이 같다.
+ * 공휴일은 서버에서 다시 맞춘다.
+ */
+export function payoutDate(paidAt: Date): Date {
+  const d = addDays(paidAt, 1);
+  const diff = Math.round((d.getTime() - PAYOUT_ANCHOR.getTime()) / 86400000);
+  return addDays(d, (((-diff) % 14) + 14) % 14);
 }
