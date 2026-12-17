@@ -9,6 +9,9 @@
 // 배포: Verify JWT 켬 (앱 로그인이나 service role 로 부른다)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+// 시험용으로만 바꾼다 (기본: 솔라피 실제 API)
+const SOLAPI = Deno.env.get('SOLAPI_API_BASE') ?? 'https://api.solapi.com';
+
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 async function solapiAuth(apiKey: string, apiSecret: string) {
   const date = new Date().toISOString();
@@ -48,7 +51,7 @@ Deno.serve(async () => {
       message.kakaoOptions = { pfId, templateId: tpl, variables, disableSms: false };
     }
     try {
-      const res = await fetch('https://api.solapi.com/messages/v4/send', {
+      const res = await fetch(`${SOLAPI}/messages/v4/send`, {
         method: 'POST',
         headers: { Authorization: await solapiAuth(key, sec), 'Content-Type': 'application/json' },
         body: JSON.stringify({ message }),

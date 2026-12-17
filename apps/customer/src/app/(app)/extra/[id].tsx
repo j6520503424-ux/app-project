@@ -37,6 +37,35 @@ export default function ExtraConsent() {
       }
     });
 
+  // 동의는 본인 문자 인증을 거친다 (시연 모드는 아무 6자리). 인증되면 서버가 동의 기록을 남긴다.
+  const toCode = () =>
+    run(async () => {
+      if (!auth.demo) {
+        setBusy(true);
+        try {
+          const r = await auth.sendCode(me);
+          if (!r.ok) throw new Error(r.message);
+        } finally {
+          setBusy(false);
+        }
+      }
+      setCode('');
+      setStep('code');
+    });
+  const confirm = () =>
+    run(async () => {
+      if (!auth.demo) {
+        setBusy(true);
+        try {
+          const r = await auth.verifyCode(me, code, {});
+          if (!r.ok) throw new Error(r.message);
+        } finally {
+          setBusy(false);
+        }
+      }
+      answer(true);
+    });
+
   return (
     <Screen
       onBack={() => (step === 'code' ? setStep('ask') : router.back())}
@@ -44,11 +73,11 @@ export default function ExtraConsent() {
       footer={
         step === 'ask' ? (
           <View style={{ gap: 8 }}>
-            <Btn label="동의하고 진행" onPress={() => setStep('code')} />
+            <Btn label="동의하고 진행" onPress={toCode} busy={busy} />
             <Btn label="안 할게요" kind="line" onPress={() => answer(false)} busy={busy} />
           </View>
         ) : (
-          <Btn label={`인증하고 +${won(x.amount)} 동의`} onPress={() => (code.length === 6 ? answer(true) : notify('문자로 받은 6자리를 넣어 주세요'))} busy={busy} disabled={code.length !== 6} />
+          <Btn label={`인증하고 +${won(x.amount)} 동의`} onPress={() => (code.length === 6 ? confirm() : notify('문자로 받은 6자리를 넣어 주세요'))} busy={busy} disabled={code.length !== 6} />
         )
       }>
       {step === 'ask' ? (

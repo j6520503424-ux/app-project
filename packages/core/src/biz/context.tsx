@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
+import { newId } from '../id';
 import { maskKrPhone } from '../phone';
 import { industryOf, type IndustryId } from './industries';
 import { DEMO_KITS } from './demo-kits';
@@ -11,7 +13,7 @@ import type { BizStore, Notes } from './store';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
 import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Shop, type ShopInput, type Stage } from './types';
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const uid = newId;
 const now = () => new Date().toISOString();
 
 type Biz = {
@@ -158,9 +160,25 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
     [store],
   );
 
+  // 실제 서버: 손님 예약·동의·결제가 들어오면 보이도록 자주 새로 불러온다 (앱이 앞에 있을 때만)
+  useEffect(() => {
+    const ms = store.refreshMs;
+    if (!ms) return;
+    const t = setInterval(() => {
+      if (AppState.currentState === 'active') setReload((n) => n + 1);
+    }, ms);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setReload((n) => n + 1);
+    });
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
+  }, [store]);
+
   // 답 기한이 지난 요청은 자동 취소 (서버에서는 expire_booking_requests가 5분마다 한다)
   useEffect(() => {
-    if (!shop) return;
+    if (!shop || store.live) return;
     const rules = withDefaults(shop.profile).booking;
     const tick = () => {
       for (const b of latestB.current) {
@@ -171,7 +189,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
     tick();
     const t = setInterval(tick, 60000);
     return () => clearInterval(t);
-  }, [shop, putB]);
+  }, [shop, putB, store]);
 
   const value = useMemo<Biz>(() => {
     const ev = (j: Job, text: string): Job => ({ ...j, events: [...j.events, { at: now(), text }] });
@@ -311,6 +329,17 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       async checkIn(bookingId) {
         const b = findB(bookingId);
         if (b.status !== 'confirmed') throw new Error('확정된 예약만 접수할 수 있어요.');
+        if (store.checkIn && shop) {
+          const id = await store.checkIn(b.id);
+          const [js, bs] = await Promise.all([store.listJobs(shop.id), store.listBookings(shop.id)]);
+          latest.current = js;
+          setJobs(js);
+          latestB.current = bs;
+          setBookings(bs);
+          const j = js.find((x) => x.id === id);
+          if (!j) throw new Error('접수는 됐는데 목록을 새로 불러오지 못했어요. 화면을 다시 열어 주세요.');
+          return j;
+        }
         const j = await makeJob(
           { customerPhone: b.customerPhone, item: b.item, service: b.service, basePrice: b.price, note: b.request },
           `예약 손님 도착 · ${maskKrPhone(b.customerPhone)} · ${b.time} 예약`,

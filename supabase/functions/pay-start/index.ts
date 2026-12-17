@@ -11,6 +11,9 @@
 // 배포: Verify JWT 켬 (로그인한 손님만)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+// 시험용으로만 바꾼다 (기본: 토스페이먼츠 실제 API)
+const TOSS = Deno.env.get('TOSS_API_BASE') ?? 'https://api.tosspayments.com';
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -31,13 +34,15 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('TOSS_SECRET_KEY');
   if (!secret) return json(503, { message: '아직 결제대행사 연결 전이에요. 가게에서 직접 결제해 주세요.' });
 
-  let body: { jobId?: string; points?: number; returnUrl?: string };
+  let body: { jobId?: string; points?: number; returnUrl?: string; method?: string };
   try {
     body = await req.json();
   } catch {
     return json(400, { message: '요청 모양이 맞지 않아요' });
   }
   const { jobId, points = 0, returnUrl = '' } = body;
+  // 손님이 고른 결제 수단 → 토스 결제 수단
+  const method = ({ card: 'CARD', bank: 'TRANSFER', phone: 'MOBILE_PHONE' } as Record<string, string>)[body.method ?? 'card'] ?? 'CARD';
   if (!jobId || !returnOk(returnUrl)) return json(400, { message: '요청 모양이 맞지 않아요' });
 
   // 손님 로그인 그대로 DB 함수를 부른다 (본인 일인지, 금액·포인트는 DB가 정한다)
@@ -58,13 +63,13 @@ Deno.serve(async (req) => {
     // 손님마다 고정된 값(로그인 id). 토스가 권하는 대로 번호·메일처럼 짐작되는 값은 쓰지 않는다
     const { data: who } = await sb.auth.getUser();
     if (!who.user) return json(401, { message: '로그인이 필요해요.' });
-    const q = new URLSearchParams({ ck, ckey: who.user.id, o: o.order_id, a: String(o.amount), n: o.order_name, s: back, f: back + '&fail=1' });
+    const q = new URLSearchParams({ ck, ckey: who.user.id, o: o.order_id, a: String(o.amount), n: o.order_name, m: method, s: back, f: back + '&fail=1' });
     url = `${page}?${q.toString()}`;
   } else {
-    const res = await fetch('https://api.tosspayments.com/v1/payments', {
+    const res = await fetch(`${TOSS}/v1/payments`, {
       method: 'POST',
       headers: { Authorization: 'Basic ' + btoa(secret + ':'), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ method: 'CARD', amount: o.amount, orderId: o.order_id, orderName: o.order_name, successUrl: back, failUrl: back + '&fail=1', flowMode: 'DEFAULT' }),
+      body: JSON.stringify({ method, amount: o.amount, orderId: o.order_id, orderName: o.order_name, successUrl: back, failUrl: back + '&fail=1', flowMode: 'DEFAULT' }),
     });
     const pay = await res.json().catch(() => ({}));
     url = pay?.checkout?.url;

@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, Card, colors as C, commas, Field, industryOf, MAX, Note, parseWon, Screen, useBiz, type MenuItem } from '@matgim/core';
+import { Btn, Card, colors as C, commas, Field, industryOf, MAX, newId, Note, parseWon, Screen, useBiz, type MenuItem } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { run } from '@/features/notify';
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const uid = newId;
 const blank = (): MenuItem => ({ id: uid(), name: '', price: 0, from: false, minutes: 0, note: '' });
 
 export default function Menu() {

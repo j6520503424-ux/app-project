@@ -7,6 +7,9 @@
 // 배포: Verify JWT 끔 (토스가 손님 브라우저를 이리로 보낸다. 대신 금액·주문을 DB와 맞춰 본다)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+// 시험용으로만 바꾼다 (기본: 토스페이먼츠 실제 API)
+const TOSS = Deno.env.get('TOSS_API_BASE') ?? 'https://api.tosspayments.com';
+
 function returnOk(url: string) {
   if (url.startsWith('matgim://') || url.startsWith('exp://')) return true;
   const web = (Deno.env.get('APP_WEB_URLS') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -43,7 +46,7 @@ Deno.serve(async (req) => {
   if (o.status !== 'ready' || o.amount !== amount) return back(r, { ok: '0', orderId, msg: '주문 금액이 맞지 않아요.' });
 
   const auth = 'Basic ' + btoa(Deno.env.get('TOSS_SECRET_KEY')! + ':');
-  const res = await fetch('https://api.tosspayments.com/v1/payments/confirm', {
+  const res = await fetch(`${TOSS}/v1/payments/confirm`, {
     method: 'POST',
     headers: { Authorization: auth, 'Content-Type': 'application/json', 'Idempotency-Key': orderId },
     body: JSON.stringify({ paymentKey, orderId, amount }),
@@ -61,7 +64,7 @@ Deno.serve(async (req) => {
   if (error) {
     // 돈은 나갔는데 기록을 못 남겼으면 바로 취소한다 (손님 돈이 묶이지 않게)
     console.error('finish_payment', error.message);
-    await fetch(`https://api.tosspayments.com/v1/payments/${encodeURIComponent(paymentKey)}/cancel`, {
+    await fetch(`${TOSS}/v1/payments/${encodeURIComponent(paymentKey)}/cancel`, {
       method: 'POST',
       headers: { Authorization: auth, 'Content-Type': 'application/json', 'Idempotency-Key': 'cancel-' + orderId },
       body: JSON.stringify({ cancelReason: '주문 처리 실패로 자동 취소' }),

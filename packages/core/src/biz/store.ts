@@ -33,6 +33,11 @@ export interface BizStore {
   saveReview(r: Review): Promise<void>;
   /** 가게 QR·링크로 연결된 손님 수, 후기 수 */
   stats(shopId: string): Promise<{ regulars: number; reviews: number }>;
+  /** 실제 서버 저장소면 true: 결제·손님 답은 서버가 바꾸고, 앱은 refreshMs 마다 새로 불러온다 */
+  live?: boolean;
+  refreshMs?: number;
+  /** 예약 손님 도착 → 서버가 맡은 일을 만들고 그 id를 돌려준다 */
+  checkIn?(bookingId: string): Promise<string>;
   /** 시연판만: 다른 업종의 시연 가게로 바꾼다 (지금 시연 데이터는 지워진다) */
   reseed?(ownerId: string, industry: IndustryId): Promise<void>;
 }

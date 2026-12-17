@@ -1,5 +1,6 @@
-import { colors, digitsOnly, MarketProvider, useAuth, useMarket } from '@matgim/core';
+import { colors, createSupabaseMarket, digitsOnly, MarketProvider, useAuth, useMarket } from '@matgim/core';
 import { Stack } from 'expo-router';
+import { useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 function Routes() {
@@ -32,11 +33,13 @@ function Routes() {
 }
 
 export default function AppLayout() {
-  const { user } = useAuth();
-  // 내 일·예약은 휴대폰 번호로 묶인다 (가게가 번호로 접수해도 내 앱에 뜬다).
-  const me = digitsOnly(user?.phone ?? '') || '01000000000';
+  const { user, auth } = useAuth();
+  // 내 일·예약은 휴대폰 번호로 묶인다 (가게가 번호로 접수해도 내 앱에 뜬다). 서버는 82…로 주므로 010… 꼴로 맞춘다.
+  const me = digitsOnly(user?.phone ?? '').replace(/^82/, '0') || '01000000000';
+  // 실제 서버(Supabase)에 붙었으면 서버 데이터, 시연 모드면 시연 데이터
+  const backend = useMemo(() => (auth.client ? createSupabaseMarket(auth.client) : undefined), [auth.client]);
   return (
-    <MarketProvider me={me}>
+    <MarketProvider me={me} backend={backend}>
       <Routes />
     </MarketProvider>
   );

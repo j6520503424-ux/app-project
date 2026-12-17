@@ -15,7 +15,8 @@ const METHODS = [
 
 /** 결제: 맡긴 금액 + 동의한 추가 작업 = 합계, 쓸 포인트(직접 입력·전액), 결제 수단 */
 export default function Pay() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // ok·msg: 결제창(웹)에서 돌아왔을 때 결과
+  const { id, ok, msg } = useLocalSearchParams<{ id: string; ok?: string; msg?: string }>();
   const { jobs, shopOf, points, pointInfo, pay } = useMarket();
   // 쓸 포인트. null이면 아직 안 건드림 → 쓸 수 있는 만큼 모두
   const [ptIn, setPtIn] = useState<number | null>(null);
@@ -26,7 +27,11 @@ export default function Pay() {
   if (!j || !m || j.stage !== 3)
     return (
       <Screen onBack={() => router.back()} title="결제">
-        <Empty icon="checkmark-circle-outline" title={j?.payment ? '이미 결제했어요' : '아직 결제할 때가 아니에요'} sub="작업이 끝나면 사장님이 결제를 요청해요." />
+        <Empty
+          icon="checkmark-circle-outline"
+          title={j?.payment ? (ok === '1' ? '결제했어요' : '이미 결제했어요') : ok === '1' ? '결제를 확인하는 중이에요' : '아직 결제할 때가 아니에요'}
+          sub={j?.payment || ok === '1' ? '맡긴 일 화면에서 영수증을 볼 수 있어요.' : '작업이 끝나면 사장님이 결제를 요청해요.'}
+        />
       </Screen>
     );
   const total = totalOf(j);
@@ -53,6 +58,12 @@ export default function Pay() {
 
   return (
     <Screen onBack={() => router.back()} title="결제" footer={<Btn label={`${won(due)} 결제하기`} onPress={go} busy={busy} />}>
+      {ok === '0' && msg ? (
+        <View style={s.fail}>
+          <Ionicons name="alert-circle-outline" size={18} color={C.danger} />
+          <Text style={s.failT}>{msg}</Text>
+        </View>
+      ) : null}
       <View>
         <Text style={s.shop}>{m.shop.name}</Text>
         <Text style={s.h} accessibilityRole="header">
@@ -147,6 +158,8 @@ function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
 }
 
 const s = StyleSheet.create({
+  fail: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#fdf0f4', borderRadius: 12, padding: 12 },
+  failT: { flex: 1, fontSize: 14, color: C.ink, fontWeight: '600' },
   shop: { fontSize: 14, color: C.mut, fontWeight: '600' },
   h: { fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: -0.4, marginTop: 2 },
   box: { borderWidth: 1, borderColor: C.line, borderRadius: 16, padding: 14, gap: 8 },

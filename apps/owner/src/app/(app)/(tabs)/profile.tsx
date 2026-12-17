@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, MAX, Note, profileScore, ratingText, reviewSummary, Screen, useAuth, useBiz, visibleReviews } from '@matgim/core';
+import { colors as C, MAX, newId, Note, profileScore, ratingText, reviewSummary, Screen, useAuth, useBiz, visibleReviews } from '@matgim/core';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,7 +8,7 @@ import { run } from '@/features/notify';
 import { pickPhotos } from '@/features/photos';
 import { ReviewCard, Stars } from '@/features/review-card';
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const uid = newId;
 type Icon = keyof typeof Ionicons.glyphMap;
 type Filter = 'all' | 'unreplied' | 'photo' | 'low';
 

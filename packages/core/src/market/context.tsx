@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import { isActive, isPast, NOSHOW_LIMIT, slotsFor, type Booking } from '../biz/booking';
 import { DEMO_KITS } from '../biz/demo-kits';
@@ -8,15 +9,22 @@ import { withDefaults } from '../biz/profile';
 import { reviewPointsFor, type Review } from '../biz/reviews';
 import { payoutDate, statsOf, tierOf } from '../biz/tier';
 import { pendingExtra, totalOf, type Extra, type Job, type Stage } from '../biz/types';
+import { newId } from '../id';
+import type { MarketBackend, PayMethod } from '../live/market';
 import { storage } from '../storage';
 import { demoPhotoSet } from './photos';
 import { cleanCode, INVITE_RULES, inviteCodeOf, isCodeShape, rewardedThisMonth, type Invite } from './invite';
 import { earnLine, maxPointsFor, pointState, vestAt, type PointState } from './points';
 import { MARKET_VERSION, marketSeed, type MarketData, type MarketShop, type PointLine } from './seed';
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const uid = newId;
 const now = () => new Date().toISOString();
 const KEY = (me: string) => `matgim-market:${me}`;
+/** 실제 서버를 쓸 때 폰에만 두는 것 (지역·찜·최근 본·검색어·알림 읽음) */
+const PREFS = (me: string) => `matgim-market-prefs:${me}`;
+type Prefs = Pick<MarketData, 'region' | 'likes' | 'recent' | 'searches' | 'seenAt'>;
+const prefsOf = (d: MarketData): Prefs => ({ region: d.region, likes: d.likes, recent: d.recent, searches: d.searches, seenAt: d.seenAt });
+const METHOD_ID: Record<string, PayMethod> = { 카드: 'card', 계좌이체: 'bank', '휴대폰 결제': 'phone' };
 
 export type BookInput = { shopId: string; menuId: string; date: string; time: string; item: string; request: string };
 
@@ -66,6 +74,10 @@ type Market = {
   inviteBlock: string;
   /** 친구 초대 코드 넣기 (첫 결제 전에만) */
   enterInvite: (code: string) => Promise<void>;
+  /** 실제 서버에 붙어 있으면 true (시연 버튼을 숨긴다) */
+  live: boolean;
+  /** 서버에서 다시 불러오기 */
+  refresh: () => Promise<void>;
   /** 시연: 사장님 쪽에서 일어나는 일 */
   demo: {
     accept: (bookingId: string) => Promise<void>;
@@ -82,14 +94,36 @@ type Market = {
 
 const Ctx = createContext<Market | null>(null);
 
-export function MarketProvider(props: { me: string; children: ReactNode }) {
-  const { me } = props;
+export function MarketProvider(props: { me: string; backend?: MarketBackend; children: ReactNode }) {
+  const { me, backend } = props;
   const [data, setData] = useState<MarketData | null>(null);
   const ref = useRef<MarketData | null>(null);
+  const [code, setCode] = useState('');
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let alive = true;
     (async () => {
+      if (backend) {
+        // 실제 서버: 서버 데이터 + 폰에 둔 설정
+        const raw = await storage.getItem(PREFS(me));
+        const prefs: Prefs = raw ? (JSON.parse(raw) as Prefs) : { region: '전국' };
+        try {
+          const srv = await backend.load(me);
+          if (!alive) return;
+          const { inviteCode, ...rest } = srv;
+          // 이미 불러왔으면 지금 화면의 설정을, 처음이면 폰에 둔 설정을
+          const keep = ref.current ? prefsOf(ref.current) : prefs;
+          const d: MarketData = { v: MARKET_VERSION, me, ...keep, region: keep.region || '전국', ...rest };
+          ref.current = d;
+          setCode(inviteCode);
+          setData(d);
+        } catch {
+          // 잠깐 끊겼으면 조금 뒤 다시
+          if (alive) setTimeout(() => alive && setTick((n) => n + 1), 5000);
+        }
+        return;
+      }
       const raw = await storage.getItem(KEY(me));
       let d: MarketData | null = raw ? (JSON.parse(raw) as MarketData) : null;
       if (!d || d.v !== MARKET_VERSION) {
@@ -103,7 +137,32 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [me]);
+  }, [me, backend, tick]);
+
+  // 실제 서버: 사장님이 보낸 사진·추가 작업·결제 요청이 보이도록 자주 새로 불러온다 (앱이 앞에 있을 때만)
+  useEffect(() => {
+    if (!backend) return;
+    const t = setInterval(() => {
+      if (AppState.currentState === 'active') setTick((n) => n + 1);
+    }, backend.refreshMs);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setTick((n) => n + 1);
+    });
+    return () => {
+      clearInterval(t);
+      sub.remove();
+    };
+  }, [backend]);
+
+  /** 서버에서 바로 다시 불러온다 (내가 무언가를 바꾼 뒤) */
+  const refresh = useCallback(async () => {
+    if (!backend || !ref.current) return;
+    const { inviteCode, ...rest } = await backend.load(me);
+    const d: MarketData = { ...ref.current, ...rest };
+    ref.current = d;
+    setCode(inviteCode);
+    setData(d);
+  }, [backend, me]);
 
   /** 최신 데이터에 고친 것을 저장. 연달아 불려도 앞의 변경을 덮지 않는다. */
   const change = useCallback(
@@ -112,9 +171,10 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
       const next = fn(ref.current);
       ref.current = next;
       setData(next);
-      await storage.setItem(KEY(me), JSON.stringify(next));
+      if (backend) await storage.setItem(PREFS(me), JSON.stringify(prefsOf(next)));
+      else await storage.setItem(KEY(me), JSON.stringify(next));
     },
-    [me],
+    [me, backend],
   );
 
   const value = useMemo<Market>(() => {
@@ -146,7 +206,16 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
     const myPaid = (x: MarketData | null) => (x?.jobs ?? []).some((j) => j.customerPhone === me && j.payment);
     const blockOf = (x: MarketData | null) =>
       x?.invitedBy ? `이미 초대 코드(${x.invitedBy.code})를 넣었어요.` : myPaid(x) ? '초대 코드는 첫 결제 전에만 넣을 수 있어요.' : '';
-    const myCode = inviteCodeOf(me);
+    const myCode = backend ? code : inviteCodeOf(me);
+    /** 실제 서버: 서버에 맡기고 다시 불러온다 */
+    const srv = backend;
+    const bookingAfter = (id: string) => {
+      for (const s of ref.current?.shops ?? []) {
+        const b = s.bookings.find((x) => x.id === id);
+        if (b) return b;
+      }
+      throw new Error('예약은 됐는데 목록을 새로 불러오지 못했어요. 예약 탭을 확인해 주세요.');
+    };
     const pics = (shopId: string) => demoPhotoSet(industryOf(mustShop(shopId).shop.industry).id);
 
     return {
@@ -194,6 +263,11 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         if (s.bookings.some((b) => b.customerPhone === me && isActive(b) && b.date === x.date)) throw new Error('이 가게에 같은 날 예약이 이미 있어요. 예약 탭에서 확인해 주세요.');
         const noshows = s.bookings.filter((b) => b.customerPhone === me && b.status === 'noshow').length;
         if (profile.booking.noshowGuard && noshows >= NOSHOW_LIMIT) throw new Error('예약하고 오지 않은 적이 많아 이 가게는 앱 예약이 어려워요. 가게에 전화로 문의해 주세요.');
+        if (srv) {
+          const id = await srv.book(x);
+          await refresh();
+          return bookingAfter(id);
+        }
         const t = now();
         const b: Booking = {
           id: uid(), shopId: s.shop.id, customerPhone: me, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
@@ -210,6 +284,11 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const ok = slotsFor(profile, date, s.bookings, { minutes: b.minutes, exceptId: b.id }).some((k) => k.time === time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((k) => k.id !== b.id && k.customerPhone === me && isActive(k) && k.date === date)) throw new Error('이 가게에 그날 예약이 이미 있어요.');
+        if (srv) {
+          await srv.reschedule(id, date, time);
+          await refresh();
+          return bookingAfter(id);
+        }
         const nb: Booking = { ...b, date, time, status: 'confirmed', proposed: undefined, fromConfirmed: undefined, reason: undefined, updatedAt: now() };
         await putB(nb);
         return nb;
@@ -217,6 +296,10 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
       async cancelBooking(id, reason) {
         const { b } = bookingOf(id);
         if (!isActive(b)) throw new Error('이미 끝난 예약이에요.');
+        if (srv) {
+          await srv.cancelBooking(id, reason);
+          return refresh();
+        }
         await putB({ ...b, status: 'cancelled', cancelledBy: 'customer', reason, proposed: undefined, updatedAt: now() });
       },
       async answerProposal(id, ok) {
@@ -224,6 +307,10 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         if (b.status !== 'proposed' || !b.proposed) throw new Error('답할 제안이 없어요.');
         const base = { proposed: undefined, fromConfirmed: undefined, updatedAt: now() };
         if (ok && isPast(b.proposed.date, b.proposed.time)) throw new Error('사장님이 제안한 시간이 이미 지났어요. 가게에 전화하거나 다시 예약해 주세요.');
+        if (srv) {
+          await srv.answerProposal(b, ok);
+          return refresh();
+        }
         if (ok) return putB({ ...b, ...base, status: 'confirmed', date: b.proposed.date, time: b.proposed.time, reason: undefined });
         if (b.fromConfirmed) return putB({ ...b, ...base, status: 'confirmed', reason: '손님이 원래 시간을 원해요' });
         return putB({ ...b, ...base, status: 'cancelled', cancelledBy: 'customer', reason: '바뀐 시간이 안 맞아요' });
@@ -232,6 +319,10 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const j = jobOf(jobId);
         const e = j.extras.find((x) => x.id === extraId);
         if (!e || e.status !== 'pending') throw new Error('이미 답한 추가 작업이에요.');
+        if (srv) {
+          await srv.answerExtra(extraId, ok);
+          return refresh();
+        }
         const extras = j.extras.map((x) => (x.id === extraId ? { ...x, status: ok ? ('approved' as const) : ('declined' as const), decidedAt: now() } : x));
         await putJ(ev({ ...j, extras }, ok ? `손님이 동의했어요 (문자 인증) · ${e.title} ${won(e.amount)}` : `손님이 거절했어요 · ${e.title} → ${e.alt || '하지 않음'}`));
       },
@@ -239,6 +330,13 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const j = jobOf(jobId);
         if (j.stage !== 3) throw new Error('지금은 결제할 수 없어요.');
         if (pendingExtra(j)) throw new Error('추가 작업에 먼저 답해 주세요.');
+        if (srv) {
+          // 결제창(토스페이먼츠) → 서버가 승인·기록. 금액·포인트 한도는 서버가 다시 정한다.
+          const r = await srv.pay(j.id, Math.max(0, Math.floor(opt.points)), METHOD_ID[opt.method] ?? 'card');
+          if (r.redirected) return new Promise<void>(() => undefined);
+          if (!r.ok) throw new Error(r.message ?? '결제하지 못했어요.');
+          return refresh();
+        }
         const total = totalOf(j);
         // 한 번에 결제 금액의 절반·5,000P까지, 지금 쓸 수 있는 포인트 안에서
         const have = pointState(ref.current?.pointLog ?? []).available;
@@ -275,6 +373,10 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         if (block) throw new Error(block);
         if (!isCodeShape(code)) throw new Error('초대 코드는 영문·숫자 6자리예요.');
         if (code === myCode) throw new Error('내 초대 코드는 넣을 수 없어요.');
+        if (srv) {
+          await srv.enterInvite(code);
+          return refresh();
+        }
         // 실제로는 서버가 코드 주인을 찾고, 가입 30일 안인지 확인한다 (use_invite_code)
         await change((x) => ({ ...x, invitedBy: { code, at: now() } }));
       },
@@ -284,6 +386,13 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         const s = mustShop(j.shopId);
         if (s.reviews.some((r) => r.jobId === j.id)) throw new Error('이 일에는 이미 후기를 썼어요.');
         if (x.text.trim().length < 10) throw new Error('후기를 10자 이상 써 주세요.');
+        if (srv) {
+          await srv.writeReview({ shopId: s.shop.id, jobId: j.id, service: j.service, rating: x.rating, text: x.text, photos: x.photos });
+          await refresh();
+          const mine = ref.current?.shops.find((k) => k.shop.id === s.shop.id)?.reviews.find((r) => r.jobId === j.id);
+          if (!mine) throw new Error('후기는 올렸는데 목록을 새로 불러오지 못했어요.');
+          return mine;
+        }
         const pts = reviewPointsFor(j.payment?.total ?? 0);
         const at = now();
         const r: Review = { id: uid(), shopId: s.shop.id, jobId: j.id, customerPhone: me, rating: x.rating, text: x.text.trim(), photos: x.photos, service: j.service, createdAt: now(), points: pts || undefined };
@@ -295,6 +404,8 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         }));
         return r;
       },
+      live: !!srv,
+      refresh,
       demo: {
         async accept(id) {
           const { b } = bookingOf(id);
@@ -364,7 +475,7 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         },
       },
     };
-  }, [data, me, change]);
+  }, [data, me, change, backend, code, refresh]);
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
 }

@@ -47,6 +47,7 @@ export function createSupabaseAuth(sb: SupabaseClient, role: AppRole): AuthServi
 
   return {
     demo: false,
+    client: sb,
     async getUser() {
       const { data } = await sb.auth.getSession();
       return toUser(data.session?.user);

@@ -1,5 +1,6 @@
-import { BizProvider, colors, createLocalBizStore, demoPhotoSet, demoSeed, useAuth, useBiz, useWide } from '@matgim/core';
+import { BizProvider, colors, createLocalBizStore, createSupabaseBizStore, demoPhotoSet, demoSeed, useAuth, useBiz, useWide, type BizStore } from '@matgim/core';
 import { Stack } from 'expo-router';
+import { useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Sidebar } from '@/features/desk/sidebar';
@@ -7,9 +8,10 @@ import { Sidebar } from '@/features/desk/sidebar';
 // EXPO_PUBLIC_DEMO_SEED=1 (시연 페이지 빌드)이면 가게 등록을 건너뛰고 예시 가게·맡은 일로 시작한다.
 // 웹 시연판에서는 public/demo 의 사진을 쓴다 (앱에서는 그림으로 대신).
 const demoPhotos = demoPhotoSet;
-const store = createLocalBizStore({
+const localStore = createLocalBizStore({
   seed: process.env.EXPO_PUBLIC_DEMO_SEED === '1' ? (id, industry) => demoSeed(id, demoPhotos(industry), industry) : undefined,
 });
+
 
 function Routes() {
   const { ready, shop } = useBiz();
@@ -63,7 +65,9 @@ function Routes() {
 }
 
 export default function AppLayout() {
-  const { user } = useAuth();
+  const { user, auth } = useAuth();
+  // 실제 서버(Supabase)에 붙었으면 서버 저장소, 시연 모드면 폰 안 저장소
+  const store = useMemo<BizStore>(() => (auth.client ? createSupabaseBizStore(auth.client) : localStore), [auth.client]);
   if (!user) return null;
   return (
     <BizProvider ownerId={user.id} store={store}>

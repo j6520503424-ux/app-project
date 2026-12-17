@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
 import type { Consents } from '../consent';
 
 export type AppRole = 'customer' | 'owner';
@@ -11,6 +13,8 @@ export type AuthResult = { ok: true } | { ok: false; message: string };
 export interface AuthService {
   /** 실제 서버 없이 시연용으로 도는지. 인증번호는 123456. */
   readonly demo: boolean;
+  /** 실제 서버에 붙었을 때의 Supabase 연결 (시연 모드면 없음). 앱 데이터 저장소가 같이 쓴다. */
+  readonly client?: SupabaseClient;
   getUser(): Promise<MatgimUser | null>;
   onChange(cb: (u: MatgimUser | null) => void): () => void;
   /**
