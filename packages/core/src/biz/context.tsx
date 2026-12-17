@@ -5,8 +5,8 @@ import { newId } from '../id';
 import { maskKrPhone } from '../phone';
 import { industryOf, type IndustryId } from './industries';
 import { DEMO_KITS } from './demo-kits';
-import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, slotsFor, walkInHolds, ymd, type Block, type Booking } from './booking';
-import { withDefaults, type ShopProfile } from './profile';
+import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, seatFields, slotsFor, jobHolds, ymd, type Block, type Booking } from './booking';
+import { withDefaults, type MenuItem, type ShopProfile } from './profile';
 import { won } from './money';
 import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
@@ -228,7 +228,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       return j;
     };
     const profile = withDefaults(shop?.profile);
-    const held = () => [...latestB.current, ...walkInHolds(latest.current, profile.booking.slot)];
+    const held = () => [...latestB.current, ...jobHolds(latest.current, profile.booking.slot, profile.menu)];
     const findB = (id: string) => {
       const b = latestB.current.find((x) => x.id === id);
       if (!b) throw new Error('예약을 찾지 못했어요.');
@@ -369,11 +369,11 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         await edit(jobId, (k) => ev({ ...k, refunds: [...(k.refunds ?? []), r] }, `손님 환불 요청 ${won(asked)} · ${r.reason}`));
       },
       bookings,
-      busy: [...bookings, ...walkInHolds(jobs, profile.booking.slot)],
+      busy: [...bookings, ...jobHolds(jobs, profile.booking.slot, profile.menu)],
       async decideBooking(id, a) {
         const b = findB(id);
         const fits = (date: string, time: string) =>
-          slotsFor(profile, date, held(), { exceptId: b.id, minutes: b.minutes }).some((x) => x.time === time && x.left > 0);
+          slotsFor(profile, date, held(), { exceptId: b.id, minutes: b.minutes, seat: b.seat, drop: b.drop }).some((x) => x.time === time && x.left > 0);
         if (a.type === 'accept') {
           if (b.status !== 'requested') throw new Error('이미 답한 예약이에요.');
           if (isPast(b.date, b.time)) throw new Error('예약 시간이 이미 지났어요. 손님과 통화해 다른 시간을 잡아 주세요.');
@@ -505,12 +505,12 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       },
       async demoBooking() {
         if (!shop) throw new Error('가게 등록이 먼저예요.');
-        const m = profile.menu.length ? pick(profile.menu) : { id: undefined, name: ind.serviceHint, price: ind.priceHint, from: false, minutes: 60 };
+        const m: Omit<MenuItem, 'id' | 'note'> & { id?: string } = profile.menu.length ? pick(profile.menu) : { id: undefined, name: ind.serviceHint, price: ind.priceHint, from: false, minutes: 60 };
         let date = '';
         let time = '';
         for (let d = 1; d <= 7 && !time; d++) {
           const day = addDaysYmd(ymd(new Date()), d);
-          const free = slotsFor(profile, day, held(), { minutes: m.minutes }).filter((x) => x.left > 0);
+          const free = slotsFor(profile, day, held(), { minutes: m.minutes, seat: m.seat, drop: m.drop }).filter((x) => x.left > 0);
           if (free.length) {
             date = day;
             time = pick(free).time;
@@ -526,7 +526,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         const prev = latest.current.find((j) => j.customerPhone === phone);
         const t = now();
         const b: Booking = {
-          id: uid(), shopId: shop.id, customerPhone: phone, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
+          id: uid(), shopId: shop.id, customerPhone: phone, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes, ...seatFields(m),
           item: prev?.item ?? pick(demoItems), request: pick(['', ...(kit?.requests ?? [])]),
           date, time, status: 'confirmed', createdAt: t, updatedAt: t,
         };

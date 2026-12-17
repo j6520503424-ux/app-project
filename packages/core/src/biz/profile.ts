@@ -10,9 +10,15 @@ export type MenuItem = {
   price: number;
   /** true면 "50,000원부터" */
   from: boolean;
-  /** 걸리는 시간(분). 0이면 안 보임 */
+  /** 걸리는 시간(분). 0이면 안 보임. 맡겨 두는 일이면 접수에 걸리는 시간 */
   minutes: number;
   note: string;
+  /** 쓰는 자리 (예약 설정의 '우리 가게 자리' id). 없으면 첫 자리 */
+  seat?: string;
+  /** 맡겨 두는 일 (판금·세탁·수리처럼 며칠 걸림): 예약은 맡기는 시간 한 칸만 잡는다 */
+  drop?: boolean;
+  /** 맡겨 두는 일이 보통 며칠 걸리는지 (손님 화면 안내) */
+  readyDays?: number;
 };
 
 export type DayHours = { closed: boolean; open: string; close: string };

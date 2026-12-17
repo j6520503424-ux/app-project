@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, Card, colors as C, commas, Field, industryOf, MAX, newId, Note, parseWon, Screen, useBiz, type MenuItem } from '@matgim/core';
+import { Btn, Card, Chips, colors as C, commas, Field, industryOf, MAX, newId, Note, parseWon, Screen, seatDefault, seatsOf, useBiz, type MenuItem } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +12,9 @@ const blank = (): MenuItem => ({ id: uid(), name: '', price: 0, from: false, min
 export default function Menu() {
   const { profile, saveProfile, shop } = useBiz();
   const ind = industryOf(shop?.industry);
+  const sd = seatDefault(shop?.industry);
+  const seats = seatsOf(profile.booking);
+  const dropDefault = sd.drop ? { drop: true, readyDays: sd.readyDays } : {};
   const [items, setItems] = useState<MenuItem[]>(profile.menu.length ? profile.menu : []);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -28,8 +31,8 @@ export default function Menu() {
   };
   const example = () =>
     setItems([
-      { ...blank(), name: ind.serviceHint, price: ind.priceHint, minutes: 60 },
-      ...ind.addPresets.map((name) => ({ ...blank(), name })),
+      { ...blank(), name: ind.serviceHint, price: ind.priceHint, minutes: sd.drop ? 30 : 60, ...dropDefault },
+      ...ind.addPresets.map((name) => ({ ...blank(), name, ...dropDefault })),
     ]);
   const save = async () => {
     const e: Record<string, string> = {};
@@ -47,7 +50,7 @@ export default function Menu() {
 
   return (
     <Screen title="가격표" onBack={() => router.back()} footer={<Btn label={`저장 (${items.length}개)`} onPress={save} busy={busy} />}>
-      <Note>손님은 이 가격표에서 작업을 골라 예약해요. 차 상태 등을 보고 정하는 금액은 ‘부터’를 켜 두면, 맡은 뒤 추가 작업 동의로 받아요.</Note>
+      <Note>손님은 이 가격표에서 작업을 골라 예약해요. 상태를 보고 정하는 금액은 ‘부터’를 켜 두면, 맡은 뒤 추가 작업 동의로 받아요.</Note>
       {items.length === 0 ? (
         <Card tone="soft">
           <Text style={s.empty}>아직 가격표가 없어요.</Text>
@@ -76,9 +79,9 @@ export default function Menu() {
                 placeholder={commas(ind.priceHint)}
               />
             </View>
-            <View style={{ width: 110 }}>
+            <View style={{ width: 120 }}>
               <Field
-                label="걸리는 시간"
+                label={m.drop ? '접수 시간' : '걸리는 시간'}
                 value={m.minutes ? String(m.minutes) : ''}
                 onChangeText={(v) => set(m.id, { minutes: Math.min(1440, Number(v.replace(/\D/g, '')) || 0) })}
                 keyboardType="number-pad"
@@ -91,7 +94,28 @@ export default function Menu() {
             <View style={[s.box, m.from && s.boxOn]}>{m.from ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}</View>
             <Text style={s.fromT}>‘부터’ 가격 · 보고 나서 금액이 정해져요</Text>
           </Pressable>
-          <Field label="설명 (선택)" value={m.note} onChangeText={(v) => set(m.id, { note: v.slice(0, 40) })} placeholder="예: 중형 기준 · SUV 5,000원 추가" />
+          <Pressable
+            onPress={() => set(m.id, m.drop ? { drop: false, readyDays: undefined } : { drop: true, readyDays: m.readyDays || sd.readyDays || 3 })}
+            style={s.from}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: !!m.drop }}>
+            <View style={[s.box, m.drop && s.boxOn]}>{m.drop ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}</View>
+            <Text style={s.fromT}>맡겨 두는 일 · 며칠 걸려요 (예약은 맡기는 시간만 잡아요)</Text>
+          </Pressable>
+          {m.drop ? (
+            <Chips
+              options={[1, 2, 3, 5, 7, 14].map((n) => ({ value: String(n), label: `보통 ${n}일` }))}
+              value={String(m.readyDays ?? '')}
+              onChange={(v) => set(m.id, { readyDays: Number(v) })}
+            />
+          ) : null}
+          {seats.length > 1 ? (
+            <View style={{ gap: 6 }}>
+              <Text style={s.lbl}>쓰는 자리</Text>
+              <Chips options={seats.map((x) => ({ value: x.id, label: x.name }))} value={m.seat && seats.some((x) => x.id === m.seat) ? m.seat : seats[0].id} onChange={(v) => set(m.id, { seat: v })} />
+            </View>
+          ) : null}
+          <Field label="설명 (선택)" value={m.note} onChangeText={(v) => set(m.id, { note: v.slice(0, 40) })} placeholder="예: 기준·추가 요금 안내" />
           {errs[m.id] ? <Note tone="err">{errs[m.id]}</Note> : null}
         </Card>
       ))}
@@ -118,5 +142,6 @@ const s = StyleSheet.create({
   from: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#c9cbd1', alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.accText, borderColor: C.accText },
-  fromT: { fontSize: 14, color: C.ink },
+  fromT: { flex: 1, fontSize: 14, color: C.ink },
+  lbl: { fontSize: 13, fontWeight: '700', color: C.mut },
 });

@@ -7,7 +7,7 @@ import type { Extra, Job, Photo, Shop, Stage } from './types';
 import { SEED_VERSION, type Notes } from './store';
 import type { Review } from './reviews';
 import { DEMO_KITS, type DemoKit } from './demo-kits';
-import { industryOf, type IndustryId } from './industries';
+import { industryOf, seatDefault, type IndustryId } from './industries';
 
 /**
  * 시연용 가게와 맡은 일. 가게 등록을 건너뛰고 바로 홈 화면을 볼 때 쓴다 (EXPO_PUBLIC_DEMO_SEED=1).
@@ -78,7 +78,7 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: Industr
     bizNo: '1248100998',
     ownerName: '김사장',
     bankAccount: { bank: '카카오뱅크', account: '3333012345678', holder: '김사장', bankbookUri: pic('통장 사본', 210) },
-    profile: demoProfile(kit),
+    profile: demoProfile(kit, industry),
     seed: SEED_VERSION,
     createdAt: iso(at(20, 10)),
   };
@@ -187,7 +187,8 @@ function demoReviews(shopId: string, jobs: Job[], kit: DemoKit, doneLabel: strin
   });
 }
 
-function demoProfile(kit: DemoKit): ShopProfile {
+function demoProfile(kit: DemoKit, industry: IndustryId): ShopProfile {
+  const sd = seatDefault(industry);
   const [open, close] = kit.hours ?? ['09:00', '20:00'];
   const closed = kit.closed ?? [6];
   return {
@@ -196,12 +197,12 @@ function demoProfile(kit: DemoKit): ShopProfile {
     intro: kit.intro,
     tags: kit.tags,
     hours: DAYS.map((_, i) => ({ closed: closed.includes(i), open, close })),
-    menu: kit.menu.map(([name, price, minutes, note = '', from = false], i) => ({ id: `m${i + 1}`, name, price, from, minutes, note })),
+    menu: kit.menu.map(([name, price, minutes, note = '', from = false], i) => ({ id: `m${i + 1}`, name, price, from, minutes, note, ...(sd.drop ? { drop: true, readyDays: sd.readyDays } : {}) })),
     gallery: P
       ? P.gallery.map((g, i) => ({ id: `g${i + 1}`, ...g }))
       : kit.gallery.map((c, i) => ({ id: `g${i + 1}`, uri: pic(c, 200 + i * 60), caption: c })),
     notice: '',
-    booking: { auto: true, slot: kit.slot ?? 30, capacity: kit.capacity ?? 2, days: 14, breakFrom: '12:00', breakTo: '13:00', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true },
+    booking: { auto: true, slot: kit.slot ?? 30, capacity: kit.capacity ?? 2, seats: [{ id: 'main', name: sd.name, count: kit.capacity ?? sd.count, ...(sd.dayCap ? { dayCap: sd.dayCap } : {}) }], buffer: 0, days: 14, breakFrom: '12:00', breakTo: '13:00', replyHours: 3, remindDayBefore: true, remindHourBefore: true, noshowGuard: true },
     blocks: [
       { id: 'blk1', date: openDay(3, closed), from: '14:00', to: '16:00', reason: '장비 점검' },
       { id: 'blk2', date: openDay(6, closed), from: '', to: '', reason: '개인 사정' },

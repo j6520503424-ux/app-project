@@ -11,3 +11,10 @@ export function hasBannedWords(text: string): boolean {
 }
 
 export const BANNED_MESSAGE = '쓸 수 없는 말이 들어 있어요. 고쳐서 다시 올려 주세요.';
+
+/** 받침에 맞는 조사: josa('차량', '을', '를') → '차량을', josa('가방', '은', '는') */
+export function josa(word: string, withFinal: string, without: string): string {
+  const c = word.trim().charCodeAt(word.trim().length - 1);
+  const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false;
+  return word + (has ? withFinal : without);
+}

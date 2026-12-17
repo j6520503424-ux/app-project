@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { isActive, isPast, NOSHOW_LIMIT, slotsFor, walkInHolds, type Booking } from '../biz/booking';
+import { isActive, isPast, NOSHOW_LIMIT, seatFields, slotsFor, jobHolds, type Booking } from '../biz/booking';
 import { DEMO_KITS } from '../biz/demo-kits';
 import { industryOf } from '../biz/industries';
 import { won } from '../biz/money';
 import { withDefaults } from '../biz/profile';
 import { authorLabel, authorOf, reviewPointsFor, type BlockedUser, type Review } from '../biz/reviews';
-import { BANNED_MESSAGE, hasBannedWords } from '../biz/words';
+import { BANNED_MESSAGE, hasBannedWords, josa } from '../biz/words';
 import { openRefund, refundBlock, REFUND_RULES, refundLeft, settleRefund } from '../biz/refund';
 import { payoutDate, statsOf, tierOf } from '../biz/tier';
 import { canDropWalkIn, pendingExtra, totalOf, type Extra, type Job, type Refund, type Stage } from '../biz/types';
@@ -209,7 +209,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
     };
     // 시연판: 내 현장 접수가 그 가게 예약 칸을 잡는다 (실제 서버는 market_busy 가 이미 넣어 준다)
     const withHolds = (ms: MarketShop): MarketShop =>
-      backend ? ms : { ...ms, bookings: [...ms.bookings, ...walkInHolds((ref.current?.jobs ?? d?.jobs ?? []).filter((j) => j.shopId === ms.shop.id), withDefaults(ms.shop.profile).booking.slot)] };
+      backend ? ms : { ...ms, bookings: [...ms.bookings, ...jobHolds((ref.current?.jobs ?? d?.jobs ?? []).filter((j) => j.shopId === ms.shop.id), withDefaults(ms.shop.profile).booking.slot, ms.shop.profile?.menu)] };
     const shops = (d?.shops ?? []).map(seen(d)).map(withHolds);
     const rawShopOf = (id: string | undefined) => (id ? ref.current?.shops.find((s) => s.shop.id === id) : undefined);
     const shopOf = (id: string | undefined) => {
@@ -292,8 +292,8 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         const profile = withDefaults(s.shop.profile);
         const m = profile.menu.find((k) => k.id === x.menuId);
         if (!m) throw new Error('가격표에서 작업을 골라 주세요.');
-        if (!x.item.trim()) throw new Error(`${industryOf(s.shop.industry).itemLabel}을(를) 적어 주세요.`);
-        const ok = slotsFor(profile, x.date, withHolds(s).bookings, { minutes: m.minutes }).some((k) => k.time === x.time && k.left > 0);
+        if (!x.item.trim()) throw new Error(`${josa(industryOf(s.shop.industry).itemLabel, '을', '를')} 적어 주세요.`);
+        const ok = slotsFor(profile, x.date, withHolds(s).bookings, { minutes: m.minutes, seat: m.seat, drop: m.drop }).some((k) => k.time === x.time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((b) => b.customerPhone === me && isActive(b) && b.date === x.date)) throw new Error('이 가게에 같은 날 예약이 이미 있어요. 예약 탭에서 확인해 주세요.');
         const noshows = s.bookings.filter((b) => b.customerPhone === me && b.status === 'noshow').length;
@@ -305,7 +305,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         }
         const t = now();
         const b: Booking = {
-          id: uid(), shopId: s.shop.id, customerPhone: me, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes,
+          id: uid(), shopId: s.shop.id, customerPhone: me, menuId: m.id, service: m.name, price: m.price, from: m.from, minutes: m.minutes, ...seatFields(m),
           item: x.item.trim(), request: x.request.trim(), date: x.date, time: x.time, status: 'confirmed', createdAt: t, updatedAt: t,
         };
         await putB(b);
@@ -316,7 +316,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         if (!isActive(b)) throw new Error('이미 끝난 예약이에요.');
         if (b.date === date && b.time === time) throw new Error('지금 예약과 같은 시간이에요.');
         const profile = withDefaults(s.shop.profile);
-        const ok = slotsFor(profile, date, withHolds(s).bookings, { minutes: b.minutes, exceptId: b.id }).some((k) => k.time === time && k.left > 0);
+        const ok = slotsFor(profile, date, withHolds(s).bookings, { minutes: b.minutes, exceptId: b.id, seat: b.seat, drop: b.drop }).some((k) => k.time === time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((k) => k.id !== b.id && k.customerPhone === me && isActive(k) && k.date === date)) throw new Error('이 가게에 그날 예약이 이미 있어요.');
         if (srv) {
@@ -343,7 +343,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         if (!m) throw new Error('가격표에서 작업을 골라 주세요.');
         const item = x.item.trim();
         const request = x.request.trim();
-        if (!item) throw new Error(`${industryOf(s.shop.industry).itemLabel}을(를) 적어 주세요.`);
+        if (!item) throw new Error(`${josa(industryOf(s.shop.industry).itemLabel, '을', '를')} 적어 주세요.`);
         if (item.length > 60) throw new Error('맡기는 것은 60자까지 적을 수 있어요.');
         if (request.length > 200) throw new Error('요청은 200자까지 적을 수 있어요.');
         if (srv) {

@@ -1,4 +1,4 @@
-import { BOOKING_LABEL, colors as C, dayGrid, toHm, useBiz, WALKIN_HOLD, type Booking } from '@matgim/core';
+import { BOOKING_LABEL, colors as C, dayGrid, toHm, totalSeats, useBiz, WALKIN_HOLD, type Booking } from '@matgim/core';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -38,14 +38,14 @@ export function DayTimeline({ date, onBooking, onEmpty }: { date: string; onBook
       </View>
       <View style={[s.grid, { height }]}>
         {g.rows.map((r) => {
-          const free = r.kind === 'open' && r.used < profile.booking.capacity;
+          const free = r.kind === 'open' && r.used < totalSeats(profile.booking);
           return (
             <Pressable
               key={r.m}
               disabled={r.kind !== 'open'}
               onPress={() => onEmpty(r.time)}
               accessibilityRole="button"
-              accessibilityLabel={`${r.time} ${free ? `빈 자리 ${profile.booking.capacity - r.used}` : '꽉 참'} · 눌러서 이 시간 막기`}
+              accessibilityLabel={`${r.time} ${free ? `빈 자리 ${totalSeats(profile.booking) - r.used}` : '꽉 참'} · 눌러서 이 시간 막기`}
               style={[s.row, { top: y(r.m), height: rowH }, r.kind === 'past' && s.past, r.m % 60 === 0 && s.hourLine]}
             />
           );

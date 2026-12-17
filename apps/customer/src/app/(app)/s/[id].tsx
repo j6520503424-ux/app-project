@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, colors as C, Field, industryOf, priceText, Screen, useMarket, withDefaults, won } from '@matgim/core';
+import { Btn, colors as C, Field, industryOf, priceText, Screen, useMarket, withDefaults, won, josa } from '@matgim/core';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -60,7 +60,7 @@ export default function ShopQr() {
         open ? (
           <Btn label="접수한 일 보기" onPress={() => router.replace({ pathname: '/job/[id]', params: { id: open.id } })} />
         ) : (
-          <Btn label={!chosen ? '작업을 골라 주세요' : !item.trim() ? `${ind.itemLabel}을(를) 적어 주세요` : `${chosen.name} 맡기기`} onPress={submit} disabled={!ready} busy={busy} />
+          <Btn label={!chosen ? '작업을 골라 주세요' : !item.trim() ? `${josa(ind.itemLabel, '을', '를')} 적어 주세요` : `${chosen.name} 맡기기`} onPress={submit} disabled={!ready} busy={busy} />
         )
       }>
       <View style={s.shop}>

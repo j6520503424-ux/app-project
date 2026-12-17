@@ -1,4 +1,4 @@
-import { Btn, Card, colors as C, industryOf, Note, Screen, shopLink, useBiz } from '@matgim/core';
+import { Btn, Card, colors as C, industryOf, Note, Screen, shopLink, useBiz, josa } from '@matgim/core';
 import { router } from 'expo-router';
 import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -10,7 +10,7 @@ export default function ShopQr() {
   if (!shop) return null;
   const link = shopLink(shop.id);
   const share = async () => {
-    const message = `${shop.name}은(는) 맡김으로 진행 상황을 알려 드려요. 아래 링크에서 가게를 찜해 두고 예약하면 사진·추가금 동의·완료 알림을 폰으로 받아요.\n${link}`;
+    const message = `${josa(shop.name, '은', '는')} 맡김으로 진행 상황을 알려 드려요. 아래 링크에서 가게를 찜해 두고 예약하면 사진·추가금 동의·완료 알림을 폰으로 받아요.\n${link}`;
     try {
       if (Platform.OS === 'web') {
         const nav = globalThis.navigator as Navigator | undefined;

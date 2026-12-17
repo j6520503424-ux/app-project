@@ -1,5 +1,5 @@
 import {
-  addDaysYmd, Btn, colors as C, dateLabel, dayBlocked, Field, fromYmd, hoursOn, industryOf, priceText, Screen, slotsFor, timeRange, useMarket, weekday, withDefaults, won, ymd,
+  addDaysYmd, Btn, colors as C, dateLabel, dayBlocked, Field, fromYmd, hoursOn, industryOf, priceText, Screen, slotsFor, timeRange, useMarket, weekday, withDefaults, won, ymd, josa,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -22,7 +22,7 @@ export default function Book() {
   const [menuId, setMenuId] = useState<string | undefined>(orig?.menuId ?? p.menu ?? prof.menu.find((x) => x.price > 0)?.id);
   const menu = prof.menu.find((x) => x.id === menuId);
   const days = Array.from({ length: prof.booking.days }, (_, i) => addDaysYmd(ymd(new Date()), i));
-  const slotsOf = (d: string) => (m && menu ? slotsFor(prof, d, m.bookings, { minutes: menu.minutes, exceptId: orig?.id }) : []);
+  const slotsOf = (d: string) => (m && menu ? slotsFor(prof, d, m.bookings, { minutes: menu.minutes, exceptId: orig?.id, seat: menu.seat, drop: menu.drop }) : []);
   const firstOpen = days.find((d) => slotsOf(d).some((x) => x.left > 0));
   const [date, setDate] = useState<string | undefined>(firstOpen);
   const [time, setTime] = useState<string | undefined>();
@@ -59,7 +59,7 @@ export default function Book() {
     <Screen
       onBack={() => router.back()}
       title={orig ? '예약 시간 바꾸기' : `${m.shop.name} 예약`}
-      footer={<Btn label={ready ? `${dateLabel(date!, true)} ${time} ${orig ? '으로 바꾸기' : '예약하기'}` : !time ? '시간을 골라 주세요' : `${ind.itemLabel}을(를) 적어 주세요`} onPress={submit} disabled={!ready} busy={busy} />}>
+      footer={<Btn label={ready ? `${dateLabel(date!, true)} ${time} ${orig ? '으로 바꾸기' : '예약하기'}` : !time ? '시간을 골라 주세요' : `${josa(ind.itemLabel, '을', '를')} 적어 주세요`} onPress={submit} disabled={!ready} busy={busy} />}>
       {orig ? (
         <View style={s.chg}>
           <Text style={s.chgK}>지금 예약</Text>
@@ -89,7 +89,7 @@ export default function Book() {
               </Text>
               <Text style={s.menuP}>
                 {x.price ? priceText(x) : '무료'}
-                {x.minutes && x.minutes < 24 * 60 ? <Text style={s.menuM}> · {dur(x.minutes)}</Text> : null}
+                {x.drop ? <Text style={s.menuM}> · {x.readyDays ? `보통 ${x.readyDays}일` : '맡겨 두기'}</Text> : x.minutes && x.minutes < 24 * 60 ? <Text style={s.menuM}> · {dur(x.minutes)}</Text> : null}
               </Text>
             </Pressable>
           );
@@ -143,7 +143,11 @@ export default function Book() {
       ) : (
         <Text style={s.small}>이날은 예약할 수 있는 시간이 없어요. 다른 날을 골라 주세요.</Text>
       )}
-      {menu && time ? <Text style={s.small}>{timeRange(time, menu.minutes)} 동안 맡겨요 (예상)</Text> : null}
+      {menu && time ? (
+        <Text style={s.small}>
+          {menu.drop ? `${time}에 맡기고 가요${menu.readyDays ? ` · 보통 ${menu.readyDays}일 걸려요 (끝나면 알려 드려요)` : ' · 끝나면 알려 드려요'}` : `${timeRange(time, menu.minutes)} 동안 맡겨요 (예상)`}
+        </Text>
+      ) : null}
 
       {orig ? null : (
         <>

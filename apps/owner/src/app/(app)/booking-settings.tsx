@@ -1,4 +1,4 @@
-import { Btn, Card, Chips, colors as C, H, Note, NOSHOW_LIMIT, Screen, useBiz, type BookingRules } from '@matgim/core';
+import { Btn, Card, Chips, colors as C, Field, H, MAX_SEATS, Note, NOSHOW_LIMIT, Screen, seatDefault, seatsOf, useBiz, type BookingRules, type Seat } from '@matgim/core';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -7,10 +7,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { run } from '@/features/notify';
 
 export default function BookingSettings() {
-  const { profile, saveProfile } = useBiz();
-  const [r, setR] = useState<BookingRules>(profile.booking);
+  const { profile, saveProfile, shop } = useBiz();
+  const sd = seatDefault(shop?.industry);
+  const [r, setR] = useState<BookingRules>(() =>
+    profile.booking.seats?.length
+      ? profile.booking
+      : { ...profile.booking, seats: [{ id: 'main', name: sd.name, count: Math.max(1, profile.booking.capacity || sd.count), ...(sd.dayCap ? { dayCap: sd.dayCap } : {}) }] },
+  );
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   const set = (p: Partial<BookingRules>) => setR({ ...r, ...p });
+  const seats = seatsOf(r);
+  const setSeat = (id: string, p: Partial<Seat>) => {
+    setErr('');
+    set({ seats: seats.map((x) => (x.id === id ? { ...x, ...p } : x)) });
+  };
   return (
     <Screen
       title="예약 설정"
@@ -20,8 +31,11 @@ export default function BookingSettings() {
           label="저장"
           busy={busy}
           onPress={async () => {
+            const clean = seats.map((x) => ({ ...x, name: x.name.trim() }));
+            if (clean.some((x) => !x.name)) return setErr('자리 이름을 적어 주세요. 예: 리프트, 세차 베이, 미용사');
+            if (new Set(clean.map((x) => x.name)).size < clean.length) return setErr('자리 이름이 겹쳐요. 다르게 적어 주세요.');
             setBusy(true);
-            const ok = await run(() => saveProfile({ booking: r }));
+            const ok = await run(() => saveProfile({ booking: { ...r, seats: clean, capacity: Math.min(10, clean[0].count) } }));
             setBusy(false);
             if (ok) router.back();
           }}
@@ -36,8 +50,40 @@ export default function BookingSettings() {
       <H sub="손님이 고를 수 있는 시간 간격이에요.">시간 간격</H>
       <Chips options={[15, 30, 60].map((n) => ({ value: String(n), label: `${n}분` }))} value={String(r.slot)} onChange={(v) => set({ slot: Number(v) })} />
 
-      <H sub="작업대·자리·직원 수만큼 받으면 돼요.">같은 시간에 받을 손님</H>
-      <Chips options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n}명` }))} value={String(r.capacity)} onChange={(v) => set({ capacity: Number(v) })} />
+      <H sub={sd.hint}>우리 가게 자리</H>
+      {seats.map((x, i) => (
+        <Card key={x.id}>
+          <View style={s.seatTop}>
+            <View style={{ flex: 1 }}>
+              <Field label={i === 0 ? '자리 이름' : `자리 이름 ${i + 1}`} value={x.name} onChangeText={(v) => setSeat(x.id, { name: v.slice(0, 12) })} placeholder={`예: ${sd.name}`} />
+            </View>
+            {seats.length > 1 ? (
+              <Pressable onPress={() => set({ seats: seats.filter((k) => k.id !== x.id) })} style={s.del} accessibilityRole="button" accessibilityLabel={`${x.name || '자리'} 빼기`} hitSlop={4}>
+                <Ionicons name="trash-outline" size={18} color={C.mut} />
+              </Pressable>
+            ) : null}
+          </View>
+          <Step label="같은 시간에" unit="개" value={x.count} min={1} max={30} onChange={(n) => setSeat(x.id, { count: n })} />
+          <Step label="하루 최대" unit="건" value={x.dayCap ?? 0} min={0} max={50} zero="제한 없음" onChange={(n) => setSeat(x.id, { dayCap: n || undefined })} />
+        </Card>
+      ))}
+      {err ? <Note tone="err">{err}</Note> : null}
+      {seats.length < MAX_SEATS ? (
+        <Btn
+          label="+ 자리 종류 추가"
+          kind="line"
+          onPress={() => set({ seats: [...seats, { id: `s${Date.now().toString(36)}`, name: '', count: 1 }] })}
+        />
+      ) : null}
+      <Note>
+        {seats.length > 1
+          ? '자리가 여러 종류면 가격표에서 작업마다 어느 자리를 쓰는지 골라 주세요. 다른 자리끼리는 서로 막지 않아요.'
+          : '예) 리프트 2개 + 얼라인먼트 1대처럼 장비가 따로 있으면 ‘자리 종류 추가’로 나눠 두세요.'}{' '}
+        사장님이 직접 접수한 손님·현장 접수 손님도 자리를 차지해요.
+      </Note>
+
+      <H sub="작업이 끝나고 다음 손님까지 비워 둘 시간이에요. 정리·청소·이동 시간이에요.">작업 사이 여유</H>
+      <Chips options={[0, 10, 15, 30, 60].map((n) => ({ value: String(n), label: n ? `${n}분` : '없음' }))} value={String(r.buffer ?? 0)} onChange={(v) => set({ buffer: Number(v) })} />
 
       <H>며칠 뒤까지 받을까요?</H>
       <Chips options={[7, 14, 30].map((n) => ({ value: String(n), label: `${n}일` }))} value={String(r.days)} onChange={(v) => set({ days: Number(v) })} />
@@ -62,12 +108,32 @@ export default function BookingSettings() {
       />
 
       <Btn label="시간 막기 · 막아 둔 시간 보기" kind="line" onPress={() => router.push('/booking-block')} />
-      <Note>예약 가능한 시간은 ‘가게 꾸미기 › 영업시간’을 따라가요. 작업 시간이 긴 메뉴는 마감 전에 끝날 수 있는 시간에만 예약돼요.</Note>
+      <Note>예약 가능한 시간은 ‘가게 꾸미기 › 영업시간’을 따라가요. 작업 시간이 긴 메뉴는 마감 전에 끝날 수 있는 시간에만 예약돼요. 며칠 맡겨 두는 작업은 맡기는 시간만 잡아요.</Note>
     </Screen>
   );
 }
 
 const BREAKS = ['', '12:00~13:00', '12:30~13:30', '13:00~14:00'];
+
+function Step({ label, unit, value, min, max, zero, onChange }: { label: string; unit: string; value: number; min: number; max: number; zero?: string; onChange: (n: number) => void }) {
+  const btn = (d: -1 | 1) => {
+    const n = Math.min(max, Math.max(min, value + d));
+    const off = n === value;
+    return (
+      <Pressable onPress={() => !off && onChange(n)} disabled={off} style={[s.stepB, off && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel={`${label} ${d > 0 ? '하나 더' : '하나 덜'}`} hitSlop={4}>
+        <Ionicons name={d > 0 ? 'add' : 'remove'} size={20} color={C.ink} />
+      </Pressable>
+    );
+  };
+  return (
+    <View style={s.step}>
+      <Text style={s.stepL}>{label}</Text>
+      {btn(-1)}
+      <Text style={s.stepV} accessibilityLiveRegion="polite">{value === 0 && zero ? zero : `${value}${unit}`}</Text>
+      {btn(1)}
+    </View>
+  );
+}
 
 function Toggle({ on, title, body, onPress }: { on: boolean; title: string; body?: string; onPress: () => void }) {
   return (
@@ -82,6 +148,12 @@ function Toggle({ on, title, body, onPress }: { on: boolean; title: string; body
 }
 
 const s = StyleSheet.create({
+  seatTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  del: { width: 44, height: 48, borderRadius: 12, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  stepL: { flex: 1, fontSize: 15, color: C.ink, fontWeight: '600' },
+  stepB: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  stepV: { minWidth: 76, textAlign: 'center', fontSize: 16, fontWeight: '800', color: C.ink },
   autoT: { fontSize: 16, fontWeight: '800', color: C.ink },
   autoB: { fontSize: 14, color: C.ink, lineHeight: 20 },
   tg: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14 },

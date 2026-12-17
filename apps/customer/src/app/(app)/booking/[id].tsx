@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, Card, colors as C, dateLabel, DemoBadge, formatTel, isActive, Pill, priceText, replyLeft, Row, Screen, timeRange, useAuth, useMarket, withDefaults,
+  Btn, Card, colors as C, dateLabel, DemoBadge, formatTel, isActive, Pill, priceText, replyLeft, Row, Screen, useAuth, useMarket, whenText, withDefaults,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -79,7 +79,7 @@ export default function BookingDetail() {
       <View style={s.rows}>
         <Row k="작업" v={b.service} />
         <Row k="금액" v={b.price ? priceText(b) : '무료'} />
-        <Row k="시간" v={timeRange(b.time, b.minutes)} />
+        <Row k="시간" v={whenText(b)} />
         <Row k="맡길 것" v={b.item} />
         {b.request ? <Row k="요청사항" v={b.request} /> : null}
         <Row k="가게 전화" v={formatTel(m.shop.phone)} tone="mut" />

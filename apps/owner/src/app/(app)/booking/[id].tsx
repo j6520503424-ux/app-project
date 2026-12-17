@@ -1,6 +1,6 @@
 import {
   addDaysYmd, BOOKING_LABEL, Btn, CANCEL_REASONS, Card, colors as C, customerHistory, dateLabel, DECLINE_REASONS, Field, H, leftText, maskKrPhone, Note, Pill,
-  isPast, priceText, replyLeft, Row, Screen, slotsFor, timeRange, useAuth, useBiz, ymd,
+  isPast, priceText, replyLeft, Row, Screen, slotsFor, useAuth, useBiz, whenText, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -37,7 +37,7 @@ export default function BookingDetail() {
   const why = own.trim() || reason;
   const today = ymd(new Date());
   const days = Array.from({ length: r.days }, (_, i) => addDaysYmd(today, i));
-  const slots = slotsFor(profile, pDay, held, { exceptId: b.id, minutes: b.minutes }).filter((x) => x.left > 0 && !(pDay === b.date && x.time === b.time));
+  const slots = slotsFor(profile, pDay, held, { exceptId: b.id, minutes: b.minutes, seat: b.seat, drop: b.drop }).filter((x) => x.left > 0 && !(pDay === b.date && x.time === b.time));
   const hist = customerHistory(b.customerPhone, bookings, jobs, b.id);
   const left = replyLeft(b, r);
   const nowHm = new Date().toTimeString().slice(0, 5);
@@ -106,7 +106,7 @@ export default function BookingDetail() {
       <View style={s.head}>
         <Pill text={l.text} tone={l.tone} />
         <Text style={s.when}>
-          {dateLabel(b.date)} {timeRange(b.time, b.minutes)}
+          {dateLabel(b.date)} {whenText(b)}
         </Text>
       </View>
 

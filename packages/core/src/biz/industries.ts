@@ -70,3 +70,35 @@ export const INDUSTRIES: Industry[] = [
 export const INDUSTRY_IDS = INDUSTRIES.map((i) => i.id);
 
 export const industryOf = (id: IndustryId | string | undefined): Industry => INDUSTRIES.find((i) => i.id === id) ?? INDUSTRIES[0];
+
+/**
+ * 업종별 '자리' 기본값. 가게 등록·시연 때 예약 설정에 넣고, 사장님이 바꾼다.
+ * drop: 이 업종의 기본 작업이 '맡겨 두는 일'(며칠 걸림)인지. readyDays: 보통 며칠.
+ */
+export type SeatDefault = { name: string; count: number; dayCap?: number; drop?: boolean; readyDays?: number; hint: string };
+export const SEAT_DEFAULTS: Record<IndustryId, SeatDefault> = {
+  pet: { name: '미용사', count: 1, hint: '미용사 수만큼 같은 시간에 받아요.' },
+  pethotel: { name: '돌봄 자리', count: 10, hint: '하루에 맡을 수 있는 아이 수예요.' },
+  car: { name: '리프트', count: 2, hint: '리프트·작업 자리 수만큼 같은 시간에 받아요.' },
+  carwash: { name: '세차 베이', count: 2, hint: '세차 베이 수만큼 같은 시간에 받아요.' },
+  body: { name: '입고 자리', count: 1, dayCap: 2, drop: true, readyDays: 3, hint: '판금·도색은 며칠 맡겨 두니 하루에 들일 차 수를 정해요.' },
+  tint: { name: '시공 베이', count: 1, hint: '시공 베이 수만큼 같은 시간에 받아요.' },
+  moto: { name: '정비대', count: 1, hint: '정비대 수만큼 같은 시간에 받아요.' },
+  bike: { name: '수리대', count: 1, hint: '수리대 수만큼 같은 시간에 받아요.' },
+  wash: { name: '접수', count: 2, drop: true, readyDays: 3, hint: '맡기고 가는 일이라 접수 시간만 잡아요.' },
+  shoe: { name: '접수', count: 2, drop: true, readyDays: 3, hint: '맡기고 가는 일이라 접수 시간만 잡아요.' },
+  bag: { name: '접수', count: 1, drop: true, readyDays: 7, hint: '맡기고 가는 일이라 접수 시간만 잡아요.' },
+  watch: { name: '접수', count: 1, drop: true, readyDays: 7, hint: '맡기고 가는 일이라 접수 시간만 잡아요.' },
+  glasses: { name: '검사실', count: 1, hint: '시력 검사·상담 자리 수예요.' },
+  phone: { name: '수리 자리', count: 1, hint: '그 자리에서 고치는 일은 수리 자리 수만큼 받아요.' },
+  pc: { name: '접수', count: 1, drop: true, readyDays: 2, hint: '맡기고 가는 일이라 접수 시간만 잡아요.' },
+  fix: { name: '기사', count: 1, dayCap: 6, hint: '방문 기사 수만큼 같은 시간에, 하루 최대 건수까지 받아요.' },
+  inst: { name: '접수', count: 1, drop: true, readyDays: 5, hint: '맡기고 가는 일이라 접수 시간만 잡아요.' },
+  home: { name: '상담·실측', count: 1, dayCap: 3, hint: '앱 예약은 상담·실측 방문이에요. 공사 기간은 계약 뒤 정해요.' },
+  clean: { name: '청소팀', count: 1, dayCap: 1, hint: '팀 수만큼, 팀마다 하루에 받을 건수를 정해요.' },
+  aircon: { name: '기사', count: 1, dayCap: 5, hint: '기사 수만큼 같은 시간에, 하루 최대 건수까지 받아요.' },
+  plumb: { name: '기사', count: 1, dayCap: 5, hint: '기사 수만큼 같은 시간에, 하루 최대 건수까지 받아요.' },
+  furniture: { name: '작업 자리', count: 1, dayCap: 2, drop: true, readyDays: 7, hint: '며칠 맡겨 두는 일이라 하루에 받을 건수를 정해요.' },
+  move: { name: '이사팀', count: 1, dayCap: 1, hint: '팀마다 하루 1건이 보통이에요.' },
+};
+export const seatDefault = (id?: string): SeatDefault => SEAT_DEFAULTS[(id as IndustryId) ?? 'car'] ?? SEAT_DEFAULTS.car;

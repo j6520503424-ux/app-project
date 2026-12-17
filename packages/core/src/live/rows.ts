@@ -15,7 +15,8 @@ export type ShopRow = {
   booking_break_from: string | null; booking_break_to: string | null; booking_reply_hours: number;
   booking_remind_day_before: boolean; booking_remind_hour_before: boolean; booking_noshow_guard: boolean;
   lat?: number | null; lng?: number | null;
-  shop_menu?: { id: string; name: string; price: number; price_from: boolean; minutes: number; note: string; sort: number }[];
+  booking_seats?: { id: string; name: string; count: number; day_cap?: number | null }[] | null; booking_buffer?: number | null;
+  shop_menu?: { id: string; name: string; price: number; price_from: boolean; minutes: number; note: string; sort: number; seat?: string | null; drop_off?: boolean | null; ready_days?: number | null }[];
   shop_gallery?: { id: string; path: string; caption: string; sort: number }[];
   shop_payout_accounts?: { bank: string; account: string; holder: string; bankbook_path: string | null; verified_at?: string | null } | { bank: string; account: string; holder: string; bankbook_path: string | null; verified_at?: string | null }[] | null;
 };
@@ -24,6 +25,7 @@ export type BookingRow = {
   id: string; shop_id: string; customer_phone?: string; menu_id?: string | null; service?: string; price?: number; price_from?: boolean; minutes: number;
   item?: string; request?: string; date: string; time: string; status: string; proposed_date: string | null; proposed_time: string | null;
   reason?: string | null; cancelled_by?: string | null; from_confirmed?: boolean; job_id?: string | null; created_at?: string; updated_at?: string;
+  seat?: string | null; drop_off?: boolean | null; ready_days?: number | null; count_only?: boolean | null;
 };
 export type JobRow = {
   id: string; shop_id: string; customer_phone: string; item: string; service: string; base_price: number; note: string; stage: number;
@@ -68,7 +70,10 @@ export function toShop(r: ShopRow, files: Files, blocks: BlockRow[] = []): Shop 
     hours: Array.isArray(r.hours) && r.hours.length === 7 ? r.hours : base.hours,
     menu: [...(r.shop_menu ?? [])]
       .sort((a, b) => a.sort - b.sort)
-      .map((m) => ({ id: m.id, name: m.name, price: m.price, from: m.price_from, minutes: m.minutes, note: m.note })),
+      .map((m) => ({
+        id: m.id, name: m.name, price: m.price, from: m.price_from, minutes: m.minutes, note: m.note,
+        ...(m.seat ? { seat: m.seat } : {}), ...(m.drop_off ? { drop: true, readyDays: m.ready_days || undefined } : {}),
+      })),
     gallery: [...(r.shop_gallery ?? [])].sort((a, b) => a.sort - b.sort).map((g) => ({ id: g.id, uri: url(g.path) ?? '', caption: g.caption })),
     notice: r.notice ?? '',
     booking: {
@@ -76,6 +81,8 @@ export function toShop(r: ShopRow, files: Files, blocks: BlockRow[] = []): Shop 
       auto: true,
       slot: r.booking_slot,
       capacity: r.booking_capacity,
+      seats: Array.isArray(r.booking_seats) && r.booking_seats.length ? r.booking_seats.map((x) => ({ id: x.id, name: x.name, count: x.count, ...(x.day_cap ? { dayCap: x.day_cap } : {}) })) : undefined,
+      buffer: r.booking_buffer ?? 0,
       days: r.booking_days,
       breakFrom: hm(r.booking_break_from),
       breakTo: hm(r.booking_break_to),
@@ -115,6 +122,9 @@ export function toBooking(r: BookingRow, phone?: string): Booking {
     price: r.price ?? 0,
     from: !!r.price_from,
     minutes: r.minutes,
+    ...(r.seat ? { seat: r.seat } : {}),
+    ...(r.drop_off ? { drop: true, readyDays: r.ready_days || undefined } : {}),
+    ...(r.count_only ? { countOnly: true } : {}),
     item: r.item ?? '',
     request: r.request ?? '',
     date: r.date,

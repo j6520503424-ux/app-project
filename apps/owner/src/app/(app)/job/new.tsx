@@ -1,4 +1,4 @@
-import { Btn, colors as C, commas, digitsOnly, Field, formatKrPhone, H, industryOf, isKrMobile, Note, parseWon, priceText, Screen, useBiz } from '@matgim/core';
+import { Btn, colors as C, commas, digitsOnly, Field, formatKrPhone, H, industryOf, isKrMobile, Note, parseWon, priceText, Screen, useBiz, josa } from '@matgim/core';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -19,7 +19,7 @@ export default function NewJob() {
   const save = async () => {
     const e: Record<string, string> = {};
     if (!isKrMobile(phone)) e.phone = '손님 휴대폰 번호를 확인해 주세요. 진행 알림이 이 번호로 가요.';
-    if (!item.trim()) e.item = `${ind.itemLabel}을(를) 적어 주세요.`;
+    if (!item.trim()) e.item = `${josa(ind.itemLabel, '을', '를')} 적어 주세요.`;
     if (!service.trim()) e.service = '어떤 작업인지 적어 주세요.';
     if (parseWon(price) <= 0) e.price = '기본 금액을 적어 주세요. 추가 작업은 나중에 동의를 받아 더해요.';
     setErrors(e);

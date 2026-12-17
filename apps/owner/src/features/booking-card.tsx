@@ -1,5 +1,5 @@
 import {
-  BOOKING_LABEL, Card, colors as C, customerHistory, dateLabel, leftText, maskKrPhone, Pill, priceText, replyLeft, timeRange, useBiz, type Booking,
+  BOOKING_LABEL, Card, colors as C, customerHistory, dateLabel, leftText, maskKrPhone, Pill, priceText, replyLeft, useBiz, whenText, type Booking,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -27,7 +27,7 @@ export function BookingCard({ b, showDate, children }: { b: Booking; showDate?: 
       <View style={s.top}>
         <Text style={s.time}>
           {showDate ? `${dateLabel(b.date, true)} ` : ''}
-          {timeRange(b.time, b.minutes)}
+          {whenText(b)}
         </Text>
         <Pill text={l.text} tone={l.tone} />
       </View>

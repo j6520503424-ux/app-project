@@ -96,7 +96,8 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
           .update({
             intro: p.intro, tags: p.tags.slice(0, 5), notice: p.notice, hours: p.hours,
             cover_path: await pub(p.coverUri, 'cover'), logo_path: await pub(p.logoUri, 'logo'),
-            booking_auto: true, booking_slot: b.slot, booking_capacity: b.capacity, booking_days: b.days,
+            booking_auto: true, booking_slot: b.slot, booking_capacity: Math.min(10, Math.max(1, b.capacity)), booking_days: b.days,
+            booking_seats: (b.seats ?? []).map((x) => ({ id: x.id, name: x.name, count: x.count, day_cap: x.dayCap ?? null })), booking_buffer: b.buffer ?? 0,
             booking_break_from: b.breakFrom || null, booking_break_to: b.breakTo || null, booking_reply_hours: b.replyHours,
             booking_remind_day_before: b.remindDayBefore, booking_remind_hour_before: b.remindHourBefore, booking_noshow_guard: b.noshowGuard,
           })
@@ -114,7 +115,7 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
       const galIds = ids(galNow);
       const blkIds = ids(blkNow);
 
-      const menu = p.menu.map((m, i) => ({ id: isUuid(m.id) ? m.id : newId(), shop_id: shop.id, name: m.name, price: m.price, price_from: m.from, minutes: m.minutes, note: m.note, sort: i }));
+      const menu = p.menu.map((m, i) => ({ id: isUuid(m.id) ? m.id : newId(), shop_id: shop.id, name: m.name, price: m.price, price_from: m.from, minutes: m.minutes, note: m.note, sort: i, seat: m.seat ?? null, drop_off: !!m.drop, ready_days: m.drop ? (m.readyDays ?? 0) : 0 }));
       const goneMenu = [...menuIds].filter((id) => !menu.some((m) => m.id === id));
       if (goneMenu.length) check(await sb.from('shop_menu').delete().in('id', goneMenu));
       if (menu.length) check(await sb.from('shop_menu').upsert(menu));
