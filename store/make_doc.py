@@ -52,16 +52,16 @@ doc = f'''# 앱스토어·플레이스토어 등록 자료
 - 카카오 알림톡: 발신 프로필 심사 전이라 "알림"·"문자"로만 적었어요.
 - 다른 회사 이름, 결제사·카드사 로고.
 
-## 3. 주소 (사이트 주소가 정해지면 `https://<주소>/`를 앞에 붙여요)
+## 3. 주소 (사이트: `https://matgim.app`)
 
 | 칸 | 주소 |
 |---|---|
-| 지원 URL (App Store 필수) | `/support.html` |
-| 개인정보처리방침 URL (두 스토어 필수) | `/privacy-policy.html` |
-| 계정 삭제 URL (Play 데이터 보안 필수) | `/delete-account.html` |
-| 마케팅 URL (선택) | `/` |
+| 지원 URL (App Store 필수) | `https://matgim.app/support.html` |
+| 개인정보처리방침 URL (두 스토어 필수) | `https://matgim.app/privacy-policy.html` |
+| 계정 삭제 URL (Play 데이터 보안 필수) | `https://matgim.app/delete-account.html` |
+| 마케팅 URL (선택) | `https://matgim.app/` |
 
-앱 안 약관 링크도 같은 주소를 써요: 앱을 빌드할 때 `EXPO_PUBLIC_SITE_URL`에 사이트 주소를 넣어요.
+앱 안 약관 링크도 같은 주소를 써요 (`eas.json`의 `EXPO_PUBLIC_SITE_URL`).
 
 ## 4. 연령 등급 설문
 

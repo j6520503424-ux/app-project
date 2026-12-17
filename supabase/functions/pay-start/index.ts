@@ -4,8 +4,8 @@
 // Edge Functions → Secrets (채팅·코드에 적지 않는다)
 //   TOSS_SECRET_KEY   토스페이먼츠 개발자센터 → API 개별 연동 키 → 시크릿 키 (test_sk_… 로 먼저 시험, 계약 후 live_sk_…)
 //   TOSS_CLIENT_KEY   같은 곳의 클라이언트 키 (test_ck_… / live_ck_…). 공개돼도 되는 키
-//   PAY_PAGE_URL      결제창 페이지 주소 = 손님 웹 주소 + /pay.html  예: https://matgim.kr/pay.html
-//   APP_WEB_URLS      (선택) 웹 손님 앱 주소. 쉼표로 여러 개. 예: https://matgim.kr
+//   PAY_PAGE_URL      결제창 페이지 주소 = 손님 웹 주소 + /pay.html  예: https://matgim.app/pay.html
+//   APP_WEB_URLS      (선택) 웹 손님 앱 주소. 쉼표로 여러 개. 예: https://matgim.app
 // 결제창은 토스 공식 JS SDK(v2)로 pay.html 에서 띄운다. PAY_PAGE_URL 이 없으면 토스 결제 생성 API(checkout.url)를 시도한다.
 // SUPABASE_URL · SUPABASE_ANON_KEY 는 Supabase가 알아서 넣어 준다.
 // 배포: Verify JWT 켬 (로그인한 손님만)

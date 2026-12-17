@@ -7,14 +7,20 @@
     "base": {
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://thjlhkjsagusfcfhauon.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_E9mnUBqiVUyXI3aWNd7kgw_ab4nQvPj"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_E9mnUBqiVUyXI3aWNd7kgw_ab4nQvPj",
+        "EXPO_PUBLIC_SITE_URL": "https://matgim.app",
+        "EXPO_PUBLIC_WEB_URL": "https://matgim.app"
       }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_AUTH_MODE": "demo" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_AUTH_MODE": "demo"
+      }
     },
     "production": {
       "extends": "base",
