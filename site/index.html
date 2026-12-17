@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>맡김 사장님 · 사전 입점 신청</title>
+<script src="business.js"></script>
 <meta name="description" content="맡기고 기다리는 가게를 위한 예약·작업 기록·결제 앱. 입점비 0원, 월 사용료 0원. 결제된 건만 수수료 2.5%부터.">
 <meta property="og:title" content="맡김 사장님 · 사전 입점 신청">
 <meta property="og:description" content="입점비 0원 · 월 사용료 0원. 예약부터 사진 기록, 추가금 동의, 결제·정산까지 한 앱에서.">
@@ -299,8 +300,8 @@
 
 <footer>
   <div class="wrap">
-    <div><a href="privacy.html">개인정보 수집·이용 안내</a></div>
-    <div class="biz" id="biz"></div>
+    <div><a href="terms.html">이용약관</a><a href="owner-terms.html">사장님 이용약관</a><a href="refund.html">취소·환불 규정</a><a href="privacy.html">개인정보 수집·이용 안내</a></div>
+    <div class="biz" data-biz></div>
   </div>
 </footer>
 
@@ -311,19 +312,12 @@
   var CONFIG = {
     supabaseUrl: 'https://thjlhkjsagusfcfhauon.supabase.co',
     // 공개돼도 되는 publishable 키 (secret 키는 절대 넣지 마세요)
-    publishableKey: 'sb_publishable_E9mnUBqiVUyXI3aWNd7kgw_ab4nQvPj',
-    // 사업자 정보: 채운 줄만 아래쪽에 보여요 (PG 심사 때 필요)
-    business: { 상호: '', 대표: '', 사업자등록번호: '', 통신판매업신고: '', 주소: '', 전화: '', 이메일: '' }
+    publishableKey: 'sb_publishable_E9mnUBqiVUyXI3aWNd7kgw_ab4nQvPj'
+    // 사업자 정보(상호·대표·사업자등록번호·통신판매업신고·주소·전화·이메일)는 business.js 한 곳에서 고쳐요
   };
   // ──────────────────────────────────────────────────────────────
 
   (function () {
-    var biz = document.getElementById('biz');
-    var lines = Object.keys(CONFIG.business).filter(function (k) { return CONFIG.business[k]; })
-      .map(function (k) { return k + ' ' + CONFIG.business[k]; });
-    biz.textContent = lines.join(' · ');
-    if (!lines.length) biz.hidden = true;
-
     // 어느 광고로 왔는지: 주소 끝 ?src=insta_a 또는 ?utm_source=…&utm_content=…
     var q = new URLSearchParams(location.search);
     var src = (q.get('src') || [q.get('utm_source'), q.get('utm_content')].filter(Boolean).join('_') || '').replace(/[^\w.-]/g, '').slice(0, 40);

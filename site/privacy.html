@@ -5,6 +5,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>개인정보 수집·이용 안내 · 맡김 사장님 사전 입점 신청</title>
+<script src="business.js"></script>
 <style>
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #17191c; line-height: 1.7; word-break: keep-all; }
   main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
@@ -35,15 +36,10 @@
 
   <h2>지우기·고치기</h2>
   <p>같은 휴대폰 번호로 다시 신청하시면 내용이 고쳐져요. 지우기를 원하시면 안내 연락을 받으실 때 말씀해 주시거나, 아래 연락처로 알려 주세요.</p>
-  <p id="contact"></p>
+  <p>연락처: <span data-contact></span></p>
 
-  <p style="margin-top:32px"><a href="index.html">← 신청 페이지로</a></p>
+  <p style="margin-top:32px"><a href="index.html">← 신청 페이지로</a> · <a href="terms.html">이용약관</a> · <a href="owner-terms.html">사장님 이용약관</a> · <a href="refund.html">취소·환불 규정</a></p>
+  <p class="biz" data-biz style="font-size:13px;color:#8a9099"></p>
 </main>
-<script>
-  // index.html 의 CONFIG.business 와 같은 값을 넣으세요 (채운 줄만 보여요)
-  var CONTACT = { 담당: '', 전화: '', 이메일: '' };
-  var t = Object.keys(CONTACT).filter(function (k) { return CONTACT[k]; }).map(function (k) { return k + ' ' + CONTACT[k]; });
-  document.getElementById('contact').textContent = t.length ? '연락처: ' + t.join(' · ') : '';
-</script>
 </body>
 </html>
