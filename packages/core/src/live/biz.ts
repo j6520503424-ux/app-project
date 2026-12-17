@@ -14,8 +14,8 @@ import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toReview, toShop, ty
 export function createSupabaseBizStore(sb: Sb): BizStore {
   const files = createFiles(sb);
   /** 서버에서 마지막으로 본 맡은 일: 무엇이 새로 생겼는지 비교용 */
-  const seen = new Map<string, { photos: Set<string>; extras: Set<string>; events: number }>();
-  const remember = (j: Job) => seen.set(j.id, { photos: new Set(j.photos.map((p) => p.id)), extras: new Set(j.extras.map((x) => x.id)), events: j.events.length });
+  const seen = new Map<string, { photos: Set<string>; extras: Set<string>; events: number; stage: number }>();
+  const remember = (j: Job) => seen.set(j.id, { photos: new Set(j.photos.map((p) => p.id)), extras: new Set(j.extras.map((x) => x.id)), events: j.events.length, stage: j.stage });
   let shopIdKnown: string | null = null;
   /** 좌표를 찾은 주소 (같은 주소면 다시 찾지 않는다) */
   let locatedFor: string | null = null;
@@ -147,7 +147,18 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
           }),
         );
       } else {
-        check(await sb.from('jobs').update({ item: job.item, service: job.service, base_price: job.basePrice, note: job.note, stage: Math.min(job.stage, 3), updated_at: new Date().toISOString() }).eq('id', job.id));
+        // 결제된 일(4단계)은 서버만 바꾼다: 단계는 보내지 않는다. 금액은 접수 기록을 보낸 뒤 서버가 막는다.
+        const was0 = was.stage === 0;
+        check(
+          await sb
+            .from('jobs')
+            .update({
+              item: job.item, service: job.service, note: job.note, updated_at: new Date().toISOString(),
+              ...(was0 ? { base_price: job.basePrice } : {}),
+              ...(job.stage <= 3 ? { stage: job.stage } : {}),
+            })
+            .eq('id', job.id),
+        );
       }
       const base = `${job.shopId}/${job.id}`;
       const photos = job.photos.filter((p) => !was?.photos.has(p.id));
