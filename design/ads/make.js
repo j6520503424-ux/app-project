@@ -38,7 +38,7 @@ h1 em{font-style:normal;color:#ff8a5c}
       const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
       const html = path.join(F, `ad-${a.id}-${story}.html`); require('fs').writeFileSync(html, `<!doctype html><html><head><style>${css(W, H, story)}</style></head><body>
         <div class="bg" style="${story && a.drop916 ? `top:${a.drop916}px;bottom:-${a.drop916}px;background-position:50% 0;` : ""}background-image:url(file://${R}/raw/${img});background-position:${story && a.drop916 ? '50% 0' : pos}"></div>${story && a.drop916 ? `<div style="position:absolute;left:0;right:0;top:${a.drop916}px;height:320px;background:linear-gradient(#3a3634,rgba(58,54,52,0))"></div>` : ""}<div class="shade"></div>
-        <div class="top"><span class="chip"><i>맡</i>맡김 사장님</span><h1>${a.h1}</h1><p class="sub">${a.sub}</p></div>
+        <div class="top"><span class="chip"><i><img src="file:///home/user/app-project/design/logo/png/mark-white-96.png" style="width:30px;height:30px"></i>맡김 사장님</span><h1>${a.h1}</h1><p class="sub">${a.sub}</p></div>
         <div class="bar"><div><b>입점비 0원 · 월 사용료 0원</b><span>예약 · 사진 기록 · 추가금 동의 · 정산</span></div><div class="btn">사전 입점 신청</div></div>
         </body></html>`); await p.goto('file://' + html, { waitUntil: 'load' });
       await p.evaluate(() => document.fonts.ready);

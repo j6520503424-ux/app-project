@@ -37,7 +37,7 @@ export function Sidebar() {
       <ScrollView contentContainerStyle={s.inner}>
         <View style={s.brand}>
           <View style={s.mark}>
-            <Text style={s.markT}>맡</Text>
+            <Image source={require('../../../assets/images/mark-white.png')} style={s.markImg} accessibilityLabel="맡김" />
           </View>
           <Text style={s.brandT}>맡김 사장님</Text>
         </View>
@@ -108,7 +108,7 @@ const s = StyleSheet.create({
   inner: { flexGrow: 1, padding: 16, gap: 18 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 6 },
   mark: { width: 28, height: 28, borderRadius: 8, backgroundColor: C.acc, alignItems: 'center', justifyContent: 'center' },
-  markT: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  markImg: { width: 19, height: 19 },
   brandT: { fontSize: 16, fontWeight: '800', color: C.ink, letterSpacing: -0.3 },
   shop: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line },
   logo: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

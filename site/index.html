@@ -9,6 +9,8 @@
 <meta property="og:description" content="입점비 0원 · 월 사용료 0원. 예약부터 사진 기록, 추가금 동의, 결제·정산까지 한 앱에서.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#ff5a1f">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/favicon-180.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -24,7 +26,8 @@
 
   header.top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
   header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
-  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; text-decoration: none; }
+  .logo { display: flex; align-items: center; text-decoration: none; }
+  .logo img { display: block; height: 30px; width: auto; }
   .logo i { width: 26px; height: 26px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 15px; }
   .logo small { font-weight: 600; color: var(--ink3); font-size: 13px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--brand); color: #fff; font: inherit; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
@@ -133,7 +136,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#"><i>맡</i>맡김 <small>사장님</small></a>
+    <a class="logo" href="#"><img src="img/logo-owner.svg" alt="맡김 사장님" height="30"></a>
     <a class="btn sm" href="#apply" data-go>사전 입점 신청</a>
   </div>
 </header>

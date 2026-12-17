@@ -8,7 +8,7 @@
     "scheme": "matgim",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "kr.matgim.app",
       "usesAppleSignIn": true
     },

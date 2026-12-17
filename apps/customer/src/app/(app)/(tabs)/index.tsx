@@ -60,7 +60,7 @@ export default function Home() {
     <Screen tabs>
       <View style={s.top} onLayout={(e) => setW(e.nativeEvent.layout.width + 40)}>
         <View style={s.logo}>
-          <Text style={s.logoT}>맡</Text>
+          <Image source={require('../../../../assets/images/mark-white.png')} style={s.logoImg} accessibilityLabel="맡김" />
         </View>
         <Text style={s.hello}>내 맡김</Text>
         <View style={{ flex: 1 }} />
@@ -231,7 +231,7 @@ function Thumb({ uri, icon }: { uri?: string; icon: Icon }) {
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 4 },
   logo: { width: 32, height: 32, borderRadius: 10, backgroundColor: C.acc, alignItems: 'center', justifyContent: 'center' },
-  logoT: { color: '#fff', fontWeight: '900', fontSize: 17 },
+  logoImg: { width: 22, height: 22 },
   hello: { fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: -0.4 },
   bell: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   bellN: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#e03131', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
