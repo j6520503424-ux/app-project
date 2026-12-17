@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, colors as C, commas, Field, reviewPointsFor, Screen, useMarket } from '@matgim/core';
+import { Btn, colors as C, commas, Field, POINT_RULES, reviewPointsFor, Screen, useMarket, vestAt } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +10,8 @@ import { pickPhotos } from '@/features/photos';
 
 const WORDS = ['', '아쉬워요', '그저 그래요', '괜찮아요', '좋아요', '최고예요'];
 const MAX_PHOTOS = 5;
+
+const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
 /** 후기 쓰기: 별점 · 글(10자 이상) · 사진 → 500P. 포인트 지급 후기라고 표시된다. */
 export default function WriteReview() {
@@ -41,7 +43,12 @@ export default function WriteReview() {
       setBusy(true);
       try {
         await writeReview(j.id, { rating: rating as 1 | 2 | 3 | 4 | 5, text, photos });
-        notify(pts ? `후기 고마워요 · ${pts}P 받았어요` : '후기 고마워요', `${m.shop.name} 사장님께 후기가 전해졌어요.`);
+        const when = vestAt(j.payment?.paidAt ?? new Date().toISOString(), new Date().toISOString());
+        const later = new Date(when).getTime() > Date.now() + 60000;
+        notify(
+          pts ? (later ? `후기 고마워요 · ${commas(pts)}P는 ${md(when)}에 들어와요` : `후기 고마워요 · ${commas(pts)}P 받았어요`) : '후기 고마워요',
+          `${m.shop.name} 사장님께 후기가 전해졌어요.`,
+        );
         router.back();
       } finally {
         setBusy(false);
@@ -103,7 +110,7 @@ export default function WriteReview() {
         <Ionicons name="gift-outline" size={18} color={C.accText} />
         <Text style={s.ptT}>
           {pts
-            ? `후기를 쓰면 ${commas(pts)}P를 드려요. 포인트를 받은 후기에는 “포인트 지급 후기”라고 함께 표시돼요. 별점과 상관없이 똑같이 드려요.`
+            ? `후기를 쓰면 ${commas(pts)}P를 드려요. 결제 ${POINT_RULES.vestDays}일 뒤(${md(vestAt(j.payment.paidAt, j.payment.paidAt))})에 들어오고 1년 동안 쓸 수 있어요. 포인트를 받은 후기에는 “포인트 지급 후기”라고 함께 표시돼요. 별점과 상관없이 똑같이 드려요.`
             : '무료로 받은 작업이라 후기 포인트는 없어요. 후기는 다른 손님에게 큰 도움이 돼요.'}
         </Text>
       </View>

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Btn, colors as C, commas, parseWon, Screen, totalOf, useMarket, won } from '@matgim/core';
+import { Btn, colors as C, commas, maxPointsFor, parseWon, POINT_RULES, Screen, totalOf, useMarket, won } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -16,7 +16,7 @@ const METHODS = [
 /** 결제: 맡긴 금액 + 동의한 추가 작업 = 합계, 쓸 포인트(직접 입력·전액), 결제 수단 */
 export default function Pay() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { jobs, shopOf, points, pay } = useMarket();
+  const { jobs, shopOf, points, pointInfo, pay } = useMarket();
   // 쓸 포인트. null이면 아직 안 건드림 → 쓸 수 있는 만큼 모두
   const [ptIn, setPtIn] = useState<number | null>(null);
   const [method, setMethod] = useState<string>('card');
@@ -31,7 +31,10 @@ export default function Pay() {
     );
   const total = totalOf(j);
   const extras = j.extras.filter((e) => e.status === 'approved');
-  const maxPts = Math.max(0, Math.min(points, total));
+  // 한 번에 결제 금액의 절반 · 5,000P까지
+  const maxPts = maxPointsFor(total, points);
+  const why = maxPts >= points ? '' : Math.floor(total * POINT_RULES.maxRate) <= POINT_RULES.maxPerPay ? '결제 금액의 절반까지' : `한 번에 ${commas(POINT_RULES.maxPerPay)}P까지`;
+  const soon = pointInfo.pending.reduce((a, x) => a + x.amount, 0);
   const used = Math.min(ptIn ?? maxPts, maxPts);
   const over = ptIn !== null && ptIn > maxPts;
   const due = total - used;
@@ -71,7 +74,7 @@ export default function Pay() {
           <View style={{ flex: 1 }}>
             <Text style={s.ptK}>포인트 쓰기</Text>
             <Text style={s.ptS}>
-              가진 포인트 {commas(points)}P{points > 0 && maxPts < points ? ` · 이번엔 ${commas(maxPts)}P까지` : ''}
+              가진 포인트 {commas(points)}P{points > 0 && maxPts < points ? ` · 이번엔 ${commas(maxPts)}P까지 (${why})` : ''}
             </Text>
           </View>
         </View>
@@ -101,6 +104,8 @@ export default function Pay() {
         </View>
         {over ? <Text style={s.ptErr}>최대 {commas(maxPts)}P까지 쓸 수 있어요. {commas(maxPts)}P로 계산했어요.</Text> : null}
         {points <= 0 ? <Text style={s.ptS}>후기를 쓰면 포인트가 쌓여요.</Text> : null}
+        {soon ? <Text style={s.ptS}>들어올 포인트 {commas(soon)}P는 결제 {POINT_RULES.vestDays}일 뒤부터 쓸 수 있어요.</Text> : null}
+        <Text style={s.ptRule}>1P = 1원 · 한 번에 결제 금액의 절반, {commas(POINT_RULES.maxPerPay)}P까지</Text>
         {used ? <Row k="포인트 할인" v={`-${won(used)}`} /> : null}
       </View>
 
@@ -162,6 +167,7 @@ const s = StyleSheet.create({
   ptAllOn: { backgroundColor: C.acc },
   ptAllT: { fontSize: 14, fontWeight: '800', color: C.accText },
   ptErr: { fontSize: 13, color: '#e5484d' },
+  ptRule: { fontSize: 12, color: C.mut },
   sec: { fontSize: 15, fontWeight: '800', color: C.ink },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, minHeight: 52 },
   optOn: { borderColor: C.acc, backgroundColor: C.accSoft },

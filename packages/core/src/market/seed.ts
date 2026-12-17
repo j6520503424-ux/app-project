@@ -6,11 +6,12 @@ import { SEED_VERSION } from '../biz/store';
 import { statsOf, type ShopStats } from '../biz/tier';
 import type { Job, Shop } from '../biz/types';
 import { demoPhotoSet } from './photos';
+import { earnLine, vestAt, type PointLine } from './points';
 
 /** 손님 앱에서 보는 가게 하나: 가게·꾸미기, 후기, 그 가게의 예약(빈 시간 계산용, 남의 예약은 시간만 쓴다) */
 /** stats: 등급(수수료) 계산용 숫자. 사장님 앱과 같은 식(statsOf)으로 센다. 옛 저장값엔 없을 수 있다. */
 export type MarketShop = { shop: Shop; reviews: Review[]; bookings: Booking[]; stats?: ShopStats };
-export type PointLine = { at: string; text: string; amount: number };
+export type { PointLine };
 
 export type MarketData = {
   v: string;
@@ -20,7 +21,7 @@ export type MarketData = {
   shops: MarketShop[];
   /** 내가 맡긴 일 */
   jobs: Job[];
-  points: number;
+  /** 포인트 내역. 쓸 수 있는 포인트는 pointState로 계산한다. */
   pointLog: PointLine[];
   /** 찜한 가게 id (최근 찜이 앞) */
   likes?: string[];
@@ -33,7 +34,7 @@ export type MarketData = {
 };
 
 /** 시연 데이터 모양이 바뀌면 올린다. */
-export const MARKET_VERSION = `2.${SEED_VERSION}`;
+export const MARKET_VERSION = `3.${SEED_VERSION}`;
 
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
 
@@ -89,7 +90,8 @@ export function marketSeed(me: string): MarketData {
     if (ind === 'shoe') m.job(5);
     if (ind === 'glasses') {
       const rv = m.job(6);
-      if (rv) pointLog.push({ at: rv.createdAt, text: `후기 포인트 · ${d.shop.name}`, amount: REVIEW_POINTS });
+      const paidAt = jobs[jobs.length - 1]?.payment?.paidAt;
+      if (rv) pointLog.push(earnLine(`후기 포인트 · ${d.shop.name}`, REVIEW_POINTS, rv.createdAt, paidAt ? vestAt(paidAt, rv.createdAt) : rv.createdAt));
     }
     if (ind === 'pc') m.booking('6');
     if (ind === 'bag') m.booking('1');
@@ -97,7 +99,8 @@ export function marketSeed(me: string): MarketData {
     if (ind === 'carwash') m.booking('13');
     shops.push({ shop: d.shop, reviews: d.reviews, bookings: d.bookings, stats: statsOf(d.jobs, d.reviews) });
   }
-  pointLog.push({ at: ago(24 * 9), text: '맡김 가입 축하', amount: 1000 });
+  // 가입은 오래전: 가입 축하 포인트가 곧 사라진다고 알려 주는 모습까지 보이게
+  pointLog.push(earnLine('맡김 가입 축하', 1000, ago(24 * 340)));
   pointLog.sort((a, b) => b.at.localeCompare(a.at));
-  return { v: MARKET_VERSION, me, region: '전국', shops, jobs, points: pointLog.reduce((a, x) => a + x.amount, 0), pointLog };
+  return { v: MARKET_VERSION, me, region: '전국', shops, jobs, pointLog };
 }

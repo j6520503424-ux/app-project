@@ -10,6 +10,7 @@ import { payoutDate, statsOf, tierOf } from '../biz/tier';
 import { pendingExtra, totalOf, type Extra, type Job, type Stage } from '../biz/types';
 import { storage } from '../storage';
 import { demoPhotoSet } from './photos';
+import { earnLine, maxPointsFor, pointState, vestAt, type PointState } from './points';
 import { MARKET_VERSION, marketSeed, type MarketData, type MarketShop, type PointLine } from './seed';
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -29,7 +30,10 @@ type Market = {
   jobs: Job[];
   bookings: Booking[];
   reviews: Review[];
+  /** 지금 쓸 수 있는 포인트 */
   points: number;
+  /** 적립 예정·곧 사라질 포인트 */
+  pointInfo: PointState;
   pointLog: PointLine[];
   likes: string[];
   recent: string[];
@@ -123,6 +127,7 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
       change((x) => ({ ...x, shops: x.shops.map((s) => (s.shop.id === b.shopId ? { ...s, bookings: s.bookings.some((k) => k.id === b.id) ? s.bookings.map((k) => (k.id === b.id ? b : k)) : [b, ...s.bookings] } : s)) }));
     const putJ = (j: Job) => change((x) => ({ ...x, jobs: x.jobs.some((k) => k.id === j.id) ? x.jobs.map((k) => (k.id === j.id ? { ...j, updatedAt: now() } : k)) : [j, ...x.jobs] }));
     const ev = (j: Job, text: string): Job => ({ ...j, events: [...j.events, { at: now(), text }] });
+    const ptState = pointState(d?.pointLog ?? []);
     const pics = (shopId: string) => demoPhotoSet(industryOf(mustShop(shopId).shop.industry).id);
 
     return {
@@ -135,7 +140,8 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
       jobs: (d?.jobs ?? []).filter((j) => j.customerPhone === me),
       bookings: shops.flatMap((s) => s.bookings).filter((b) => b.customerPhone === me),
       reviews: shops.flatMap((s) => s.reviews).filter((r) => r.customerPhone === me),
-      points: d?.points ?? 0,
+      points: ptState.available,
+      pointInfo: ptState,
       pointLog: d?.pointLog ?? [],
       likes: d?.likes ?? [],
       recent: d?.recent ?? [],
@@ -215,8 +221,9 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         if (j.stage !== 3) throw new Error('지금은 결제할 수 없어요.');
         if (pendingExtra(j)) throw new Error('추가 작업에 먼저 답해 주세요.');
         const total = totalOf(j);
-        const have = ref.current?.points ?? 0;
-        const used = Math.max(0, Math.min(opt.points, have, total));
+        // 한 번에 결제 금액의 절반·5,000P까지, 지금 쓸 수 있는 포인트 안에서
+        const have = pointState(ref.current?.pointLog ?? []).available;
+        const used = Math.max(0, Math.min(Math.floor(opt.points), maxPointsFor(total, have)));
         // 수수료는 그 가게 등급으로 (사장님 앱 정산과 같은 값)
         const ms = mustShop(j.shopId);
         const tier = tierOf(ms.stats ?? statsOf([], ms.reviews));
@@ -230,7 +237,6 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         await change((x) => ({
           ...x,
           jobs: x.jobs.map((k) => (k.id === j.id ? { ...paid, updatedAt: now() } : k)),
-          points: x.points - used,
           pointLog: used ? [{ at: now(), text: `결제에 사용 · ${mustShop(j.shopId).shop.name}`, amount: -used }, ...x.pointLog] : x.pointLog,
         }));
       },
@@ -241,12 +247,13 @@ export function MarketProvider(props: { me: string; children: ReactNode }) {
         if (s.reviews.some((r) => r.jobId === j.id)) throw new Error('이 일에는 이미 후기를 썼어요.');
         if (x.text.trim().length < 10) throw new Error('후기를 10자 이상 써 주세요.');
         const pts = reviewPointsFor(j.payment?.total ?? 0);
+        const at = now();
         const r: Review = { id: uid(), shopId: s.shop.id, jobId: j.id, customerPhone: me, rating: x.rating, text: x.text.trim(), photos: x.photos, service: j.service, createdAt: now(), points: pts || undefined };
         await change((d2) => ({
           ...d2,
           shops: d2.shops.map((k) => (k.shop.id === s.shop.id ? { ...k, reviews: [r, ...k.reviews] } : k)),
-          points: d2.points + pts,
-          pointLog: pts ? [{ at: now(), text: `후기 포인트 · ${s.shop.name}`, amount: pts }, ...d2.pointLog] : d2.pointLog,
+          // 후기 포인트는 결제 7일 뒤에 들어온다
+          pointLog: pts ? [earnLine(`후기 포인트 · ${s.shop.name}`, pts, at, vestAt(j.payment?.paidAt ?? at, at)), ...d2.pointLog] : d2.pointLog,
         }));
         return r;
       },
