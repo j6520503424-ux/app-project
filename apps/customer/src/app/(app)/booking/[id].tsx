@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MY_BOOKING, MY_CANCEL_REASONS } from '@/features/booking';
-import { notify, run } from '@/features/notify';
+import { callShop, notify, run } from '@/features/notify';
 import { Empty } from '@/features/parts';
 
 const left = (min: number) => (min <= 0 ? '곧 자동 취소돼요' : min < 60 ? `${min}분 안에 답이 와요` : `${Math.floor(min / 60)}시간 ${min % 60 ? `${min % 60}분 ` : ''}안에 답이 와요`);
@@ -84,6 +84,7 @@ export default function BookingDetail() {
         {b.request ? <Row k="요청사항" v={b.request} /> : null}
         <Row k="가게 전화" v={formatTel(m.shop.phone)} tone="mut" />
       </View>
+      {m.shop.phone ? <Btn label={`가게에 전화 · ${formatTel(m.shop.phone)}`} kind="line" onPress={() => callShop(m.shop.phone, formatTel(m.shop.phone))} /> : null}
 
       {b.status === 'done' && b.jobId ? <Btn label="맡긴 일 진행 보기" onPress={() => router.push({ pathname: '/job/[id]', params: { id: b.jobId! } })} /> : null}
       {!isActive(b) ? (

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {
+import { noteLabel, remindBlock,
   approvedExtras, Btn, canDropWalkIn, Card, refundLeft, colors as C, commas, customerHistory, dateLabel, industryOf, maskKrPhone, Note, paidOf, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
   type Extra, type PhotoKind,
 } from '@matgim/core';
@@ -23,7 +23,7 @@ const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: '
 export default function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useJob(id);
-  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn } = useBiz();
+  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn, remindPay, closeOffline, withdrawExtra } = useBiz();
   const { auth } = useAuth();
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -60,7 +60,7 @@ export default function JobDetail() {
     ) : job.stage === 1 ? (
       <Btn label={`${st[2]} 시작 알리기`} onPress={go} busy={busy} style={s.flex} />
     ) : job.stage === 2 ? (
-      <Btn label={`완료 알리기 · ${won(total)}`} onPress={go} busy={busy} disabled={!!wait} style={s.flex} />
+      <Btn label={`완료 알리기 · ${won(total)}`} onPress={go} busy={busy} disabled={!!wait || !after.length} style={s.flex} />
     ) : job.stage === 3 && auth.demo ? (
       <Btn label="시연: 손님이 결제함" kind="line" onPress={() => run(() => markPaid(job.id))} style={s.flex} />
     ) : null;
@@ -75,7 +75,9 @@ export default function JobDetail() {
         : job.stage === 2
           ? '완료 사진 찍고 완료 알리기'
           : job.stage === 3
-            ? '손님 결제 기다리는 중'
+            ? job.payReminds
+              ? `손님 결제 기다리는 중 · 결제 요청 다시 보냄 ${job.payReminds}번`
+              : '손님 결제 기다리는 중'
             : null;
 
   return (
@@ -83,7 +85,7 @@ export default function JobDetail() {
       title="작업 상세"
       onBack={() => router.back()}
       footer={
-        primary || canExtra || job.stage === 3 ? (
+        primary || canExtra || (job.stage === 3 && !job.offlineAt) ? (
           <>
             <View style={s.footRow}>
               {canExtra ? (
@@ -98,8 +100,31 @@ export default function JobDetail() {
               {primary}
             </View>
             {job.stage === 0 && !before.length ? <Note>맡을 때 사진을 1장 이상 찍어야 보낼 수 있어요.</Note> : null}
-            {job.stage === 2 && wait ? <Note>추가 작업 요청에 손님이 답하면 완료할 수 있어요.</Note> : null}
-            {job.stage === 3 && !auth.demo ? <Note>손님이 받은 링크에서 결제하면 바로 알려 드려요.</Note> : null}
+            {job.stage === 2 && wait ? <Note>추가 작업 요청에 손님이 답하면 완료할 수 있어요. 답을 기다리기 어려우면 요청을 거둘 수 있어요.</Note> : null}
+            {job.stage === 2 && !wait && !after.length ? <Note>완료 사진을 1장 이상 찍어야 완료를 알릴 수 있어요. 손님이 결제 전에 확인해요.</Note> : null}
+            {job.stage === 3 && !job.payment && !job.offlineAt ? (
+              <View style={s.footRow}>
+                <Btn label="결제 다시 요청" kind="line" disabled={!!remindBlock(job)} onPress={() => run(() => remindPay(job.id))} style={s.flex} />
+                <Btn
+                  label="직접 받았어요"
+                  kind="ghost"
+                  onPress={() =>
+                    run(async () => {
+                      const ok = await confirmAsk(
+                        '맡김 밖에서 받은 것으로 닫을까요?',
+                        `현금·가게 카드 단말기 등으로 ${won(total)}을 받았을 때만 닫아 주세요. 맡김 수수료는 없고, 이 일은 단골·후기·손님 포인트에 들어가지 않아요. 닫으면 손님 앱의 결제 버튼도 사라져요.`,
+                        '닫기',
+                      );
+                      if (ok) await closeOffline(job.id);
+                    })
+                  }
+                  style={s.flex}
+                />
+              </View>
+            ) : null}
+            {job.stage === 3 && !job.payment && !job.offlineAt ? (
+              <Note>{remindBlock(job) || '손님이 받은 링크에서 결제하면 바로 알려 드려요. 결제가 늦으면 결제 요청을 다시 보낼 수 있어요.'}</Note>
+            ) : null}
           </>
         ) : undefined
       }>
@@ -129,7 +154,7 @@ export default function JobDetail() {
         />
         <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : job.walkIn ? '예약 없이 옴 · 손님이 가게 QR로 접수' : '예약 없이 옴'} />
         <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
-        {job.note ? <Prop icon="alert-circle-outline" k={job.walkIn ? '손님 요청' : '원래 있던 것'} v={job.note} last /> : null}
+        {job.note ? <Prop icon="alert-circle-outline" k={noteLabel(job)} v={job.note} last /> : null}
       </View>
       {canDropWalkIn(job) ? (
         <Btn
@@ -187,7 +212,17 @@ export default function JobDetail() {
         <>
           <Text style={s.h}>추가 작업</Text>
           {job.extras.map((x) => (
-            <ExtraCard key={x.id} x={x} demo={auth.demo} onAnswer={(ok) => run(() => answerExtra(job.id, x.id, ok))} />
+            <ExtraCard
+              key={x.id}
+              x={x}
+              demo={auth.demo}
+              onAnswer={(ok) => run(() => answerExtra(job.id, x.id, ok))}
+              onWithdraw={() =>
+                run(async () => {
+                  if (await confirmAsk('추가 작업 요청을 거둘까요?', `${x.title} +${won(x.amount)} 요청을 거둬요. 손님 앱에는 '가게가 거둔 요청'으로 보여요.`, '거두기')) await withdrawExtra(job.id, x.id);
+                })
+              }
+            />
           ))}
         </>
       ) : null}
@@ -215,6 +250,12 @@ export default function JobDetail() {
         </Card>
       ) : null}
       {job.payment ? <RefundPanel job={job} demo={auth.demo} /> : null}
+      {job.offlineAt ? (
+        <Card>
+          <Text style={s.h}>맡김 밖에서 결제받음</Text>
+          <Text style={s.offT}>{md(job.offlineAt)}에 닫았어요. 맡김 수수료·정산이 없고, 단골·후기·포인트에 들어가지 않아요.</Text>
+        </Card>
+      ) : null}
 
       <View style={s.logHead}>
         <Text style={s.h}>작업 기록</Text>
@@ -268,7 +309,7 @@ function Prop({ icon, k, v, sub, tag, strong, last, onPress }: { icon: IconName;
   );
 }
 
-function ExtraCard({ x, demo, onAnswer }: { x: Extra; demo: boolean; onAnswer: (ok: boolean) => void }) {
+function ExtraCard({ x, demo, onAnswer, onWithdraw }: { x: Extra; demo: boolean; onAnswer: (ok: boolean) => void; onWithdraw: () => void }) {
   const viewer = useViewer();
   return (
     <View style={[s.extra, x.status === 'pending' && s.extraWait]}>
@@ -285,15 +326,16 @@ function ExtraCard({ x, demo, onAnswer }: { x: Extra; demo: boolean; onAnswer: (
               {x.title}
             </Text>
             <Pill
-              text={x.status === 'pending' ? '동의 대기' : x.status === 'approved' ? '손님 동의' : '손님 거절'}
+              text={x.status === 'pending' ? '동의 대기' : x.status === 'approved' ? '손님 동의' : x.status === 'withdrawn' ? '요청 거둠' : '손님 거절'}
               tone={x.status === 'pending' ? 'warn' : x.status === 'approved' ? 'ok' : 'mut'}
             />
           </View>
-          <Text style={s.exAmt}>+ {won(x.amount)}</Text>
+          <Text style={[s.exAmt, (x.status === 'withdrawn' || x.status === 'declined') && s.exOff]}>+ {won(x.amount)}</Text>
           <Text style={s.exWhy}>{x.reason}</Text>
-          {x.alt ? <Text style={s.exAlt}>거절하면: {x.alt}</Text> : null}
+          {x.alt && x.status === 'pending' ? <Text style={s.exAlt}>거절하면: {x.alt}</Text> : null}
         </View>
       </View>
+      {x.status === 'pending' ? <Btn label="요청 거두기" kind="ghost" onPress={onWithdraw} /> : null}
       {x.status === 'pending' && demo ? (
         <View style={s.demoRow}>
           <Btn label="시연: 손님 동의" kind="line" onPress={() => onAnswer(true)} style={s.flex} />
@@ -306,6 +348,8 @@ function ExtraCard({ x, demo, onAnswer }: { x: Extra; demo: boolean; onAnswer: (
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
+  offT: { fontSize: 13, color: C.mut, lineHeight: 19 },
+  exOff: { color: C.mut, textDecorationLine: 'line-through' },
   footRow: { flexDirection: 'row', gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   title: { flex: 1, fontSize: 22, fontWeight: '800', color: C.ink, letterSpacing: -0.4 },

@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { hereOf, useHere } from '@/features/here';
-import { notify, run } from '@/features/notify';
+import { callShop, notify, run } from '@/features/notify';
 import { useViewer } from '@/features/viewer';
 import { Empty, IND_ICON, Stars } from '@/features/parts';
 
@@ -275,7 +275,7 @@ export default function ShopPage() {
               </View>
             </View>
           </View>
-          <Pressable onPress={() => notify('가게에 전화', `${formatTel(m.shop.phone)}\n(시연판에서는 전화가 걸리지 않아요)`)} style={s.info} accessibilityRole="button">
+          <Pressable onPress={() => callShop(m.shop.phone, formatTel(m.shop.phone))} style={s.info} accessibilityRole="button">
             <Ionicons name="call-outline" size={18} color={C.mut} />
             <Text style={[s.infoT, { flex: 1 }]}>{formatTel(m.shop.phone)}</Text>
             <Text style={s.link}>전화</Text>

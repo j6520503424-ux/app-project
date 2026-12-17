@@ -1,4 +1,4 @@
-import { dateLabel, won, type Booking, type Job, type MarketShop } from '@matgim/core';
+import { dateLabel, refundLabel, won, type Booking, type Job, type MarketShop } from '@matgim/core';
 import type { Href } from 'expo-router';
 
 import { feedOf } from './feed';
@@ -16,9 +16,16 @@ export function inboxOf(jobs: Job[], bookings: Booking[], shopOf: (id: string) =
     feedOf(j, m).forEach((f, i) => {
       const key = `j${j.id}:${i}`;
       if (f.kind === 'shop') out.push({ key, at: f.at, icon: f.photos?.length ? 'camera' : 'chatbubble-ellipses', tone: 'mut', shop: m.shop.name, title: f.photos?.length ? `사진 ${f.photos.length}장을 보냈어요` : f.text.split('\n')[0], body: `${j.item} · ${j.service}`, href });
-      else if (f.kind === 'extra') out.push({ key, at: f.at, icon: 'alert-circle', tone: f.x.status === 'pending' ? 'acc' : 'mut', shop: m.shop.name, title: `추가 작업을 물어봤어요 · ${f.x.title} +${won(f.x.amount)}`, body: f.x.status === 'pending' ? '내가 동의해야만 진행돼요' : f.x.status === 'approved' ? '동의했어요' : '안 하기로 했어요', href });
-      else if (f.kind === 'done') out.push({ key, at: f.at, icon: 'checkmark-circle', tone: j.stage === 3 ? 'ok' : 'mut', shop: m.shop.name, title: f.text.split('!')[0] + ' · ' + won(f.amount), body: j.stage === 3 ? '결제하면 바로 찾아갈 수 있어요' : '결제했어요', href });
+      else if (f.kind === 'extra') out.push({ key, at: f.at, icon: 'alert-circle', tone: f.x.status === 'pending' ? 'acc' : 'mut', shop: m.shop.name, title: `추가 작업을 물어봤어요 · ${f.x.title} +${won(f.x.amount)}`, body: f.x.status === 'pending' ? '내가 동의해야만 진행돼요' : f.x.status === 'approved' ? '동의했어요' : f.x.status === 'withdrawn' ? '가게가 요청을 거뒀어요' : '안 하기로 했어요', href });
+      else if (f.kind === 'done') out.push({ key, at: f.at, icon: 'checkmark-circle', tone: j.stage === 3 ? 'ok' : 'mut', shop: m.shop.name, title: f.text.split('!')[0] + ' · ' + won(f.amount), body: j.stage === 3 ? '결제하면 바로 찾아갈 수 있어요' : j.offlineAt ? '가게에서 결제했어요' : '결제했어요', href });
     });
+    for (const r of j.refunds ?? []) {
+      if (r.openedBy === 'customer' && r.status === 'requested') continue;
+      const at = r.refundedAt ?? r.answeredAt ?? r.requestedAt;
+      const l = refundLabel(r, 'customer');
+      const tone = r.status === 'refunded' ? 'ok' : r.status === 'redo' || r.status === 'declined' ? 'acc' : 'mut';
+      out.push({ key: `r${r.id}:${r.status}`, at, icon: 'receipt', tone, shop: m.shop.name, title: l.title, body: r.status === 'closed' ? `${j.item} · ${j.service}` : l.body || `${j.item} · ${j.service}`, href });
+    }
   }
   for (const b of bookings) {
     const m = shopOf(b.shopId);

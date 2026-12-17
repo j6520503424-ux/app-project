@@ -57,6 +57,14 @@ export function createDemoAuth(role: AppRole, opts: { skipLogin?: boolean } = {}
       await set({ id: 'demo-apple', provider: 'apple' });
       return { ok: true };
     },
+    async marketing() {
+      const raw = await AsyncStorage.getItem(`${KEY}-marketing`);
+      return raw ? (JSON.parse(raw) as { agreed: boolean; at?: string }) : { agreed: false };
+    },
+    async setMarketing(agreed) {
+      await AsyncStorage.setItem(`${KEY}-marketing`, JSON.stringify({ agreed, at: new Date().toISOString() }));
+      return { ok: true };
+    },
     async signOut() {
       await set(null);
     },

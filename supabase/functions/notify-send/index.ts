@@ -38,7 +38,10 @@ Deno.serve(async () => {
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data, error } = await sb.rpc('notify_due', { p_limit: 50 });
-  if (error) return Response.json({ sent: 0, message: error.message }, { status: 500 });
+  if (error) {
+    console.error('notify_due', error.message);
+    return Response.json({ sent: 0, message: '잠시 뒤에 다시 해 주세요.' }, { status: 500 });
+  }
 
   let sent = 0;
   for (const m of (data ?? []) as Row[]) {

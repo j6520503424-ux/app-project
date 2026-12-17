@@ -61,7 +61,7 @@ export default function Points() {
         <Text style={s.ruleH}>포인트 규칙</Text>
         <Rule text="결제할 때 1P = 1원으로 써요." />
         <Rule text={`한 번에 결제 금액의 절반, ${commas(POINT_RULES.maxPerPay)}P까지 쓸 수 있어요.`} />
-        <Rule text={`후기를 쓰면 ${commas(REVIEW_POINTS)}P. 결제 ${POINT_RULES.vestDays}일 뒤에 들어와요.`} />
+        <Rule text={`후기를 쓰면 ${commas(REVIEW_POINTS)}P (같은 가게는 한 달에 한 번). 결제 ${POINT_RULES.vestDays}일 뒤에 들어와요.`} />
         <Rule text={`친구를 초대해 친구가 첫 결제를 하면 둘 다 ${commas(INVITE_RULES.reward)}P.`} />
         <Rule text="들어온 날부터 1년이 지나면 사라져요. 쓸 때는 먼저 사라질 포인트부터 써요." />
       </View>

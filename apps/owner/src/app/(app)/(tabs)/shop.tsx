@@ -71,7 +71,7 @@ export default function MyShop() {
             {next.tier.reviews ? <Meter label="후기" have={stats.reviews} need={next.tier.reviews} unit="개" /> : null}
           </View>
         ) : (
-          <Text style={s.goalT}>가장 높은 등급이에요. 동네 목록 위쪽에 보여요.</Text>
+          <Text style={s.goalT}>가장 높은 등급이에요. 가게에 맡김 인증 배지가 붙어요.</Text>
         )}
       </View>
 

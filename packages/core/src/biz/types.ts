@@ -2,7 +2,8 @@ import type { IndustryId } from './industries';
 import type { ShopProfile } from './profile';
 
 /** bankbookUri: 통장 사본 사진. 정산 계좌가 사장님 명의인지 확인하는 데 쓴다. */
-export type BankAccount = { bank: string; account: string; holder: string; bankbookUri?: string };
+/** verifiedAt: 맡김이 통장 사본과 예금주를 확인한 때 (실제 서버만). 없으면 '확인 중' */
+export type BankAccount = { bank: string; account: string; holder: string; bankbookUri?: string; verifiedAt?: string };
 
 export type Shop = {
   id: string;
@@ -34,7 +35,8 @@ export type AddressHit = { road: string; jibun: string; building: string; zip: s
 export type PhotoKind = 'before' | 'after' | 'extra';
 export type Photo = { id: string; uri: string; kind: PhotoKind; at: string };
 
-export type ExtraStatus = 'pending' | 'approved' | 'declined';
+/** withdrawn: 손님이 답하기 전에 사장님이 거둠 */
+export type ExtraStatus = 'pending' | 'approved' | 'declined' | 'withdrawn';
 export type Extra = {
   id: string;
   title: string;
@@ -123,12 +125,34 @@ export type Job = {
   walkIn?: boolean;
   /** 가격표의 걸리는 시간(분). 현장 접수가 예약 칸을 얼마나 잡는지 */
   minutes?: number;
+  /** 손님이 맡김 밖(현금·가게 카드 단말기)에서 내고 사장님이 닫은 때. 수수료·단골·후기·포인트에 들어가지 않는다 */
+  offlineAt?: string;
+  /** 결제 요청을 다시 보낸 횟수 (3번까지) · 마지막 때 */
+  payReminds?: number;
+  payRemindedAt?: string;
   createdAt: string;
   updatedAt: string;
 };
 
+/** 결제 요청 다시 보내기: 완료 알림 1시간 뒤부터, 6시간에 한 번, 3번까지 (서버 remind_payment 와 같은 규칙) */
+export const PAY_REMIND = { max: 3, everyHours: 6, afterDoneHours: 1 } as const;
+/** 결제 요청을 지금 다시 보낼 수 없는 까닭 (보낼 수 있으면 '') */
+export function remindBlock(j: Job, now: Date = new Date()): string {
+  if (j.stage !== 3 || j.payment || j.offlineAt) return '결제를 기다리는 일만 다시 보낼 수 있어요.';
+  if ((j.payReminds ?? 0) >= PAY_REMIND.max) return `결제 요청은 ${PAY_REMIND.max}번까지 다시 보낼 수 있어요. 손님에게 직접 연락해 주세요.`;
+  const H = 3600000;
+  if (j.payRemindedAt && now.getTime() - new Date(j.payRemindedAt).getTime() < PAY_REMIND.everyHours * H)
+    return `결제 요청은 ${PAY_REMIND.everyHours}시간에 한 번 보낼 수 있어요.`;
+  if (now.getTime() - new Date(j.updatedAt).getTime() < PAY_REMIND.afterDoneHours * H) return '완료 알림을 보낸 지 1시간이 지나면 다시 보낼 수 있어요.';
+  return '';
+}
+
 /** 가게 QR 접수를 아직 맡기 전이라 지울 수 있는지 (사진·추가금·결제가 없을 때) */
 export const canDropWalkIn = (j: Job) => !!j.walkIn && j.stage === 0 && !j.photos.length && !j.extras.length && !j.payment;
+
+/** note 가 손님이 쓴 요청사항인지 (예약·가게 QR로 들어온 일). 아니면 사장님이 적은 '원래 있던 것' */
+export const noteIsRequest = (j: Pick<Job, 'walkIn' | 'bookingId'>) => !!j.walkIn || !!j.bookingId;
+export const noteLabel = (j: Pick<Job, 'walkIn' | 'bookingId'>) => (noteIsRequest(j) ? '손님 요청' : '원래 있던 것');
 
 export type JobInput = Pick<Job, 'customerPhone' | 'item' | 'service' | 'basePrice' | 'note'>;
 

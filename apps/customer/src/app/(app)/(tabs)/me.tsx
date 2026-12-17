@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors as C, commas, INVITE_RULES, maskKrPhone, Note, openSiteDoc, Screen, SUPPORT, useAuth, useMarket } from '@matgim/core';
 import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { notify, run } from '@/features/notify';
 import { inboxOf } from '@/features/inbox';
@@ -16,6 +16,23 @@ export default function Me() {
   const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
   const paid = jobs.filter((j) => j.payment).sort((a, b) => (b.payment?.paidAt ?? '').localeCompare(a.payment?.paidAt ?? ''));
   const phone = user?.phone || me;
+  const [mkt, setMkt] = useState<{ agreed: boolean; at?: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    auth.marketing().then((m) => alive && setMkt(m)).catch(() => alive && setMkt({ agreed: false }));
+    return () => {
+      alive = false;
+    };
+  }, [auth, user?.id]);
+  const toggleMkt = (v: boolean) => {
+    void run(async () => {
+      const r = await auth.setMarketing(v);
+      if (!r.ok) return notify('혜택 알림', r.message);
+      const at = new Date().toISOString();
+      setMkt({ agreed: v, at });
+      notify(v ? '혜택 알림을 받아요' : '혜택 알림을 받지 않아요', `${at.slice(0, 10).replace(/-/g, '.')}에 바꿨어요.`);
+    });
+  };
   const reset = () =>
     run(async () => {
       await demo.reset();
@@ -63,9 +80,17 @@ export default function Me() {
       </Group>
 
       <Group title="알림">
-        <Item icon="notifications-outline" title="진행 알림" value="카카오 알림톡 · 문자" last />
+        <Item icon="notifications-outline" title="진행 알림" value="카카오 알림톡 · 문자" />
+        <View style={s.item}>
+          <Ionicons name="megaphone-outline" size={20} color={C.mut} />
+          <Text style={s.iT}>혜택·이벤트 알림</Text>
+          <Switch value={!!mkt?.agreed} disabled={!mkt} onValueChange={toggleMkt} accessibilityLabel="혜택·이벤트 알림 받기" />
+        </View>
       </Group>
-      <Note>사장님이 접수하거나, 추가 작업을 묻거나, 다 끝났을 때 바로 알려 드려요. 끌 수 없는 꼭 필요한 알림이에요.</Note>
+      <Note>
+        진행 알림은 사장님이 접수하거나, 추가 작업을 묻거나, 다 끝났을 때 보내는 꼭 필요한 알림이라 끌 수 없어요. 혜택·이벤트 알림은 언제든 끄고 켤 수 있어요
+        {mkt?.at ? ` (${mkt.agreed ? '받기' : '안 받기'} · ${mkt.at.slice(0, 10).replace(/-/g, '.')})` : ''}.
+      </Note>
 
       <Group title="약관 · 고객센터">
         <Item icon="document-text-outline" title="맡김 이용약관" onPress={() => openSiteDoc('terms')} />

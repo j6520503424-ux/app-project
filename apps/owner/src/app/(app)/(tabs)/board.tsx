@@ -22,6 +22,9 @@ const md = (iso: string) => {
 const open = (j: Job) => router.push({ pathname: '/job/[id]', params: { id: j.id } });
 
 /** PC 맡은 일: 단계별 보드 + 끝난 일 표. 폰에선 첫 화면이 같은 역할이라 그리로 보낸다. */
+/** 끝난 때: 맡김 결제 시각, 맡김 밖에서 닫았으면 그 시각 */
+const doneAt = (j: Job) => j.payment?.paidAt ?? j.offlineAt ?? j.updatedAt;
+
 export default function Board() {
   const wide = useWide();
   const { width } = useWindowDimensions();
@@ -42,9 +45,9 @@ export default function Board() {
     { title: st[1], jobs: list.filter((j) => j.stage === 1), hint: '작업을 시작하면 옮겨요' },
     { title: st[2], jobs: list.filter((j) => j.stage === 2), hint: '추가 작업은 손님 동의를 받아요' },
     { title: '결제 대기', jobs: list.filter((j) => j.stage === 3), hint: '완료 알림을 보냈어요' },
-    { title: '오늘 끝남', jobs: list.filter((j) => j.stage === 4 && j.payment && new Date(j.payment.paidAt).toDateString() === today), hint: '결제·인도까지 끝' },
+    { title: '오늘 끝남', jobs: list.filter((j) => j.stage === 4 && doneAt(j) && new Date(doneAt(j)).toDateString() === today), hint: '결제·인도까지 끝' },
   ];
-  const done = list.filter((j) => j.stage === 4 && j.payment).sort((a, b) => b.payment!.paidAt.localeCompare(a.payment!.paidAt));
+  const done = list.filter((j) => j.stage === 4).sort((a, b) => doneAt(b).localeCompare(doneAt(a)));
 
   return (
     <Screen tabs wide>
@@ -96,7 +99,21 @@ export default function Board() {
             ))}
           </View>
           {done.map((j) => {
-            const p = j.payment!;
+            const p = j.payment;
+            if (!p)
+              return (
+                <Pressable key={j.id} onPress={() => open(j)} style={({ hovered }: Hov) => [s.tr, hovered && { backgroundColor: C.soft }]} accessibilityRole="button" accessibilityLabel={`${j.item} ${j.service} 맡김 밖에서 결제`}>
+                  <Text style={[s.td, { flex: 0.7 }]}>{md(doneAt(j))}</Text>
+                  <Text style={[s.td, s.tdB, { flex: 1.8 }]} numberOfLines={1}>
+                    {j.item || '–'}
+                  </Text>
+                  <Text style={[s.td, { flex: 1.6 }]} numberOfLines={1}>
+                    {j.service}
+                  </Text>
+                  <Text style={[s.td, { flex: 1 }]} numberOfLines={1}>{maskKrPhone(j.customerPhone)}</Text>
+                  <Text style={[s.td, s.num, s.mutT, { flex: 3.5 }]}>{won(totalOf(j))} · 맡김 밖에서 결제 (수수료·정산 없음)</Text>
+                </Pressable>
+              );
             return (
               <Pressable key={j.id} onPress={() => open(j)} style={({ hovered }: Hov) => [s.tr, hovered && { backgroundColor: C.soft }]} accessibilityRole="button" accessibilityLabel={`${j.item} ${j.service} ${won(p.total)}`}>
                 <Text style={[s.td, { flex: 0.7 }]}>{md(p.paidAt)}</Text>
@@ -107,7 +124,7 @@ export default function Board() {
                   {j.service}
                   {j.extras.some((x) => x.status === 'approved') ? <Text style={s.plus}> +추가</Text> : null}
                 </Text>
-                <Text style={[s.td, { flex: 1 }]}>{maskKrPhone(j.customerPhone)}</Text>
+                <Text style={[s.td, { flex: 1 }]} numberOfLines={1}>{maskKrPhone(j.customerPhone)}</Text>
                 <Text style={[s.td, s.num, s.tdB, { flex: 1 }]}>
                   {won(p.total)}
                   {p.refunded ? <Text style={s.plus}>{`\n환불 −${won(p.refunded)}`}</Text> : null}

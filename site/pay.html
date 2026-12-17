@@ -35,7 +35,8 @@
   var v = { m: q.get('m') || 'CARD', ck: q.get('ck'), ckey: q.get('ckey'), o: q.get('o'), a: Number(q.get('a')), n: q.get('n'), s: q.get('s'), f: q.get('f') };
   var $ = function (id) { return document.getElementById(id); };
   function fail(text) { $('ring').hidden = true; $('title').textContent = '결제창을 열지 못했어요'; $('msg').textContent = text; $('msg').className = 'err'; }
-  var back = /^https:\/\/[a-z0-9.-]+\/functions\/v1\/pay-confirm\?/;
+  // 결제가 끝나면 돌아갈 곳은 맡김 서버 함수만 (다른 사이트로 보내지 못하게)
+  var back = /^https:\/\/thjlhkjsagusfcfhauon\.supabase\.co\/functions\/v1\/pay-confirm\?r=[^&]*(&fail=1)?$/;
   if (['CARD', 'TRANSFER', 'MOBILE_PHONE'].indexOf(v.m) < 0) v.m = 'CARD';
   if (!v.ck || !v.ckey || !v.o || !(v.a > 0) || !v.n || !back.test(v.s || '') || !back.test(v.f || '')) return fail('결제 정보가 맞지 않아요. 앱에서 다시 눌러 주세요.');
   $('what').textContent = v.n + ' · ' + v.a.toLocaleString('ko-KR') + '원';

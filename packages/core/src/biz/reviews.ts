@@ -41,7 +41,22 @@ export type BlockedUser = { id: string; label: string; at: string };
 export const REVIEW_POINTS = 500;
 
 /** 이 결제의 후기에 줄 포인트. 0원 작업(무료 점검 등)은 포인트를 주지 않는다. */
-export const reviewPointsFor = (total: number) => (total > 0 ? REVIEW_POINTS : 0);
+/** 한국 시간 기준 'YYYY-MM' */
+const monthKr = (iso: string | Date) => new Date(new Date(iso).getTime() + 9 * 3600000).toISOString().slice(0, 7);
+/**
+ * 후기 포인트: 결제 금액이 있는 일에, 같은 가게는 한 달(한국 시간)에 한 번만.
+ * mine 은 내가 쓴 후기들. 이번 달 그 가게에서 이미 포인트를 받았으면 0.
+ */
+export const reviewPointsFor = (total: number, at?: { shopId: string; mine: Pick<Review, 'shopId' | 'points' | 'createdAt'>[]; now?: Date }) => {
+  if (total <= 0) return 0;
+  if (at) {
+    const m = monthKr(at.now ?? new Date());
+    if (at.mine.some((r) => r.shopId === at.shopId && r.points && monthKr(r.createdAt) === m)) return 0;
+  }
+  return REVIEW_POINTS;
+};
+/** 후기 포인트 규칙 한 줄 */
+export const REVIEW_POINT_RULE = `후기 포인트는 같은 가게에서 한 달에 한 번 드려요.`;
 
 export const REVIEW_MAX = { reply: 300 } as const;
 

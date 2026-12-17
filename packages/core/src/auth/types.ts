@@ -31,4 +31,8 @@ export interface AuthService {
   deleteBlock(): Promise<string | null>;
   /** 회원 탈퇴: 개인정보를 지우고 로그인 계정을 없앤 뒤 로그아웃한다. 되돌릴 수 없다. */
   deleteAccount(): Promise<AuthResult>;
+  /** 혜택·이벤트 알림 동의 (가장 최근 기록). 기록이 없으면 agreed false. */
+  marketing(): Promise<{ agreed: boolean; at?: string }>;
+  /** 혜택·이벤트 알림 동의를 바꾼다. 지우지 않고 새 기록을 쌓는다. */
+  setMarketing(agreed: boolean): Promise<AuthResult>;
 }

@@ -48,7 +48,7 @@ function RefundCard({ j, r }: { j: Job; r: Refund }) {
       </View>
       {r.answer && r.status !== 'closed' ? (
         <View style={s.answer}>
-          <Text style={s.ansH}>{r.status === 'review' ? '맡김' : '가게 답'}</Text>
+          <Text style={s.ansH}>{/^(맡김|가게가 \d일 안에 답하지)/.test(r.answer) ? '맡김' : '가게 답'}</Text>
           <Text style={s.ansT}>{r.answer}</Text>
         </View>
       ) : null}

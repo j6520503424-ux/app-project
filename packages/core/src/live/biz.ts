@@ -206,6 +206,16 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
     async dropWalkIn(job: Job) {
       check(await sb.rpc('drop_walk_in', { p_job: job.id }));
     },
+    async remindPay(jobId: string) {
+      check(await sb.rpc('remind_payment', { p_job: jobId }));
+      kickNotify(sb);
+    },
+    async closeOffline(jobId: string) {
+      check(await sb.rpc('close_offline', { p_job: jobId }));
+    },
+    async withdrawExtra(extraId: string) {
+      check(await sb.rpc('withdraw_extra', { p_extra: extraId }));
+    },
 
     async checkIn(bookingId: string) {
       const id = check(await sb.rpc('check_in_booking', { p_booking: bookingId })) as string;

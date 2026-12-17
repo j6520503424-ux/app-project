@@ -90,6 +90,11 @@ function AnswerCard({ job, r }: { job: Job; r: Refund }) {
   const answer = (m: Mode, amt: number, text: string) =>
     run(async () => {
       if (m === 'refund' && !(await confirmAsk(`${won(amt)} 환불할까요?`, '손님 결제가 바로 취소되고, 되돌릴 수 없어요.', '환불하기'))) return;
+      if (
+        m === 'decline' &&
+        !(await confirmAsk('환불을 거절할까요?', `손님에게 이 말이 그대로 가요:\n“${text.trim()}”\n\n손님이 동의하지 않으면 맡김이 맡을 때·끝날 때 사진과 기록을 보고 정해요.`, '거절 보내기'))
+      )
+        return;
       setBusy(m);
       try {
         await answerRefund(job.id, m === 'refund' ? { type: 'refund', amount: amt, note: text } : { type: m, note: text });
@@ -113,7 +118,9 @@ function AnswerCard({ job, r }: { job: Job; r: Refund }) {
         <View style={s.quick}>
           <Btn label={`요청대로 ${won(asked)} 환불`} onPress={() => answer('refund', asked, REFUND_ANSWERS.refund)} busy={busy === 'refund'} disabled={!!busy} />
           <Btn label="무료로 다시 해 드릴게요" kind="line" onPress={() => answer('redo', 0, REFUND_ANSWERS.redo)} busy={busy === 'redo'} disabled={!!busy} />
-          <Btn label="원래 있던 상태예요 (맡을 때 사진)" kind="line" onPress={() => answer('decline', 0, REFUND_ANSWERS.decline)} busy={busy === 'decline'} disabled={!!busy} />
+          {r.reason === '맡긴 것이 상했어요' ? (
+            <Btn label="원래 있던 상태예요 (맡을 때 사진)" kind="line" onPress={() => answer('decline', 0, REFUND_ANSWERS.decline)} busy={busy === 'decline'} disabled={!!busy} />
+          ) : null}
           <Pressable onPress={() => setCustom(true)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
             <Text style={s.link}>금액이나 문구를 바꿔서 답하기</Text>
           </Pressable>

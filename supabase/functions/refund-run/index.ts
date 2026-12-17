@@ -21,7 +21,10 @@ Deno.serve(async () => {
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
   const { data, error } = await sb.rpc('claim_refunds', { p_limit: 20 });
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error('claim_refunds', error.message);
+    return Response.json({ error: '잠시 뒤에 다시 해 주세요.' }, { status: 500 });
+  }
   const rows = (data ?? []) as Claim[];
   let done = 0;
   let failed = 0;

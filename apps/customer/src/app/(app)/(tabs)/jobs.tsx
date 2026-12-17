@@ -23,7 +23,7 @@ export default function Jobs() {
     .filter((j) => j.stage < 4)
     .sort((a, b) => Number(!!pendingExtra(b) || b.stage === 3) - Number(!!pendingExtra(a) || a.stage === 3) || b.updatedAt.localeCompare(a.updatedAt));
   const done = jobs.filter((j) => j.stage >= 4).sort((a, b) => (b.payment?.paidAt ?? b.updatedAt).localeCompare(a.payment?.paidAt ?? a.updatedAt));
-  const noReview = done.filter((j) => !reviews.some((r) => r.jobId === j.id)).length;
+  const noReview = done.filter((j) => j.payment && !reviews.some((r) => r.jobId === j.id)).length;
 
   return (
     <Screen tabs>
@@ -112,7 +112,7 @@ export default function Jobs() {
           {noReview ? (
             <View style={s.tip}>
               <Ionicons name="gift-outline" size={16} color={C.accText} />
-              <Text style={s.tipT}>후기를 안 쓴 일이 {noReview}건 있어요. 쓰면 하나에 500P!</Text>
+              <Text style={s.tipT}>후기를 안 쓴 일이 {noReview}건 있어요. 가게마다 한 달에 한 번 500P를 드려요.</Text>
             </View>
           ) : null}
           {done.map((j, i) => {

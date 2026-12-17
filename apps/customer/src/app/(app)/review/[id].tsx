@@ -13,7 +13,7 @@ const MAX_PHOTOS = 5;
 
 const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
-/** 후기 쓰기: 별점 · 글(10자 이상) · 사진 → 500P. 포인트 지급 후기라고 표시된다. */
+/** 후기 쓰기: 별점 · 글(10자 이상) · 사진 → 500P (같은 가게는 한 달에 한 번). 포인트 지급 후기라고 표시된다. */
 export default function WriteReview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { jobs, shopOf, reviews, writeReview } = useMarket();
@@ -37,7 +37,7 @@ export default function WriteReview() {
       const got = await pickPhotos('library', true);
       if (got.length) setPhotos((p) => [...p, ...got].slice(0, MAX_PHOTOS));
     });
-  const pts = reviewPointsFor(j.payment.total);
+  const pts = reviewPointsFor(j.payment.total, { shopId: j.shopId, mine: reviews });
   const send = () =>
     run(async () => {
       setBusy(true);
@@ -111,7 +111,7 @@ export default function WriteReview() {
         <Text style={s.ptT}>
           {pts
             ? `후기를 쓰면 ${commas(pts)}P를 드려요. 결제 ${POINT_RULES.vestDays}일 뒤(${md(vestAt(j.payment.paidAt, j.payment.paidAt))})에 들어오고 1년 동안 쓸 수 있어요. 포인트를 받은 후기에는 “포인트 지급 후기”라고 함께 표시돼요. 별점과 상관없이 똑같이 드려요.`
-            : '무료로 받은 작업이라 후기 포인트는 없어요. 후기는 다른 손님에게 큰 도움이 돼요.'}
+            : j.payment.total > 0 ? '이 가게에서는 이번 달 후기 포인트를 이미 받았어요. 후기 포인트는 같은 가게에서 한 달에 한 번 드려요. 후기는 다른 손님에게 큰 도움이 돼요.' : '무료로 받은 작업이라 후기 포인트는 없어요. 후기는 다른 손님에게 큰 도움이 돼요.'}
         </Text>
       </View>
     </Screen>

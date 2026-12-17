@@ -81,6 +81,18 @@ export function createSupabaseAuth(sb: SupabaseClient, role: AppRole): AuthServi
     async signInWithApple(identityToken, nonce) {
       return say((await sb.auth.signInWithIdToken({ provider: 'apple', token: identityToken, nonce })).error);
     },
+    async marketing() {
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) return { agreed: false };
+      const { data } = await sb.from('consents').select('agreed, agreed_at').eq('user_id', u.user.id).eq('app', role).eq('key', 'marketing').order('agreed_at', { ascending: false }).limit(1).maybeSingle();
+      return data ? { agreed: !!data.agreed, at: data.agreed_at as string } : { agreed: false };
+    },
+    async setMarketing(agreed) {
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) return { ok: false, message: '다시 로그인해 주세요.' };
+      const { error } = await sb.from('consents').insert({ user_id: u.user.id, app: role, key: 'marketing', agreed });
+      return error ? { ok: false, message: '잠깐 문제가 생겼어요. 다시 시도해 주세요.' } : { ok: true };
+    },
     async signOut() {
       await sb.auth.signOut();
     },

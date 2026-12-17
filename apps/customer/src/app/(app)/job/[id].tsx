@@ -5,7 +5,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { confirmAsk, notify, run } from '@/features/notify';
+import { callShop, confirmAsk, run } from '@/features/notify';
 import { ExtraAsk, feedOf, PayBtn, Photos, ShopAvatar } from '@/features/feed';
 import { Empty, StageTrack, Stars } from '@/features/parts';
 import { RefundCards } from '@/features/refund';
@@ -38,7 +38,7 @@ export default function JobPage() {
       title={m.shop.name}
       footer={
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Btn label="가게에 전화" onPress={() => notify('가게에 전화', `${formatTel(m.shop.phone)}\n(시연판에서는 전화가 걸리지 않아요)`)} style={{ flex: 1 }} />
+          <Btn label="가게에 전화" onPress={() => callShop(m.shop.phone, formatTel(m.shop.phone))} style={{ flex: 1 }} />
           <Btn label="가게 보기" kind="line" onPress={() => router.push({ pathname: '/shop/[id]', params: { id: m.shop.id } })} style={{ flex: 1 }} />
         </View>
       }>
@@ -132,7 +132,14 @@ export default function JobPage() {
 
       <RefundCards j={j} />
 
-      {j.stage === 4 ? (
+      {j.offlineAt ? (
+        <View style={s.myRv}>
+          <Text style={s.secT}>가게에서 결제했어요</Text>
+          <Text style={s.meta}>맡김 밖(현금·가게 카드 단말기 등)에서 낸 것으로 가게가 닫았어요. 맡김 결제가 아니라 영수증·환불 요청·후기·포인트는 없어요. 결제 내용은 가게에 물어봐 주세요.</Text>
+        </View>
+      ) : null}
+
+      {j.stage === 4 && j.payment ? (
         mine ? (
           <View style={s.myRv}>
             <Text style={s.secT}>내가 쓴 후기</Text>
@@ -149,7 +156,7 @@ export default function JobPage() {
           <Pressable onPress={() => router.push({ pathname: '/review/[id]', params: { id: j.id } })} style={s.rvAsk} accessibilityRole="button">
             <Ionicons name="star" size={22} color="#f59f00" />
             <View style={{ flex: 1 }}>
-              <Text style={s.rvAskT}>{reviewPointsFor(j.payment?.total ?? 0) ? `어떠셨어요? 후기 쓰고 ${reviewPointsFor(j.payment?.total ?? 0)}P 받기` : '어떠셨어요? 후기를 남겨 주세요'}</Text>
+              <Text style={s.rvAskT}>{reviewPointsFor(j.payment?.total ?? 0, { shopId: j.shopId, mine: reviews }) ? `어떠셨어요? 후기 쓰고 ${reviewPointsFor(j.payment?.total ?? 0)}P 받기` : '어떠셨어요? 후기를 남겨 주세요'}</Text>
               <Text style={s.meta}>다른 손님이 가게를 고를 때 큰 도움이 돼요</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />
@@ -185,10 +192,10 @@ export default function JobPage() {
         </View>
         {decided.map((e) => (
           <View key={e.id} style={s.mRow}>
-            <Text style={[s.mK, e.status === 'declined' && s.off]}>
-              {e.title} {e.status === 'declined' ? '(안 함)' : ''}
+            <Text style={[s.mK, e.status !== 'approved' && s.off]}>
+              {e.title} {e.status === 'declined' ? '(안 함)' : e.status === 'withdrawn' ? '(가게가 거둔 요청)' : ''}
             </Text>
-            <Text style={[s.mV, e.status === 'declined' && s.off]}>{e.status === 'approved' ? `+${won(e.amount)}` : '0원'}</Text>
+            <Text style={[s.mV, e.status !== 'approved' && s.off]}>{e.status === 'approved' ? `+${won(e.amount)}` : '0원'}</Text>
           </View>
         ))}
         {j.payment?.usedPoints ? (
@@ -204,7 +211,7 @@ export default function JobPage() {
           </>
         ) : null}
         <View style={[s.mRow, s.mTot]}>
-          <Text style={s.mTK}>{j.stage === 4 ? '결제한 금액' : '지금까지 금액'}</Text>
+          <Text style={s.mTK}>{j.offlineAt ? '가게에서 결제' : j.stage === 4 ? '결제한 금액' : '지금까지 금액'}</Text>
           <Text style={s.mTV}>{won(j.payment ? paidOf(j.payment) : j.basePrice + approvedExtras(j))}</Text>
         </View>
         {j.payment && refunded ? (

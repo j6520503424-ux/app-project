@@ -17,7 +17,7 @@ export type ShopRow = {
   lat?: number | null; lng?: number | null;
   shop_menu?: { id: string; name: string; price: number; price_from: boolean; minutes: number; note: string; sort: number }[];
   shop_gallery?: { id: string; path: string; caption: string; sort: number }[];
-  shop_payout_accounts?: { bank: string; account: string; holder: string; bankbook_path: string | null } | { bank: string; account: string; holder: string; bankbook_path: string | null }[] | null;
+  shop_payout_accounts?: { bank: string; account: string; holder: string; bankbook_path: string | null; verified_at?: string | null } | { bank: string; account: string; holder: string; bankbook_path: string | null; verified_at?: string | null }[] | null;
 };
 export type BlockRow = { id: string; shop_id?: string; date: string; from_time: string | null; to_time: string | null; reason?: string };
 export type BookingRow = {
@@ -28,6 +28,7 @@ export type BookingRow = {
 export type JobRow = {
   id: string; shop_id: string; customer_phone: string; item: string; service: string; base_price: number; note: string; stage: number;
   booking_id: string | null; created_at: string; updated_at: string; walk_in?: boolean; minutes?: number;
+  closed_offline_at?: string | null; pay_reminds?: number; pay_reminded_at?: string | null;
   job_photos?: { id: string; kind: Photo['kind']; path: string; created_at: string }[];
   job_extras?: { id: string; title: string; amount: number; reason: string; alt: string; photo_path: string | null; status: Extra['status']; requested_at: string; decided_at: string | null }[];
   job_events?: { id: number; text: string; created_at: string }[];
@@ -95,7 +96,7 @@ export function toShop(r: ShopRow, files: Files, blocks: BlockRow[] = []): Shop 
     addressDetail: r.address_detail,
     bizNo: r.biz_no,
     ownerName: r.owner_name,
-    bankAccount: acc ? { bank: acc.bank, account: acc.account, holder: acc.holder } : { bank: '', account: '', holder: '' },
+    bankAccount: acc ? { bank: acc.bank, account: acc.account, holder: acc.holder, verifiedAt: acc.verified_at ?? undefined } : { bank: '', account: '', holder: '' },
     profile,
     createdAt: r.created_at,
     ...(r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : {}),
@@ -173,6 +174,9 @@ export async function toJobs(rows: JobRow[], files: Files, phone?: string): Prom
       bookingId: r.booking_id ?? undefined,
       walkIn: r.walk_in || undefined,
       minutes: r.minutes || undefined,
+      offlineAt: r.closed_offline_at ?? undefined,
+      payReminds: r.pay_reminds || undefined,
+      payRemindedAt: r.pay_reminded_at ?? undefined,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
     };

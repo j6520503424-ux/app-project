@@ -15,12 +15,12 @@ export default function MyReviews() {
   const { reviews, shopOf, jobs } = useMarket();
   const viewer = useViewer();
   const list = [...reviews].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const todo = jobs.filter((j) => j.stage >= 4 && !reviews.some((r) => r.jobId === j.id));
+  const todo = jobs.filter((j) => j.stage >= 4 && j.payment && !reviews.some((r) => r.jobId === j.id));
   return (
     <Screen onBack={() => router.back()} title={`내 후기 ${list.length}`}>
       {todo.length ? (
         <Pressable onPress={() => router.push({ pathname: '/review/[id]', params: { id: todo[0].id } })} style={s.todo} accessibilityRole="button">
-          <Text style={s.todoT}>아직 안 쓴 후기 {todo.length}건 · 쓰면 하나에 500P</Text>
+          <Text style={s.todoT}>아직 안 쓴 후기 {todo.length}건 · 가게마다 한 달에 한 번 500P</Text>
           <Text style={s.todoL}>쓰기 ›</Text>
         </Pressable>
       ) : null}

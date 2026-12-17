@@ -34,8 +34,8 @@ export function customerTimeline(j: Job, st: readonly string[]): { at: string; t
     const t = e.text;
     let text = t;
     let warn = false;
-    if (/^접수|^예약 손님 도착|^손님이 가게 QR로 접수/.test(t)) text = '맡겼어요';
-    else if (/기록을 손님에게 보냈어요/.test(t)) text = `${st[1]} · 사진 ${t.match(/사진 (\d+)장/)?.[1] ?? ''}장을 받았어요`;
+    if (/기록을 손님에게 보냈어요/.test(t)) text = `${st[1]} · 사진 ${t.match(/사진 (\d+)장/)?.[1] ?? ''}장을 받았어요`;
+    else if (/^접수|^예약 손님 도착|^손님이 가게 QR로 접수/.test(t)) text = '맡겼어요';
     else if (/시작 알림/.test(t)) text = `${st[2]} 시작`;
     else if (/^추가 작업 동의 요청 · (.+)$/.test(t)) {
       text = `사장님이 추가 작업을 물어봤어요 · ${t.replace(/^추가 작업 동의 요청 · /, '')}`;

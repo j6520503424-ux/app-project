@@ -12,7 +12,7 @@ import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
 import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
-import { canDropWalkIn, pendingExtra, totalOf, type AddressHit, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
+import { canDropWalkIn, PAY_REMIND, pendingExtra, remindBlock, totalOf, type AddressHit, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
 import { BANNED_MESSAGE, hasBannedWords } from './words';
 
 const uid = newId;
@@ -78,6 +78,12 @@ type Biz = {
   saveNote: (phone: string, memo: string) => Promise<void>;
   /** 가게 QR로 잘못 들어온 접수를 맡기 전에 지운다 */
   dropWalkIn: (jobId: string) => Promise<void>;
+  /** 완료 알림 뒤 결제하지 않은 손님에게 결제 요청을 다시 보낸다 (6시간에 한 번, 3번까지) */
+  remindPay: (jobId: string) => Promise<void>;
+  /** 손님이 맡김 밖에서 냈을 때 닫는다. 수수료·단골·후기·포인트에 들어가지 않는다. */
+  closeOffline: (jobId: string) => Promise<void>;
+  /** 손님이 답하기 전에 추가 작업 요청을 거둔다 */
+  withdrawExtra: (jobId: string, extraId: string) => Promise<void>;
   /** 예약 손님이 왔을 때. 맡은 일을 만들고 그 id를 돌려준다. */
   checkIn: (bookingId: string) => Promise<Job>;
   /** 손님 후기. 사장님은 답글(달기·고치기·지우기)과 신고만 한다. */
@@ -281,6 +287,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           if (j.stage >= 3) return j;
           if (j.stage === 0 && !j.photos.some((p) => p.kind === 'before')) throw new Error('맡을 때 사진을 1장 이상 찍어 주세요.');
           if (j.stage === 2 && pendingExtra(j)) throw new Error('손님이 추가 작업에 답하면 완료할 수 있어요.');
+          if (j.stage === 2 && !j.photos.some((p) => p.kind === 'after')) throw new Error('완료 사진을 1장 이상 찍어 주세요. 손님이 결제하기 전에 확인해요.');
           const next = (j.stage + 1) as Stage;
           const text =
             next === 1
@@ -412,6 +419,38 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         if (!canDropWalkIn(j)) throw new Error('이미 맡은 일이라 지울 수 없어요.');
         await store.dropWalkIn(j);
         await reloadJobs();
+      },
+      async remindPay(jobId) {
+        const j = latest.current.find((x) => x.id === jobId);
+        const why = j ? remindBlock(j) : '맡은 일을 찾지 못했어요.';
+        if (why) throw new Error(why);
+        if (store.remindPay && shop) {
+          await store.remindPay(jobId);
+          return reloadJobs();
+        }
+        await edit(jobId, (k) => ev({ ...k, payReminds: (k.payReminds ?? 0) + 1, payRemindedAt: now() }, `결제 요청을 다시 보냈어요 (${(k.payReminds ?? 0) + 1}/${PAY_REMIND.max})`));
+      },
+      async closeOffline(jobId) {
+        const j = latest.current.find((x) => x.id === jobId);
+        if (!j || j.stage !== 3 || j.payment || j.offlineAt) throw new Error('완료 알림을 보낸 일만 닫을 수 있어요.');
+        if (store.closeOffline && shop) {
+          await store.closeOffline(jobId);
+          return reloadJobs();
+        }
+        await edit(jobId, (k) => ev({ ...k, stage: 4, offlineAt: now() }, '가게가 맡김 밖에서 결제받고 닫았어요'));
+      },
+      async withdrawExtra(jobId, extraId) {
+        const j = latest.current.find((x) => x.id === jobId);
+        const e = j?.extras.find((x) => x.id === extraId);
+        if (!j || !e) throw new Error('추가 작업 요청을 찾지 못했어요.');
+        if (e.status !== 'pending') throw new Error('손님이 이미 답한 요청이에요.');
+        if (store.withdrawExtra && shop) {
+          await store.withdrawExtra(extraId);
+          return reloadJobs();
+        }
+        await edit(jobId, (k) =>
+          ev({ ...k, extras: k.extras.map((x) => (x.id === extraId ? { ...x, status: 'withdrawn' as const, decidedAt: now() } : x)) }, `추가 작업 요청을 거뒀어요 · ${e.title}`),
+        );
       },
       async checkIn(bookingId) {
         const b = findB(bookingId);

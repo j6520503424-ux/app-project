@@ -4,6 +4,7 @@
 //   SOLAPI_API_KEY        솔라피 API Key
 //   SOLAPI_API_SECRET     솔라피 API Secret
 //   SOLAPI_SENDER         솔라피에 등록한 발신번호 (숫자만, 예: 01012345678)
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Webhook } from 'npm:standardwebhooks@1.0.0';
 
 type HookPayload = { user: { phone?: string }; sms: { otp: string } };
@@ -51,6 +52,17 @@ Deno.serve(async (req) => {
 
   const to = toLocal(payload.user.phone ?? '');
   if (!/^01\d{8,9}$/.test(to)) return fail(400, '국내 휴대폰 번호가 아니에요');
+
+  // 한 번호에 1시간 5번 · 하루 10번까지 (문자 요금 폭탄 막기). SUPABASE_URL · SERVICE_ROLE_KEY 는 Supabase가 넣어 준다.
+  try {
+    const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+    const { data: ok, error } = await sb.rpc('otp_allow', { p_phone: to });
+    if (error) throw error;
+    if (!ok) return fail(429, '인증번호를 너무 자주 요청했어요. 잠시 뒤에 다시 해 주세요.');
+  } catch (e) {
+    console.error('otp_allow', e);
+    return fail(503, '잠시 뒤에 다시 해 주세요.');
+  }
 
   try {
     const res = await fetch('https://api.solapi.com/messages/v4/send', {

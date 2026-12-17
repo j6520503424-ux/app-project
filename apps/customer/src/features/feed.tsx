@@ -1,4 +1,4 @@
-import { colors as C, commas, industryOf, paidOf, totalOf, withDefaults, won, type Extra, type Job, type MarketShop } from '@matgim/core';
+import { colors as C, commas, industryOf, noteIsRequest, paidOf, totalOf, withDefaults, won, type Extra, type Job, type MarketShop } from '@matgim/core';
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -24,10 +24,11 @@ export function feedOf(j: Job, m: MarketShop): Msg[] {
   for (const e of j.events) {
     const t = e.text;
     const at = e.at;
-    if (/^손님이 가게 QR로 접수/.test(t)) out.push({ kind: 'me', at, text: `가게 QR로 접수했어요 · ${j.item} · ${j.service}${j.note ? `\n${j.note}` : ''}` });
+    // '접수 기록을 손님에게 보냈어요'도 '접수'로 시작하므로 기록 보냄을 먼저 본다
+    if (/기록을 손님에게 보냈어요/.test(t))
+      out.push({ kind: 'shop', at, text: `맡을 때 상태를 사진 ${before.length}장으로 남겼어요.${j.note && !noteIsRequest(j) ? `\n원래 있던 것: ${j.note}` : ''}`, photos: before });
+    else if (/^손님이 가게 QR로 접수/.test(t)) out.push({ kind: 'me', at, text: `가게 QR로 접수했어요 · ${j.item} · ${j.service}${j.note ? `\n${j.note}` : ''}` });
     else if (/^접수|^예약 손님 도착/.test(t)) out.push({ kind: 'shop', at, text: `${j.item} 맡았어요. ${j.service} 잘 해 드릴게요.` });
-    else if (/기록을 손님에게 보냈어요/.test(t))
-      out.push({ kind: 'shop', at, text: `맡을 때 상태를 사진 ${before.length}장으로 남겼어요.${j.note ? `\n원래 있던 것: ${j.note}` : ''}`, photos: before });
     else if (/시작 알림/.test(t)) out.push({ kind: 'shop', at, text: `${st[2]} 시작할게요.` });
     else if (/^추가 작업 동의 요청/.test(t)) {
       const x = j.extras[nx++];
@@ -117,7 +118,7 @@ export function ExtraAsk({ j, x, onNo }: { j: Job; x: Extra; onNo: () => void })
           </Pressable>
         </View>
       ) : (
-        <Text style={[s.xDone, x.status === 'approved' && { color: '#2b8a3e' }]}>{x.status === 'approved' ? '✓ 동의했어요' : '안 하기로 했어요'}</Text>
+        <Text style={[s.xDone, x.status === 'approved' && { color: '#2b8a3e' }]}>{x.status === 'approved' ? '✓ 동의했어요' : x.status === 'withdrawn' ? '가게가 요청을 거뒀어요' : '안 하기로 했어요'}</Text>
       )}
     </View>
   );

@@ -464,7 +464,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
           if (!mine) throw new Error('후기는 올렸는데 목록을 새로 불러오지 못했어요.');
           return mine;
         }
-        const pts = reviewPointsFor(j.payment?.total ?? 0);
+        const pts = reviewPointsFor(j.payment?.total ?? 0, { shopId: s.shop.id, mine: (ref.current?.shops ?? []).flatMap((k) => k.reviews.filter((r) => r.customerPhone === me)) });
         const at = now();
         const r: Review = { id: uid(), shopId: s.shop.id, jobId: j.id, customerPhone: me, rating: x.rating, text: x.text.trim(), photos: x.photos, service: j.service, createdAt: now(), points: pts || undefined };
         await change((d2) => ({

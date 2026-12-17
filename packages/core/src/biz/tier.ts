@@ -1,7 +1,7 @@
 /**
  * 사장님 등급. 수수료는 카드 결제 수수료(결제대행사)까지 포함한 값이다. 처음엔 5%, 단골을 모을수록 내려간다.
  * 카드 수수료는 맡김이 이 안에서 낸다 (카드 요율이 낮을 때 남는 차액은 맡김 몫).
- * 단골 = 가게 QR이나 맡김 링크로 연결된 손님 수, 후기 = 맡김 결제 뒤 남긴 후기 수.
+ * 단골 = 맡김으로 결제한 서로 다른 손님 수 (사장님 본인·전액 환불 제외), 후기 = 맡김 결제 뒤 남긴 후기 수.
  */
 export type TierId = 'basic' | 'silver' | 'gold';
 
@@ -21,19 +21,22 @@ export const PAYOUT_TEXT = '2주에 한 번 정산 (격주 수요일)';
 export const TIERS: Tier[] = [
   { id: 'basic', name: '기본', rate: 0.05, regulars: 0, reviews: 0, payoutText: PAYOUT_TEXT, perk: '입점비·월 사용료 없음 · 카드 수수료 포함' },
   { id: 'silver', name: '실버', rate: 0.045, regulars: 10, reviews: 0, payoutText: PAYOUT_TEXT, perk: '수수료 4.5% (카드 수수료 포함)' },
-  { id: 'gold', name: '골드', rate: 0.04, regulars: 30, reviews: 20, payoutText: PAYOUT_TEXT, perk: '수수료 4.0% (카드 수수료 포함) · 동네 목록 위쪽 노출 · 맡김 인증 배지' },
+  { id: 'gold', name: '골드', rate: 0.04, regulars: 30, reviews: 20, payoutText: PAYOUT_TEXT, perk: '수수료 4.0% (카드 수수료 포함) · 맡김 인증 배지' },
 ];
 
 export type ShopStats = { regulars: number; reviews: number };
 
 /**
  * 등급 숫자 세는 법 (사장님 앱·손님 앱이 같은 식을 쓴다).
- * 단골 = 맡김으로 일을 맡긴 서로 다른 손님 번호, 후기 = 맡김이 가리지 않은 후기.
- * 서버가 붙으면 서버가 이 식으로 한 번만 센다.
+ * 단골 = 맡김으로 결제한 서로 다른 손님 번호 (전액 환불된 결제는 빼요), 후기 = 맡김이 가리지 않은 후기.
+ * 서버가 붙으면 서버가 이 식으로 한 번만 센다 (사장님 본인 번호도 뺀다).
  */
-export function statsOf(jobs: { stage: number; customerPhone: string }[], reviews: { report?: { status: string } }[]): ShopStats {
+export function statsOf(
+  jobs: { customerPhone: string; payment?: { total: number; refunded?: number } }[],
+  reviews: { report?: { status: string } }[],
+): ShopStats {
   return {
-    regulars: new Set(jobs.filter((j) => j.stage >= 1).map((j) => j.customerPhone)).size,
+    regulars: new Set(jobs.filter((j) => j.payment && (j.payment.refunded ?? 0) < j.payment.total).map((j) => j.customerPhone)).size,
     reviews: reviews.filter((r) => r.report?.status !== 'hidden').length,
   };
 }

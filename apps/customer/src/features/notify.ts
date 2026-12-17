@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Linking, Alert, Platform } from 'react-native';
 
 /** 웹에서는 Alert가 뜨지 않아 window.alert로 대신한다. */
 export function notify(title: string, msg?: string) {
@@ -25,4 +25,11 @@ export function confirmAsk(title: string, msg: string, ok = '확인'): Promise<b
       { text: ok, style: 'destructive', onPress: () => res(true) },
     ]),
   );
+}
+
+/** 가게에 전화: 전화 앱을 연다. 열 수 없는 기기(PC 웹 등)면 번호를 보여 준다. */
+export function callShop(phone: string, shown: string) {
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return notify('가게에 전화', '가게 전화번호가 아직 없어요.');
+  Linking.openURL(`tel:${digits}`).catch(() => notify('가게에 전화', shown));
 }

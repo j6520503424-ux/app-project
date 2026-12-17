@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Card, colors as C, commas, H, nextPayout, nextTierOf, Note, payoutItems, pct, Row, Screen, TIERS, useBiz, won, type Job, type PayoutItem } from '@matgim/core';
+import { Card, colors as C, commas, H, nextPayout, nextTierOf, Note, payoutItems, pct, Row, Screen, TIERS, useAuth, useBiz, won, type Job, type PayoutItem } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: '
 
 export default function Settle() {
   const { shop, jobs, tier, stats } = useBiz();
+  const { auth } = useAuth();
   // 0 = 이번 달, -1 = 지난달 …
   const [off, setOff] = useState(0);
   if (!shop) return null;
@@ -52,6 +53,7 @@ export default function Settle() {
         {next.sum < 0 ? <Text style={s.sub}>환불이 더 많아 이번엔 입금이 없고, 남은 {won(-next.sum)}은 다음 입금에서 빼요.</Text> : null}
         <Text style={s.sub}>
           {tier.payoutText} · {acc.bank} {acc.account.slice(-4).padStart(8, '*')} ({acc.holder})
+          {!auth.demo && acc.account && !acc.verifiedAt ? ' · 맡김이 계좌 확인 중 (확인되면 정산이 나가요)' : ''}
         </Text>
       </Card>
 
@@ -83,7 +85,7 @@ export default function Settle() {
       {off === 0 && tier.id !== 'gold' && total > 0 ? (
         <Card tone="acc">
           <Text style={s.tipT}>골드였다면 이번 달 수수료 {won(saved)} 아꼈어요</Text>
-          <Text style={s.tipB}>{up ? `${up.tier.name}까지 ${up.needs.join(', ')} 남았어요. 가게 QR로 단골을 모아 보세요.` : ''}</Text>
+          <Text style={s.tipB}>{up ? `${up.tier.name}까지 ${up.needs.join(', ')} 남았어요. 가게 QR로 손님을 연결하고 맡김으로 결제받으면 단골이 늘어요.` : ''}</Text>
         </Card>
       ) : null}
 

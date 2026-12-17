@@ -43,6 +43,10 @@ export interface BizStore {
   checkIn?(bookingId: string): Promise<string>;
   /** 가게 QR 접수를 맡기 전에 지운다 (잘못 들어온 접수) */
   dropWalkIn(job: Job): Promise<void>;
+  /** 실제 서버: 결제 요청 다시 보내기 · 맡김 밖에서 받고 닫기 · 추가 작업 요청 거두기 (시연판은 앱 안에서 바꾼다) */
+  remindPay?(jobId: string): Promise<void>;
+  closeOffline?(jobId: string): Promise<void>;
+  withdrawExtra?(extraId: string): Promise<void>;
   /** 실제 서버: 주소 검색 (카카오 로컬). 시연판에는 없어서 주소를 직접 적는다. */
   searchAddress?(q: string): Promise<AddressHit[]>;
   /** 시연판만: 다른 업종의 시연 가게로 바꾼다 (지금 시연 데이터는 지워진다) */
@@ -119,7 +123,7 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       await AsyncStorage.setItem(k('reviews', r.shopId), JSON.stringify(all));
     },
     async stats(shopId) {
-      // 손님 앱 연결 전: 맡김으로 일을 맡긴 서로 다른 손님 번호를 단골로 센다.
+      // 시연판: 맡김으로 결제한 서로 다른 손님 번호를 단골로 센다.
       const jobs = await read<Job[]>(k('jobs', shopId), []);
       const reviews = await read<Review[]>(k('reviews', shopId), []);
       return statsOf(jobs, reviews);

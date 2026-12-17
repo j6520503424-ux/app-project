@@ -1,5 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  openRefund,
+  reviewPointsFor,
+  refundLabel,
   byTime, colors as C, commas, dateLabel, DemoBadge, INVITE_RULES, pendingExtra, Pill, Screen, totalOf, useAuth, useMarket, withDefaults, won,
   type Booking, type Job, type MarketShop,
 } from '@matgim/core';
@@ -29,7 +32,7 @@ export default function Home() {
     .sort((a, b) => Number(!!pendingExtra(b) || b.stage === 3) - Number(!!pendingExtra(a) || a.stage === 3) || b.updatedAt.localeCompare(a.updatedAt));
   const upcoming = bookings.filter((b) => UPCOMING.includes(b.status)).sort(byTime);
   const done = jobs.filter((j) => j.stage >= 4);
-  const noReview = done.filter((j) => !reviews.some((r) => r.jobId === j.id));
+  const noReview = done.filter((j) => j.payment && !reviews.some((r) => r.jobId === j.id));
 
   // 내가 답해야 하는 것
   const todos: Todo[] = [];
@@ -39,6 +42,12 @@ export default function Home() {
     if (!m) continue;
     if (x) todos.push({ key: 'x' + j.id, icon: 'alert-circle', tone: 'warn', title: x.title, amount: `+${won(x.amount)}`, sub: `추가 작업 동의 · ${m.shop.name}`, thumb: x.photoUri ?? cover(j, m), cta: '답하기', href: { pathname: '/extra/[id]', params: { id: j.id } } });
     else if (j.stage === 3) todos.push({ key: 'p' + j.id, icon: 'card', tone: 'ok', title: '작업이 끝났어요', amount: won(totalOf(j)), sub: `${m.shop.name} · ${j.item}`, thumb: cover(j, m), cta: '결제', href: { pathname: '/pay/[id]', params: { id: j.id } } });
+  }
+  for (const j of done) {
+    const m = shopOf(j.shopId);
+    const r = openRefund(j);
+    if (m && r && (r.status === 'redo' || r.status === 'declined'))
+      todos.push({ key: 'r' + j.id, icon: 'receipt', tone: 'acc', title: refundLabel(r, 'customer').title, amount: won(r.asked), sub: `환불 요청 · ${m.shop.name}`, thumb: cover(j, m), cta: '답하기', href: { pathname: '/job/[id]', params: { id: j.id } } });
   }
   for (const b of upcoming.filter((k) => k.status === 'proposed')) {
     const m = shopOf(b.shopId);
@@ -171,7 +180,7 @@ export default function Home() {
         <Pressable onPress={() => router.push({ pathname: '/review/[id]', params: { id: noReview[0].id } })} style={s.rv} accessibilityRole="button">
           <Ionicons name="gift-outline" size={20} color={C.accText} />
           <View style={{ flex: 1 }}>
-            <Text style={s.rvT}>후기 쓰고 500P 받기</Text>
+            <Text style={s.rvT}>{reviewPointsFor(noReview[0].payment?.total ?? 0, { shopId: noReview[0].shopId, mine: reviews }) ? `후기 쓰고 ${reviewPointsFor(1)}P 받기` : '후기 남기기'}</Text>
             <Text style={s.rvS} numberOfLines={1}>
               {shopOf(noReview[0].shopId)?.shop.name} · {noReview[0].service}
               {noReview.length > 1 ? ` 외 ${noReview.length - 1}건` : ''}
