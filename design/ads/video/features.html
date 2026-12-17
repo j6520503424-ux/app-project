@@ -74,6 +74,22 @@ h2{font-size:76px;font-weight:800;line-height:1.2;letter-spacing:-.03em;margin:2
 .tier .r{font-size:64px;font-weight:800;letter-spacing:-.03em}
 .tier.on{border-color:var(--brand);background:#fff4ee}
 .tier.on .r{color:var(--brand)}
+/* 7 현장 접수 */
+.qrrow{display:flex;gap:26px;align-items:center}
+.qr{flex:none;width:150px;height:150px;border-radius:24px;background:var(--brand);display:grid;place-items:center;opacity:0}
+.qr div{width:104px;height:104px;background:#fff;border-radius:10px;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:10px}
+.qr i{background:var(--ink);border-radius:2px}.qr i.o{background:transparent}
+.qrrow b{display:block;font-size:38px;font-weight:800;line-height:1.25}
+.qrrow span{display:block;font-size:28px;color:#6b7078;margin-top:6px}
+.walk{margin-top:28px;display:flex;gap:20px;align-items:center;background:var(--ink);color:#fff;border-radius:26px;padding:24px 28px;opacity:0}
+.walk b{display:block;font-size:34px}.walk span{display:block;font-size:27px;color:#b7bcc4;margin-top:2px}
+.lock{margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lock div{height:110px;border-radius:22px;border:2px solid #e3e6ea;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:36px;font-weight:700}
+.lock div small{font-size:24px;font-weight:700;display:none}
+.lock div.on{background:#f1f2f4;border-color:#f1f2f4;color:#a9aeb5}
+.lock div.on small{display:block;color:var(--brand)}
+body.feed #f7 .card{padding:30px}body.feed .qr{width:120px;height:120px}body.feed .qr div{width:84px;height:84px;padding:8px;gap:2px}
+body.feed .lock div{height:92px}body.feed .walk{margin-top:20px}
 /* cta */
 #cta{background:var(--brand)}
 #cta .safe{align-items:center;text-align:center}
@@ -96,7 +112,7 @@ body.feed .bars{top:34px}
   <div class="safe" style="justify-content:flex-start">
     <span class="chip"><i><img src="mark-white.png" style="width:66%;height:66%"></i>맡김 사장님</span>
     <h1><span class="ln">사장님 앱</span><span class="ln">하나로</span><span class="ln em">이게 다 돼요</span></h1>
-    <div class="list"><span>예약</span><span>사진 기록</span><span>추가금 동의</span><span>완료·결제</span><span>정산</span></div>
+    <div class="list"><span>예약</span><span>사진 기록</span><span>추가금 동의</span><span>완료·결제</span><span>정산</span><span>현장 접수</span></div>
   </div>
 </div>
 
@@ -191,6 +207,19 @@ body.feed .bars{top:34px}
   </div>
 </div>
 
+<div class="sc white" id="f7">
+  <div class="safe">
+    <span class="no"><b>07</b>현장 접수</span>
+    <h2><span class="ln">예약 없이 온 손님은</span><span class="ln">가게 QR로 접수</span></h2>
+    <div class="card">
+      <div class="qrrow"><div class="qr"><div><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i class="o"></i><i></i><i></i><i></i><i></i><i class="o"></i><i></i><i></i><i class="o"></i></div></div><div><b>손님이 가게 QR을 찍으면<br>맡김 앱에서 바로 접수</b><span>가게에 붙여 둔 QR 하나면 돼요</span></div></div>
+      <div class="walk"><div class="ok">✓</div><div><b>새 현장 접수 · 10:07</b><span>손세차 + 실내 청소 · 60분</span></div></div>
+      <div class="lock"><div>10:00<small>현장 접수</small></div><div>10:30<small>현장 접수</small></div><div>11:00</div></div>
+    </div>
+    <div class="foot">작업 시간만큼 앱 예약 칸이 잠겨서<br>예약과 겹치지 않아요</div>
+  </div>
+</div>
+
 <div class="sc" id="cta">
   <div class="safe">
     <div class="logo"><i><img src="symbol-orange.svg" style="width:70%;height:70%"></i>맡김 사장님</div>
@@ -205,8 +234,8 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const back = (x) => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-const ids = ['h', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'cta'];
-const LEN = [3.0, 4.0, 4.0, 4.4, 4.4, 3.6, 3.6, 3.6];
+const ids = ['h', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'cta'];
+const LEN = [3.0, 4.0, 4.0, 4.4, 4.4, 3.6, 3.6, 4.6, 3.6];
 const S = []; LEN.reduce((a, l) => (S.push([a, a + l]), a + l), 0);
 const DUR = S[S.length - 1][1];
 $('#bars').innerHTML = ids.map(() => '<i><b></b></i>').join('');
@@ -251,8 +280,11 @@ function render(t) {
   // 6 등급
   { const a = S[6][0], s = std('f6', t, a, 0); const ts = $$('.tier', s); ts.forEach((el, i) => { pop(el, t, a + 0.9 + i * 0.25, 40); });
     const lvl = t > a + 2.6 ? 2 : t > a + 2.0 ? 1 : 0; ts.forEach((el, i) => el.classList.toggle('on', i === lvl)); pop($('.foot', s), t, a + 2.9, 30); }
+  // 7 현장 접수
+  { const a = S[7][0], s = std('f7', t, a, 0.9, 3.4); popin($('.qr', s), t, a + 1.2); popin($('.walk', s), t, a + 1.9);
+    $$('.lock div', s).forEach((d, i) => { pop(d, t, a + 1.3 + i * 0.12, 20); d.classList.toggle('on', i < 2 && t > a + 2.5 + i * 0.25); }); }
   // cta
-  { const a = S[7][0], s = $('#cta'); pop($('.logo', s), t, a + 0.25); pop($('h2', s), t, a + 0.5); pop($('p', s), t, a + 0.85);
+  { const a = S[8][0], s = $('#cta'); pop($('.logo', s), t, a + 0.25); pop($('h2', s), t, a + 0.5); pop($('p', s), t, a + 0.85);
     const c = $('.cta', s), p = back((t - (a + 1.2)) / 0.5); c.style.opacity = clamp((t - (a + 1.2)) / 0.2);
     c.style.transform = `scale(${(0.8 + 0.2 * p) * (t > a + 1.9 ? 1 + 0.03 * Math.sin((t - a - 1.9) * 5) : 1)})`; }
 }

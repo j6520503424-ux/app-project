@@ -40,7 +40,8 @@ body{width:var(--W);height:var(--H);overflow:hidden;font-family:P;word-break:kee
 .foot{margin-top:56px;font-size:44px;font-weight:700;color:#4b5058;opacity:0}
 /* 4 */
 #s4{background:#fff;color:#17191c}
-.chk{display:flex;gap:26px;align-items:center;margin-top:46px;opacity:0}
+.chk{display:flex;gap:26px;align-items:center;margin-top:40px;opacity:0}
+body.feed .chk{margin-top:26px}
 .chk .c{flex:none;width:76px;height:76px;border-radius:24px;background:var(--brand);display:grid;place-items:center}
 .chk .c svg{width:44px;height:44px}
 .chk p{font-size:50px;font-weight:700;line-height:1.3;letter-spacing:-.02em}
@@ -105,6 +106,7 @@ body{width:var(--W);height:var(--H);overflow:hidden;font-family:P;word-break:kee
     <h2 class="ln">전화 안 받아도<br>예약은 알아서</h2>
     <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>쉬는 시간·막은 시간은<br>알아서 피해요</p></div>
     <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>노쇼 잦은 손님은<br>사장님이 보고 받아요</p></div>
+    <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>예약 없이 온 손님은 가게 QR로<small>접수한 시간만큼 예약 칸이 잠겨 안 겹쳐요</small></p></div>
     <div class="chk"><div class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><p>새 예약은 문자로 알려 드려요<small>작업 끝나고 확인하면 돼요</small></p></div>
   </div>
 </div>
@@ -134,8 +136,8 @@ const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const back = (x) => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const seg = (t, a, d) => ease((t - a) / d);
 // 장면 시작·끝 (초)
-const S = [[0, 3.2], [3.2, 6.6], [6.6, 10.4], [10.4, 13.4], [13.4, 15.8], [15.8, 19]];
-const DUR = 19;
+const S = [[0, 3.2], [3.2, 6.6], [6.6, 10.4], [10.4, 14.6], [14.6, 17.0], [17.0, 20.2]];
+const DUR = 20.2;
 function pop(el, t, a, dy = 40) { const p = ease((t - a) / 0.45); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px)`; }
 function render(t) {
   $$('.sc').forEach((el, i) => {
@@ -164,8 +166,8 @@ function render(t) {
     const ts = $('#toast'); const p = back((t - (a + 2.35)) / 0.5); ts.style.opacity = clamp((t - (a + 2.35)) / 0.2); ts.style.transform = `translateY(${(1 - p) * 40}px) scale(${0.9 + 0.1 * p})`;
     pop($('#foot3'), t, a + 2.8); }
   // 4
-  { const s = $('#s4'), a = S[3][0]; pop($('h2', s), t, a + 0.3); $$('.chk', s).forEach((el, i) => { pop(el, t, a + 0.8 + i * 0.55, 50);
-      const c = $('.c', el), p = back((t - (a + 0.9 + i * 0.55)) / 0.45); c.style.transform = `scale(${p})`; }); }
+  { const s = $('#s4'), a = S[3][0]; pop($('h2', s), t, a + 0.3); $$('.chk', s).forEach((el, i) => { pop(el, t, a + 0.8 + i * 0.6, 50);
+      const c = $('.c', el), p = back((t - (a + 0.9 + i * 0.6)) / 0.45); c.style.transform = `scale(${p})`; }); }
   // 5
   { const s = $('#s5'), a = S[4][0]; $$('.stat', s).forEach((el, i) => { const p = back((t - (a + 0.3 + i * 0.5)) / 0.5); el.style.opacity = clamp((t - (a + 0.3 + i * 0.5)) / 0.2); el.style.transform = `translateX(${(1 - p) * -80}px)`; }); }
   // 6
