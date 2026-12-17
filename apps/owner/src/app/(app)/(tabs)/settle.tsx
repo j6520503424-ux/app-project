@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Card, colors as C, H, nextTierOf, Note, pct, Row, Screen, TIERS, useBiz, won, type Job } from '@matgim/core';
+import { Card, colors as C, commas, H, nextTierOf, Note, pct, Row, Screen, TIERS, useBiz, won, type Job } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -31,6 +31,7 @@ export default function Settle() {
   const waitList = thisMonth.filter((j) => day(new Date(j.payment.payoutOn)) >= today);
   const doneList = thisMonth.filter((j) => day(new Date(j.payment.payoutOn)) < today);
   const sum = (k: 'total' | 'fee' | 'payout') => thisMonth.reduce((a, j) => a + j.payment[k], 0);
+  const ptSum = thisMonth.reduce((a, j) => a + (j.payment.usedPoints ?? 0), 0);
   const gold = TIERS[TIERS.length - 1];
   const saved = sum('total') * (tier.rate - gold.rate);
   const next = nextTierOf(stats);
@@ -62,6 +63,7 @@ export default function Settle() {
       </View>
       <Card>
         <Row k={`맡김 결제 ${thisMonth.length}건`} v={won(sum('total'))} />
+        {ptSum ? <Row k="└ 그중 손님 포인트 (맡김 부담)" v={won(ptSum)} tone="mut" /> : null}
         <Row k={off === 0 ? `맡김 수수료 (${tier.name} ${pct(tier.rate)})` : '맡김 수수료'} v={`− ${won(sum('fee'))}`} tone="mut" />
         <View style={s.hr} />
         <Row k="입금액" v={won(sum('payout'))} strong />
@@ -105,7 +107,7 @@ function PayRow({ j, wait }: { j: Job & { payment: NonNullable<Job['payment']> }
         <Text style={[s.amt, wait && { color: C.accText }]}>{won(j.payment.payout)}</Text>
       </View>
       <Text style={s.meta}>
-        {j.service} · 결제 {won(j.payment.total)} · 수수료 {won(j.payment.fee)} ({pct(j.payment.rate)})
+        {j.service} · 결제 {won(j.payment.total)}{j.payment.usedPoints ? ` (포인트 ${commas(j.payment.usedPoints)}P 포함)` : ''} · 수수료 {won(j.payment.fee)} ({pct(j.payment.rate)})
       </Text>
       <Text style={s.meta}>
         {wait ? `${md(j.payment.payoutOn)} 입금 예정` : `${md(j.payment.payoutOn)} 입금됨`} · 결제 {md(j.payment.paidAt)}

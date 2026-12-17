@@ -1,5 +1,5 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
-import { dateLabel, storage, won, type Booking, type Job, type Review } from '@matgim/core';
+import { commas, dateLabel, storage, won, type Booking, type Job, type Review } from '@matgim/core';
 import type { Href } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -59,7 +59,7 @@ export function ownerInbox(jobs: Job[], bookings: Booking[], reviews: Review[]):
         icon: 'card',
         tone: 'ok',
         title: '손님이 결제했어요',
-        body: `${head(j.item || j.service)} · ${won(j.payment.total)} · ${md(j.payment.payoutOn)} 입금 예정`,
+        body: `${head(j.item || j.service)} · ${won(j.payment.total)}${j.payment.usedPoints ? ` (포인트 ${commas(j.payment.usedPoints)}P 포함)` : ''} · ${md(j.payment.payoutOn)} 입금 예정`,
         href,
       });
   }

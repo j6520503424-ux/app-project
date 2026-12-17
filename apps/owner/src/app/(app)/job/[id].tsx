@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, Card, colors as C, customerHistory, dateLabel, industryOf, maskKrPhone, Note, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
+  approvedExtras, Btn, Card, colors as C, commas, customerHistory, dateLabel, industryOf, maskKrPhone, Note, paidOf, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
   type Extra, type PhotoKind,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -185,6 +185,14 @@ export default function JobDetail() {
           <Text style={s.payS}>
             결제 {won(job.payment.total)} − 맡김 수수료 {pct(job.payment.rate)} {won(job.payment.fee)} → {shop.bankAccount.bank} {shop.bankAccount.account.slice(-4).padStart(8, '*')}
           </Text>
+          {job.payment.usedPoints ? (
+            <View style={s.ptNote}>
+              <Text style={s.ptNoteT}>
+                손님 결제 {won(paidOf(job.payment))} + 맡김 포인트 {commas(job.payment.usedPoints)}P
+              </Text>
+              <Text style={s.payS}>포인트로 낸 {won(job.payment.usedPoints)}은 맡김이 채워서 같이 입금해요. 사장님 입금액은 줄지 않아요.</Text>
+            </View>
+          ) : null}
         </Card>
       ) : null}
 
@@ -313,6 +321,8 @@ const s = StyleSheet.create({
   payK: { fontSize: 13, color: '#c9cbd1' },
   payV: { fontSize: 26, fontWeight: '800', color: '#fff' },
   payS: { fontSize: 13, color: '#c9cbd1', lineHeight: 19 },
+  ptNote: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)', gap: 2 },
+  ptNoteT: { fontSize: 14, fontWeight: '700', color: '#fff' },
   logHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   logSub: { fontSize: 12, color: C.mut },
   log: { borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#fff' },

@@ -12,7 +12,7 @@ type Seed = (ownerId: string, industry?: IndustryId) => { shop: Shop; jobs: Job[
 export type Notes = Record<string, string>;
 
 /** 시연 데이터 모양이 바뀌면 올린다. 예전 시연 가게는 새 시연 데이터로 바뀐다. */
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 
 /**
  * 가게·맡은 일 저장소. 지금은 폰 안(AsyncStorage)에 저장하고,
