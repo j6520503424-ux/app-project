@@ -4,7 +4,7 @@ import type { BizStore, Notes } from '../biz/store';
 import type { AddressHit, Job, Shop } from '../biz/types';
 import { newId, isUuid } from '../id';
 import { createFiles, kickNotify, kickRefund } from './files';
-import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toReview, toShop, type BlockRow, type BookingRow, type JobRow, type ReviewRow, type Sb, type ShopRow } from './rows';
+import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toQuotes, toReview, toShop, type BlockRow, type BookingRow, type JobRow, type QuoteRow, type ReviewRow, type Sb, type ShopRow } from './rows';
 
 /**
  * 사장님 앱 저장소 (실제 서버). 폰 안 저장소(createLocalBizStore)와 같은 모양이라 화면은 그대로 쓴다.
@@ -100,6 +100,7 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
             booking_seats: (b.seats ?? []).map((x) => ({ id: x.id, name: x.name, count: x.count, day_cap: x.dayCap ?? null })), booking_buffer: b.buffer ?? 0,
             booking_break_from: b.breakFrom || null, booking_break_to: b.breakTo || null, booking_reply_hours: b.replyHours,
             booking_remind_day_before: b.remindDayBefore, booking_remind_hour_before: b.remindHourBefore, booking_noshow_guard: b.noshowGuard,
+            quote_on: p.quote ?? null,
           })
           .eq('id', shop.id),
       );
@@ -137,6 +138,30 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
     },
 
     listJobs,
+
+    async listQuotes(shopId) {
+      const rows = check(await sb.from('quotes').select('*').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(300)) as QuoteRow[];
+      return toQuotes(rows, files);
+    },
+    async saveQuote() {
+      throw new Error('견적은 서버 함수로 바꿔요.');
+    },
+    async quoteVisit(id, date, time, note) {
+      check(await sb.rpc('quote_visit', { p_quote: id, p_date: date, p_time: time, p_note: note.trim() }));
+      kickNotify(sb);
+    },
+    async quoteSend(id, d) {
+      const items = d.items.map((l) => ({ name: l.name.trim(), amount: l.amount })).filter((l) => l.name);
+      const total = check(
+        await sb.rpc('quote_send', { p_quote: id, p_items: items, p_start: d.startDate || null, p_days: d.days || null, p_valid_days: d.validDays, p_note: d.note.trim() }),
+      ) as number;
+      kickNotify(sb);
+      return total;
+    },
+    async quoteClose(id, reason) {
+      check(await sb.rpc('quote_close', { p_quote: id, p_reason: reason.trim() }));
+      kickNotify(sb);
+    },
 
     async saveJob(job) {
       const was = seen.get(job.id);

@@ -3,7 +3,7 @@ import {
   openRefund,
   reviewPointsFor,
   refundLabel,
-  byTime, colors as C, commas, dateLabel, DemoBadge, INVITE_RULES, pendingExtra, Pill, Screen, totalOf, useAuth, useMarket, withDefaults, won,
+  byTime, colors as C, commas, dateLabel, DemoBadge, INVITE_RULES, md, pendingExtra, Pill, quoteView, Screen, totalOf, useAuth, useMarket, withDefaults, won,
   type Booking, type Job, type MarketShop,
 } from '@matgim/core';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -23,7 +23,7 @@ type Todo = { key: string; icon: Icon; tone: 'warn' | 'ok' | 'acc'; title: strin
 
 /** 홈: 내 현황만. 답할 것 · 진행 중인 맡긴 일 · 다가오는 예약 · 다시 맡기기. 가게 찾기·예약은 '가게 찾기' 탭에서. */
 export default function Home() {
-  const { jobs, bookings, reviews, points, shopOf, seenAt } = useMarket();
+  const { jobs, bookings, reviews, points, shopOf, seenAt, quotes } = useMarket();
   const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
   const { auth } = useAuth();
   const [w, setW] = useState(390);
@@ -48,6 +48,10 @@ export default function Home() {
     const r = openRefund(j);
     if (m && r && (r.status === 'redo' || r.status === 'declined'))
       todos.push({ key: 'r' + j.id, icon: 'receipt', tone: 'acc', title: refundLabel(r, 'customer').title, amount: won(r.asked), sub: `환불 요청 · ${m.shop.name}`, thumb: cover(j, m), cta: '답하기', href: { pathname: '/job/[id]', params: { id: j.id } } });
+  }
+  for (const q of quotes.filter((k) => quoteView(k) === 'quoted')) {
+    const m = shopOf(q.shopId);
+    if (m) todos.push({ key: 'q' + q.id, icon: 'document-text', tone: 'acc', title: `견적 도착 · ${q.title}`, amount: won(q.total ?? 0), sub: `${m.shop.name} · ${md(q.validUntil ?? '')}까지`, thumb: q.photos[0] ?? withDefaults(m.shop.profile).coverUri, cta: '보기', href: { pathname: '/quote/[id]', params: { id: q.id } } });
   }
   for (const b of upcoming.filter((k) => k.status === 'proposed')) {
     const m = shopOf(b.shopId);

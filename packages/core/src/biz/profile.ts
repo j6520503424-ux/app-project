@@ -38,6 +38,8 @@ export type ShopProfile = {
   booking: BookingRules;
   /** 막아 둔 날·시간 (손님에게는 '예약 마감'으로만 보임) */
   blocks: Block[];
+  /** 앱으로 견적 요청 받기. 없으면 업종 기본값 (quoteOn 참고) */
+  quote?: boolean;
 };
 
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;

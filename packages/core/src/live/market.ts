@@ -3,18 +3,19 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
 import type { Booking } from '../biz/booking';
+import type { QuoteRequest } from '../biz/quote';
 import type { Review } from '../biz/reviews';
 import { newId } from '../id';
 import type { Invite } from '../market/invite';
 import type { PointLine } from '../market/points';
 import type { MarketData, MarketShop } from '../market/seed';
 import { createFiles, kickNotify } from './files';
-import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toReview, toShop, type BlockRow, type BookingRow, type JobRow, type ReviewRow, type Sb, type ShopRow } from './rows';
+import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toQuotes, toReview, toShop, type BlockRow, type BookingRow, type JobRow, type QuoteRow, type ReviewRow, type Sb, type ShopRow } from './rows';
 
 export type PayMethod = 'card' | 'bank' | 'phone';
 
 /** 서버에서 불러온 것 (찜·최근 본·검색어·지역처럼 폰에만 두는 것은 빼고) */
-export type MarketServerData = Pick<MarketData, 'shops' | 'jobs' | 'pointLog' | 'invitedBy' | 'invites' | 'reported' | 'blocked'> & { inviteCode: string };
+export type MarketServerData = Pick<MarketData, 'shops' | 'jobs' | 'pointLog' | 'invitedBy' | 'invites' | 'reported' | 'blocked' | 'quotes'> & { inviteCode: string };
 
 /**
  * 손님 앱 서버 연결. MarketProvider 에 backend 로 넘기면 시연 데이터 대신 이것을 쓴다.
@@ -41,6 +42,10 @@ export interface MarketBackend {
   /** 후기 쓴 사람 차단 · 풀기 */
   block(authorId: string, label: string): Promise<void>;
   unblock(authorId: string): Promise<void>;
+  /** 견적 요청 (사진은 quote-photos/<나>/ 에 올린다) · 수락(맡은 일 id) · 거두기 */
+  requestQuote(shopId: string, x: QuoteRequest): Promise<string>;
+  acceptQuote(quoteId: string): Promise<string>;
+  closeQuote(quoteId: string, reason: string): Promise<void>;
 }
 
 /** 서버 함수 오류에서 한국어 메시지 꺼내기 */
@@ -75,7 +80,7 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         claimed = true;
         await sb.rpc('claim_my_jobs');
       }
-      const [shopsR, reviewsR, statsR, busyR, blocksR, jobsR, myBR, ledgerR, codeR, invR, refR, repR, ubR] = await Promise.all([
+      const [shopsR, reviewsR, statsR, busyR, blocksR, jobsR, myBR, ledgerR, codeR, invR, refR, repR, ubR, quoteR] = await Promise.all([
         sb.from('shops').select(SHOP_SELECT).limit(2000),
         sb.from('reviews').select('*').order('created_at', { ascending: false }).limit(3000),
         sb.rpc('all_shop_stats'),
@@ -89,6 +94,7 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         sb.from('referrals').select('code, created_at').eq('invitee_id', uid).maybeSingle(),
         sb.from('review_reports').select('review_id').eq('reporter_id', uid).limit(1000),
         sb.from('user_blocks').select('blocked_id, label, created_at').eq('blocker_id', uid).limit(1000),
+        sb.from('quotes').select('*').eq('customer_id', uid).order('created_at', { ascending: false }).limit(200),
       ]);
       const jobRows = check(jobsR) as unknown as JobRow[];
       // 문 닫은(탈퇴한) 가게는 목록에서 빼되, 내가 맡겼던 가게는 지난 기록을 보여 주려고 남긴다
@@ -120,7 +126,8 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
       const ref = refR.data as { code: string; created_at: string } | null;
       const reported = (check(repR) as { review_id: string }[]).map((x) => x.review_id);
       const blocked = (check(ubR) as { blocked_id: string; label: string; created_at: string }[]).map((x) => ({ id: x.blocked_id, label: x.label, at: x.created_at }));
-      return { shops, jobs, pointLog, invites, reported, blocked, invitedBy: ref ? { code: ref.code, at: ref.created_at } : undefined, inviteCode: (codeR.data as string) ?? '' };
+      const quotes = await toQuotes(check(quoteR) as QuoteRow[], files, me);
+      return { shops, jobs, pointLog, invites, reported, blocked, quotes, invitedBy: ref ? { code: ref.code, at: ref.created_at } : undefined, inviteCode: (codeR.data as string) ?? '' };
     },
 
     async book(x) {
@@ -212,6 +219,29 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
     },
     async unblock(authorId) {
       check(await sb.from('user_blocks').delete().eq('blocked_id', authorId));
+    },
+    async requestQuote(shopId, x) {
+      const uid = await uidOf();
+      const photos: string[] = [];
+      for (const uri of x.photos.slice(0, 6)) photos.push(await files.put('quote-photos', `${uid}/${newId()}`, uri));
+      const row = check(
+        await sb
+          .from('quotes')
+          .insert({ shop_id: shopId, title: x.title.trim(), area: x.area.trim(), detail: x.detail.trim(), want_date: x.wantDate || null, photos })
+          .select('id')
+          .single(),
+      ) as { id: string };
+      kickNotify(sb);
+      return row.id;
+    },
+    async acceptQuote(quoteId) {
+      const id = check(await sb.rpc('quote_accept', { p_quote: quoteId })) as string;
+      kickNotify(sb);
+      return id;
+    },
+    async closeQuote(quoteId, reason) {
+      check(await sb.rpc('quote_close', { p_quote: quoteId, p_reason: reason.trim() }));
+      kickNotify(sb);
     },
   };
 }

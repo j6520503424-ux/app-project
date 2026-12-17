@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  addDaysYmd, byTime, colors as C, dateLabel, fromYmd, Pill, Screen, useMarket, weekday, withDefaults, ymd, type Booking, type MarketShop,
+  addDaysYmd, byTime, colors as C, dateLabel, fromYmd, Pill, QUOTE_LABEL, quoteHeadline, quoteOpen, quoteView, Screen, useMarket, weekday, withDefaults, ymd, type Booking, type MarketShop, type Quote,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MY_BOOKING } from '@/features/booking';
+import { QUOTE_TONE } from '@/features/quote';
 import { run } from '@/features/notify';
 import { Empty, IND_ICON } from '@/features/parts';
 
@@ -15,7 +16,10 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 예약: 주간 날짜 줄(또는 월 달력)에서 날을 고르면 그날 예약을 시간 순 타임라인으로. 지난 예약은 아래에 접어 둔다. */
 export default function Bookings() {
-  const { bookings, shopOf, answerProposal } = useMarket();
+  const { bookings, shopOf, answerProposal, quotes } = useMarket();
+  const openQ = quotes.filter((q) => quoteOpen(q));
+  const [showQ, setShowQ] = useState(false);
+  const doneQ = quotes.filter((q) => !quoteOpen(q));
   const today = ymd(new Date());
   const next = bookings.filter((b) => UPCOMING.includes(b.status)).sort(byTime);
   const past = bookings.filter((b) => !UPCOMING.includes(b.status)).sort((a, b) => byTime(b, a));
@@ -79,6 +83,17 @@ export default function Bookings() {
         </Pressable>
       ) : null}
 
+      {openQ.length ? (
+        <View style={{ gap: 6 }}>
+          <Text style={s.qH}>견적 {openQ.length}</Text>
+          <View style={s.box}>
+            {openQ.map((q, i) => (
+              <QuoteRow key={q.id} q={q} first={i === 0} name={shopOf(q.shopId)?.shop.name ?? '가게'} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       <View style={s.dayHead}>
         <Text style={s.dayT}>{dateLabel(day)}</Text>
         {list.length ? <Text style={s.dayN}>총 {list.length}건</Text> : null}
@@ -108,6 +123,22 @@ export default function Bookings() {
 
       {!next.length && !past.length ? (
         <Empty icon="calendar-outline" title="아직 예약이 없어요" sub="가게를 골라 원하는 시간에 예약해 보세요." />
+      ) : null}
+
+      {doneQ.length ? (
+        <View style={{ gap: 8 }}>
+          <Pressable onPress={() => setShowQ(!showQ)} style={s.pastBtn} accessibilityRole="button" accessibilityState={{ expanded: showQ }}>
+            <Text style={s.pastT}>지난 견적 {doneQ.length}건</Text>
+            <Ionicons name={showQ ? 'chevron-up' : 'chevron-down'} size={18} color={C.ink} />
+          </Pressable>
+          {showQ ? (
+            <View style={s.box}>
+              {doneQ.map((q, i) => (
+                <QuoteRow key={q.id} q={q} first={i === 0} name={shopOf(q.shopId)?.shop.name ?? '가게'} />
+              ))}
+            </View>
+          ) : null}
+        </View>
       ) : null}
 
       {past.length ? (
@@ -262,7 +293,26 @@ function Item({ b, m, last, answer }: { b: Booking; m: MarketShop; last: boolean
   );
 }
 
+function QuoteRow({ q, first, name }: { q: Quote; first: boolean; name: string }) {
+  const v = quoteView(q);
+  return (
+    <Pressable onPress={() => router.push({ pathname: '/quote/[id]', params: { id: q.id } })} style={[s.pr, !first && s.line]} accessibilityRole="button" accessibilityLabel={`${name} ${q.title} ${QUOTE_LABEL[v]}`}>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={s.prT} numberOfLines={1}>
+          {q.title} · {name}
+        </Text>
+        <Text style={s.qS} numberOfLines={2}>
+          {quoteHeadline(q, name)}
+        </Text>
+      </View>
+      <Pill text={QUOTE_LABEL[v]} tone={QUOTE_TONE[v]} />
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  qH: { fontSize: 15, fontWeight: '800', color: C.ink },
+  qS: { fontSize: 13, color: C.mut, lineHeight: 18 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   h: { fontSize: 26, fontWeight: '800', color: C.ink, letterSpacing: -0.5 },
   toggle: { flexDirection: 'row', backgroundColor: C.soft, borderRadius: 99, padding: 3 },

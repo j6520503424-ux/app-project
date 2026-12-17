@@ -32,6 +32,8 @@ function Routes() {
       <Stack.Screen name="inbox" />
       <Stack.Screen name="review-report/[id]" />
       <Stack.Screen name="blocked" />
+      <Stack.Screen name="quote/new" />
+      <Stack.Screen name="quote/[id]" />
     </Stack>
   );
 }

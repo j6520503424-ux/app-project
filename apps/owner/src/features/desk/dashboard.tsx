@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BOOKING_LABEL, byTime, colors as C, DemoBadge, industryOf, maskKrPhone, nextPayout, nextTierOf, pct, pendingExtra, Pill, ratingText, replyLeft,
-  reviewSummary, Screen, totalOf, useAuth, useBiz, visibleReviews, won, ymd, type Booking, type Job,
+  quoteView, reviewSummary, Screen, totalOf, useAuth, useBiz, visibleReviews, won, ymd, type Booking, type Job,
 } from '@matgim/core';
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -18,7 +18,7 @@ const short = (item: string) => item.split(' · ')[0];
 
 /** PC 첫 화면: 오늘 숫자 · 오늘 예약 · 지금 할 일 · 진행 단계 · 정산 · 매출 · 후기를 한 화면에. */
 export function Dashboard() {
-  const { shop, jobs, bookings, reviews, tier, stats, profile, checkIn } = useBiz();
+  const { shop, jobs, bookings, reviews, tier, stats, profile, checkIn, quotes } = useBiz();
   const { auth } = useAuth();
   if (!shop) return null;
   const st = industryOf(shop.industry).stages;
@@ -64,6 +64,13 @@ export function Dashboard() {
     ...asks.map((b): Todo => ({
       key: b.id, icon: 'chatbubble-ellipses-outline', warn: true, title: `예약 요청 답하기 · ${short(b.item)}`,
       sub: `${mmdd(b.date)} ${b.time} · ${b.service}`, tag: leftText(replyLeft(b, profile.booking) ?? 999), href: { pathname: '/booking/[id]', params: { id: b.id } },
+    })),
+    ...quotes.filter((q) => quoteView(q) === 'requested').map((q): Todo => ({
+      key: q.id, icon: 'document-text-outline', warn: true, title: `견적 요청 답하기 · ${q.title}`, sub: [q.area, q.photos.length ? `사진 ${q.photos.length}장` : ''].filter(Boolean).join(' · '),
+      href: { pathname: '/quote/[id]', params: { id: q.id } },
+    })),
+    ...quotes.filter((q) => quoteView(q) === 'visit' && q.visit).map((q): Todo => ({
+      key: q.id, icon: 'walk-outline', title: `견적 방문 · ${q.title}`, sub: `${mmdd(q.visit!.date)} ${q.visit!.time} · 다녀와서 견적서 보내기`, href: { pathname: '/quote/[id]', params: { id: q.id } },
     })),
     ...open.filter((j) => j.stage === 0).map((j): Todo => ({
       key: j.id, icon: 'camera-outline', title: `${st[1]} 사진 찍기 · ${short(j.item)}`, sub: j.service, href: { pathname: '/job/[id]', params: { id: j.id } },

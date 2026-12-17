@@ -152,7 +152,11 @@ export default function JobDetail() {
           tag={visits > 1 ? `${visits}번 방문` : '처음 손님'}
           onPress={() => router.push({ pathname: '/customer/[phone]', params: { phone: job.customerPhone } })}
         />
-        <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : job.walkIn ? '예약 없이 옴 · 손님이 가게 QR로 접수' : '예약 없이 옴'} />
+        {job.quoteId ? (
+          <Prop icon="document-text-outline" k="견적" v="손님이 견적을 수락했어요" sub="금액은 견적 합계로 정해져 있어요" onPress={() => router.push({ pathname: '/quote/[id]', params: { id: job.quoteId! } })} />
+        ) : (
+          <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : job.walkIn ? '예약 없이 옴 · 손님이 가게 QR로 접수' : '예약 없이 옴'} />
+        )}
         <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
         {job.note ? <Prop icon="alert-circle-outline" k={noteLabel(job)} v={job.note} last /> : null}
       </View>

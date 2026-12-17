@@ -1,5 +1,5 @@
 import {
-  addDaysYmd, byTime, colors as C, dateLabel, dayBlocked, hoursOn, maskKrPhone, Note, Pill, replyLeft, Screen, toMin, useAuth, useBiz, weekday, ymd,
+  addDaysYmd, byTime, colors as C, dateLabel, dayBlocked, hoursOn, maskKrPhone, Note, Pill, quoteOn, quoteView, replyLeft, Screen, toMin, useAuth, useBiz, weekday, ymd,
   type Booking,
 } from '@matgim/core';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -30,7 +30,9 @@ type Line =
   | { kind: 'block'; at: number; text: string; id: string };
 
 export default function Bookings() {
-  const { bookings, profile, decideBooking, demoBooking, removeBlock } = useBiz();
+  const { bookings, profile, decideBooking, demoBooking, removeBlock, quotes, shop } = useBiz();
+  const qTodo = quotes.filter((q) => ['requested', 'visit'].includes(quoteView(q))).length;
+  const qSent = quotes.filter((q) => quoteView(q) === 'quoted').length;
   const { auth } = useAuth();
   const today = ymd(new Date());
   const [day, setDay] = useState(today);
@@ -120,6 +122,18 @@ export default function Bookings() {
             </View>
           ) : null}
         </View>
+      ) : null}
+      {quoteOn(shop) || quotes.length ? (
+        <Pressable onPress={() => router.push('/quotes')} style={s.quote} accessibilityRole="button" accessibilityLabel="견적 요청 보기">
+          <Ionicons name="document-text-outline" size={20} color={C.ink} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={s.quoteT}>견적 요청{qTodo ? <Text style={{ color: C.accText }}>{` · 답할 것 ${qTodo}`}</Text> : null}</Text>
+            <Text style={s.quoteS} numberOfLines={1}>
+              {qSent ? `손님 답 기다리는 견적 ${qSent}` : '사진을 보고 견적을 보내면, 손님이 수락할 때 맡은 일이 돼요'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={C.mut} />
+        </Pressable>
       ) : null}
       {late ? <Note tone="err">{`시간이 지났는데 안 온 손님 ${late}명 · 예약을 눌러 도착 접수나 노쇼 처리를 해 주세요.`}</Note> : null}
 
@@ -260,6 +274,9 @@ const s = StyleSheet.create({
   demoBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.soft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
   demoT: { fontSize: 13, fontWeight: '700', color: C.mut },
   demoA: { fontSize: 13, fontWeight: '800', color: C.ink },
+  quote: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: C.line, borderRadius: 14, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 12 },
+  quoteT: { fontSize: 15, fontWeight: '800', color: C.ink },
+  quoteS: { fontSize: 13, color: C.mut },
   askWrap: { backgroundColor: C.accSoft, borderRadius: 14, overflow: 'hidden' },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 13 },
   askT: { flex: 1, fontSize: 15, fontWeight: '800', color: C.accText },

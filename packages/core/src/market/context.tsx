@@ -3,6 +3,9 @@ import { AppState } from 'react-native';
 
 import { isActive, isPast, NOSHOW_LIMIT, seatFields, slotsFor, jobHolds, type Booking } from '../biz/booking';
 import { DEMO_KITS } from '../biz/demo-kits';
+import { acceptEvent, applyDraft, checkRequest, quoteOn, quoteOpen, quoteView, QUOTE_RULES, type Quote, type QuoteRequest } from '../biz/quote';
+import { demoQuoteLines } from '../biz/seed';
+import { addDaysYmd, ymd } from '../biz/booking';
 import { industryOf } from '../biz/industries';
 import { won } from '../biz/money';
 import { withDefaults } from '../biz/profile';
@@ -83,6 +86,14 @@ type Market = {
   requestRefund: (jobId: string, x: { reason: string; detail: string; amount: number; photoUri?: string }) => Promise<void>;
   /** 가게 답에: 받아들임 · 맡김 조정 요청 · (가게가 답하기 전) 요청 거두기 */
   replyRefund: (jobId: string, action: 'accept' | 'escalate' | 'withdraw') => Promise<void>;
+  /** 내 견적 요청 (최근이 앞) */
+  quotes: Quote[];
+  /** 견적 요청 (견적 받는 가게에, 같은 가게에는 답을 기다리는 요청 하나만) */
+  requestQuote: (shopId: string, x: QuoteRequest) => Promise<Quote>;
+  /** 받은 견적 수락 → 맡긴 일이 생긴다 */
+  acceptQuote: (id: string) => Promise<Job>;
+  /** 요청 거두기 · 받은 견적 거절 */
+  cancelQuote: (id: string, reason: string) => Promise<void>;
   /** 내 초대 코드 */
   inviteCode: string;
   /** 내가 넣은 초대 코드 */
@@ -110,6 +121,9 @@ type Market = {
     friendPays: () => Promise<void>;
     /** 사장님이 환불 요청에 답함: 환불 · 다시 작업 · 거절 */
     refundAnswer: (jobId: string, kind: 'refund' | 'redo' | 'decline') => Promise<void>;
+    /** 가게가 견적 요청에 답함: 보러 갈 날 잡기 · 견적서 보내기 */
+    quoteVisit: (quoteId: string) => Promise<void>;
+    quoteSend: (quoteId: string) => Promise<void>;
   };
 };
 
@@ -226,6 +240,12 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
       if (!j) throw new Error('맡긴 일을 찾지 못했어요.');
       return j;
     };
+    const quoteOf = (id: string) => {
+      const q = ref.current?.quotes?.find((x) => x.id === id);
+      if (!q) throw new Error('견적을 찾지 못했어요.');
+      return q;
+    };
+    const putQ = (q: Quote) => change((x) => ({ ...x, quotes: (x.quotes ?? []).some((k) => k.id === q.id) ? (x.quotes ?? []).map((k) => (k.id === q.id ? q : k)) : [q, ...(x.quotes ?? [])] }));
     const bookingOf = (id: string) => {
       for (const s of ref.current?.shops ?? []) {
         const b = s.bookings.find((x) => x.id === id);
@@ -529,7 +549,73 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
       },
       live: !!srv,
       refresh,
+      quotes: (d?.quotes ?? []).filter((q) => q.customerPhone === me),
+      async requestQuote(shopId, x) {
+        const s = mustShop(shopId);
+        if (!quoteOn(s.shop)) throw new Error('이 가게는 앱으로 견적을 받지 않아요. 가게에 전화해 주세요.');
+        const why = checkRequest(x);
+        if (why) throw new Error(why);
+        const mine = (ref.current?.quotes ?? []).filter((q) => q.customerPhone === me);
+        if (mine.some((q) => q.shopId === shopId && quoteOpen(q))) throw new Error('이 가게에 답을 기다리는 견적 요청이 이미 있어요.');
+        if (mine.filter((q) => Date.now() - new Date(q.createdAt).getTime() < 86400000).length >= QUOTE_RULES.perDay) throw new Error('견적 요청은 하루에 10번까지 보낼 수 있어요.');
+        if (srv) {
+          const id = await srv.requestQuote(shopId, x);
+          await refresh();
+          const q = ref.current?.quotes?.find((k) => k.id === id);
+          if (!q) throw new Error('요청은 보냈는데 목록을 새로 불러오지 못했어요. 예약 탭을 확인해 주세요.');
+          return q;
+        }
+        const t = now();
+        const q: Quote = {
+          id: uid(), shopId, customerPhone: me, title: x.title.trim(), area: x.area.trim(), detail: x.detail.trim(), wantDate: x.wantDate,
+          photos: x.photos.slice(0, QUOTE_RULES.photos), status: 'requested', items: [], createdAt: t, updatedAt: t,
+        };
+        await putQ(q);
+        return q;
+      },
+      async acceptQuote(id) {
+        const q = quoteOf(id);
+        const v = quoteView(q);
+        if (v === 'expired') throw new Error('견적 유효기간이 지났어요. 가게에 다시 요청해 주세요.');
+        if (v !== 'quoted') throw new Error('수락할 수 있는 견적이 아니에요.');
+        if (srv) {
+          const jobId = await srv.acceptQuote(id);
+          await refresh();
+          const j = ref.current?.jobs.find((k) => k.id === jobId);
+          if (!j) throw new Error('수락했는데 목록을 새로 불러오지 못했어요. 맡긴 일 탭을 확인해 주세요.');
+          return j;
+        }
+        const t = now();
+        const j: Job = {
+          id: uid(), shopId: q.shopId, customerPhone: me, item: q.area || q.title, service: q.title, basePrice: q.total ?? 0, note: '', stage: 0,
+          photos: [], extras: [], events: [{ at: t, text: acceptEvent(q) }], quoteId: q.id, createdAt: t, updatedAt: t,
+        };
+        await putJ(j);
+        await putQ({ ...q, status: 'accepted', jobId: j.id, updatedAt: t });
+        return j;
+      },
+      async cancelQuote(id, reason) {
+        const q = quoteOf(id);
+        if (!quoteOpen(q)) throw new Error('이미 끝난 견적이에요.');
+        if (reason.trim().length > QUOTE_RULES.reason) throw new Error(`까닭은 ${QUOTE_RULES.reason}자까지 적을 수 있어요.`);
+        if (srv) {
+          await srv.closeQuote(id, reason);
+          return refresh();
+        }
+        await putQ({ ...q, status: 'cancelled', closedBy: 'customer', reason: reason.trim() || undefined, updatedAt: now() });
+      },
       demo: {
+        async quoteVisit(id) {
+          const q = quoteOf(id);
+          if (q.status !== 'requested') throw new Error('새 요청에서만 해 볼 수 있어요.');
+          await putQ({ ...q, status: 'visit', visit: { date: addDaysYmd(ymd(new Date()), 2), time: '10:00', note: '도착 10분 전에 전화드릴게요' }, updatedAt: now() });
+        },
+        async quoteSend(id) {
+          const q = quoteOf(id);
+          if (q.status !== 'requested' && q.status !== 'visit') throw new Error('견적을 기다리는 요청에서만 해 볼 수 있어요.');
+          const { lines, days } = demoQuoteLines(industryOf(mustShop(q.shopId).shop.industry).id);
+          await putQ(applyDraft(q, { items: lines, startDate: addDaysYmd(ymd(new Date()), 10), days, validDays: 7, note: '자재 값이 바뀌면 시작 전에 먼저 말씀드려요.' }, now()));
+        },
         async accept(id) {
           const { b } = bookingOf(id);
           if (b.status !== 'requested') throw new Error('사장님 답을 기다리는 예약이 아니에요.');

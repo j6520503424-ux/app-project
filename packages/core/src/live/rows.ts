@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_RULES, type Block, type Booking, type BookingStatus } from '../biz/booking';
 import type { IndustryId } from '../biz/industries';
 import { emptyProfile, type DayHours, type ShopProfile } from '../biz/profile';
+import type { Quote, QuoteLine, QuoteStatus } from '../biz/quote';
 import type { Review } from '../biz/reviews';
 import type { Extra, Job, Payment, Photo, Refund, Shop, Stage } from '../biz/types';
 import type { Files } from './files';
@@ -14,7 +15,7 @@ export type ShopRow = {
   cover_path: string | null; logo_path: string | null; booking_slot: number; booking_capacity: number; booking_days: number;
   booking_break_from: string | null; booking_break_to: string | null; booking_reply_hours: number;
   booking_remind_day_before: boolean; booking_remind_hour_before: boolean; booking_noshow_guard: boolean;
-  lat?: number | null; lng?: number | null;
+  lat?: number | null; lng?: number | null; quote_on?: boolean | null;
   booking_seats?: { id: string; name: string; count: number; day_cap?: number | null }[] | null; booking_buffer?: number | null;
   shop_menu?: { id: string; name: string; price: number; price_from: boolean; minutes: number; note: string; sort: number; seat?: string | null; drop_off?: boolean | null; ready_days?: number | null }[];
   shop_gallery?: { id: string; path: string; caption: string; sort: number }[];
@@ -29,7 +30,7 @@ export type BookingRow = {
 };
 export type JobRow = {
   id: string; shop_id: string; customer_phone: string; item: string; service: string; base_price: number; note: string; stage: number;
-  booking_id: string | null; created_at: string; updated_at: string; walk_in?: boolean; minutes?: number;
+  booking_id: string | null; quote_id?: string | null; created_at: string; updated_at: string; walk_in?: boolean; minutes?: number;
   closed_offline_at?: string | null; pay_reminds?: number; pay_reminded_at?: string | null;
   job_photos?: { id: string; kind: Photo['kind']; path: string; created_at: string }[];
   job_extras?: { id: string; title: string; amount: number; reason: string; alt: string; photo_path: string | null; status: Extra['status']; requested_at: string; decided_at: string | null }[];
@@ -92,6 +93,7 @@ export function toShop(r: ShopRow, files: Files, blocks: BlockRow[] = []): Shop 
       noshowGuard: r.booking_noshow_guard,
     },
     blocks: blocks.map(toBlock).sort((p, q) => (p.date + p.from).localeCompare(q.date + q.from)),
+    ...(r.quote_on != null ? { quote: r.quote_on } : {}),
   };
   return {
     id: r.id,
@@ -182,6 +184,7 @@ export async function toJobs(rows: JobRow[], files: Files, phone?: string): Prom
       payment,
       refunds: refunds.length ? refunds : undefined,
       bookingId: r.booking_id ?? undefined,
+      ...(r.quote_id ? { quoteId: r.quote_id } : {}),
       walkIn: r.walk_in || undefined,
       minutes: r.minutes || undefined,
       offlineAt: r.closed_offline_at ?? undefined,
@@ -214,6 +217,26 @@ export function toReview(r: ReviewRow, files: Files, phone?: string): Review {
 }
 
 /** Supabase 오류를 화면에 보일 말로. DB 함수가 낸 한국어 메시지는 그대로. */
+export type QuoteRow = {
+  id: string; shop_id: string; customer_phone: string; title: string; area: string; detail: string; want_date: string | null; photos: string[] | null;
+  status: QuoteStatus; visit_date: string | null; visit_time: string | null; visit_note: string | null; items: QuoteLine[] | null; total: number | null;
+  start_date: string | null; days: number | null; valid_until: string | null; note: string | null; quoted_at: string | null; job_id: string | null;
+  closed_by: 'customer' | 'owner' | null; reason: string | null; created_at: string; updated_at: string;
+};
+
+/** 견적 표 → 앱 모양. 사진은 비공개 버킷이라 서명 주소로 바꾼다. phone: 손님 앱이면 내 번호 */
+export async function toQuotes(rows: QuoteRow[], files: Files, phone?: string): Promise<Quote[]> {
+  const url = await files.urls('quote-photos', rows.flatMap((r) => r.photos ?? []));
+  return rows.map((r) => ({
+    id: r.id, shopId: r.shop_id, customerPhone: phone ?? r.customer_phone, title: r.title, area: r.area ?? '', detail: r.detail ?? '',
+    wantDate: r.want_date ?? '', photos: (r.photos ?? []).map((p) => url[p]).filter(Boolean), status: r.status,
+    ...(r.visit_date ? { visit: { date: r.visit_date, time: hm(r.visit_time), note: r.visit_note ?? '' } } : {}),
+    items: Array.isArray(r.items) ? r.items : [], total: r.total ?? undefined, startDate: r.start_date ?? undefined, days: r.days ?? undefined,
+    validUntil: r.valid_until ?? undefined, note: r.note || undefined, quotedAt: r.quoted_at ?? undefined, jobId: r.job_id ?? undefined,
+    closedBy: r.closed_by ?? undefined, reason: r.reason || undefined, createdAt: r.created_at, updatedAt: r.updated_at,
+  }));
+}
+
 export function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) {
     const m = res.error.message || '';

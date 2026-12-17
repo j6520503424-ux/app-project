@@ -5,6 +5,7 @@ import { demoSeed } from '../biz/seed';
 import { SEED_VERSION } from '../biz/store';
 import { statsOf, type ShopStats } from '../biz/tier';
 import type { Job, Shop } from '../biz/types';
+import type { Quote } from '../biz/quote';
 import { demoPhotoSet } from './photos';
 import type { Invite } from './invite';
 import { earnLine, vestAt, type PointLine } from './points';
@@ -40,6 +41,8 @@ export type MarketData = {
   reported?: string[];
   /** 내가 차단한 사람 (그 사람 후기가 나에게 안 보인다) */
   blocked?: BlockedUser[];
+  /** 내 견적 요청 (최근이 앞) */
+  quotes?: Quote[];
 };
 
 /** 시연 데이터 모양이 바뀌면 올린다. */

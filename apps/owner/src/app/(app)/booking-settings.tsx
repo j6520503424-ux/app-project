@@ -1,4 +1,4 @@
-import { Btn, Card, Chips, colors as C, Field, H, MAX_SEATS, Note, NOSHOW_LIMIT, Screen, seatDefault, seatsOf, useBiz, type BookingRules, type Seat } from '@matgim/core';
+import { Btn, Card, Chips, colors as C, Field, H, MAX_SEATS, Note, NOSHOW_LIMIT, quoteOn, Screen, seatDefault, seatsOf, useBiz, type BookingRules, type Seat } from '@matgim/core';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +16,7 @@ export default function BookingSettings() {
   );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [quote, setQuote] = useState(() => quoteOn(shop));
   const set = (p: Partial<BookingRules>) => setR({ ...r, ...p });
   const seats = seatsOf(r);
   const setSeat = (id: string, p: Partial<Seat>) => {
@@ -35,7 +36,7 @@ export default function BookingSettings() {
             if (clean.some((x) => !x.name)) return setErr('자리 이름을 적어 주세요. 예: 리프트, 세차 베이, 미용사');
             if (new Set(clean.map((x) => x.name)).size < clean.length) return setErr('자리 이름이 겹쳐요. 다르게 적어 주세요.');
             setBusy(true);
-            const ok = await run(() => saveProfile({ booking: { ...r, seats: clean, capacity: Math.min(10, clean[0].count) } }));
+            const ok = await run(() => saveProfile({ booking: { ...r, seats: clean, capacity: Math.min(10, clean[0].count) }, quote }));
             setBusy(false);
             if (ok) router.back();
           }}
@@ -105,6 +106,14 @@ export default function BookingSettings() {
         title={`노쇼 ${NOSHOW_LIMIT}번 이상인 손님은 앱 예약 막기`}
         body="이 손님은 가게에 전화해야만 예약할 수 있어요."
         onPress={() => set({ noshowGuard: !r.noshowGuard })}
+      />
+
+      <H>견적</H>
+      <Toggle
+        on={quote}
+        title="앱으로 견적 요청 받기"
+        body="손님이 사진과 내용을 보내면 견적서로 답해요. 손님이 수락하면 맡은 일이 돼요. 와서 봐야 값이 나오는 일에 맞아요."
+        onPress={() => setQuote(!quote)}
       />
 
       <Btn label="시간 막기 · 막아 둔 시간 보기" kind="line" onPress={() => router.push('/booking-block')} />

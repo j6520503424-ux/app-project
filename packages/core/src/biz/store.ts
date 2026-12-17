@@ -1,18 +1,19 @@
 import { storage as AsyncStorage } from '../storage';
 
 import type { Booking } from './booking';
+import type { Quote, QuoteDraft } from './quote';
 import type { Review } from './reviews';
 import { statsOf } from './tier';
 import type { IndustryId } from './industries';
 import type { AddressHit, Job, Shop } from './types';
 
-type Seed = (ownerId: string, industry?: IndustryId) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes; reviews?: Review[] };
+type Seed = (ownerId: string, industry?: IndustryId) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes; reviews?: Review[]; quotes?: Quote[] };
 
 /** 손님 메모: 번호 → 사장님만 보는 메모 */
 export type Notes = Record<string, string>;
 
 /** 시연 데이터 모양이 바뀌면 올린다. 예전 시연 가게는 새 시연 데이터로 바뀐다. */
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 10;
 
 /**
  * 가게·맡은 일 저장소. 지금은 폰 안(AsyncStorage)에 저장하고,
@@ -31,6 +32,13 @@ export interface BizStore {
   /** 손님 후기 (손님 앱에서 쓰고, 사장님은 답글·신고만) */
   listReviews(shopId: string): Promise<Review[]>;
   saveReview(r: Review): Promise<void>;
+  /** 손님 견적 요청 (최근이 앞). 시연판은 saveQuote 로 바꾸고, 실제 서버는 아래 quote* 함수로 바꾼다 */
+  listQuotes(shopId: string): Promise<Quote[]>;
+  saveQuote(q: Quote): Promise<void>;
+  /** 실제 서버: 보러 갈 날 잡기 · 견적서 보내기(합계를 돌려준다) · 거절 */
+  quoteVisit?(quoteId: string, date: string, time: string, note: string): Promise<void>;
+  quoteSend?(quoteId: string, d: QuoteDraft): Promise<number>;
+  quoteClose?(quoteId: string, reason: string): Promise<void>;
   /** 가게 QR·링크로 연결된 손님 수, 후기 수 */
   stats(shopId: string): Promise<{ regulars: number; reviews: number }>;
   /** 실제 서버 저장소면 true: 결제·손님 답은 서버가 바꾸고, 앱은 refreshMs 마다 새로 불러온다 */
@@ -67,6 +75,7 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
     await AsyncStorage.setItem(k('bookings', d.shop.id), JSON.stringify(d.bookings));
     await AsyncStorage.setItem(k('notes', d.shop.id), JSON.stringify(d.notes ?? {}));
     await AsyncStorage.setItem(k('reviews', d.shop.id), JSON.stringify(d.reviews ?? []));
+    await AsyncStorage.setItem(k('quotes', d.shop.id), JSON.stringify(d.quotes ?? []));
     await AsyncStorage.setItem(k('shop', ownerId), JSON.stringify(d.shop));
     return d.shop;
   };
@@ -121,6 +130,14 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       if (i >= 0) all[i] = r;
       else all.unshift(r);
       await AsyncStorage.setItem(k('reviews', r.shopId), JSON.stringify(all));
+    },
+    listQuotes: (shopId) => read<Quote[]>(k('quotes', shopId), []),
+    async saveQuote(q) {
+      const all = await read<Quote[]>(k('quotes', q.shopId), []);
+      const i = all.findIndex((x) => x.id === q.id);
+      if (i >= 0) all[i] = q;
+      else all.unshift(q);
+      await AsyncStorage.setItem(k('quotes', q.shopId), JSON.stringify(all));
     },
     async stats(shopId) {
       // 시연판: 맡김으로 결제한 서로 다른 손님 번호를 단골로 센다.

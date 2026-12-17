@@ -7,6 +7,7 @@ import { industryOf, type IndustryId } from './industries';
 import { DEMO_KITS } from './demo-kits';
 import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, seatFields, slotsFor, jobHolds, ymd, type Block, type Booking } from './booking';
 import { withDefaults, type MenuItem, type ShopProfile } from './profile';
+import { acceptEvent, applyDraft, checkDraft, QUOTE_RULES, type Quote, type QuoteDraft } from './quote';
 import { won } from './money';
 import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
@@ -98,6 +99,17 @@ type Biz = {
   demoAnswerProposal: (bookingId: string, ok: boolean) => Promise<void>;
   /** 시연: 예약 없이 온 손님이 가게 QR로 접수함 */
   demoWalkIn: () => Promise<Job>;
+  /** 손님 견적 요청 (최근이 앞) */
+  quotes: Quote[];
+  /** 보러 갈 날 잡기 (요청·방문 예정일 때) */
+  visitQuote: (id: string, v: { date: string; time: string; note: string }) => Promise<void>;
+  /** 견적서 보내기 (다시 보내면 앞의 것을 바꾼다) */
+  sendQuote: (id: string, d: QuoteDraft) => Promise<void>;
+  /** 이번 일은 어렵다고 답하기 */
+  declineQuote: (id: string, reason: string) => Promise<void>;
+  /** 시연: 손님이 견적 요청을 보냄 · 보낸 견적에 손님이 답함(수락이면 맡은 일이 생긴다) */
+  demoQuoteRequest: () => Promise<Quote>;
+  demoQuoteAnswer: (id: string, ok: boolean) => Promise<Job | null>;
   /** 시연판에서 다른 업종의 시연 가게로 바꿀 수 있으면 함수, 아니면 없음 */
   demoSwitch?: (industry: IndustryId) => Promise<void>;
 };
@@ -119,16 +131,20 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
   const [notes, setNotes] = useState<Notes>({});
   const [reviews, setReviews] = useState<Review[]>([]);
   const latestR = useRef<Review[]>([]);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const latestQ = useRef<Quote[]>([]);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       const s = await store.getShop(ownerId);
-      const [j, st, b, n, r] = s
-        ? await Promise.all([store.listJobs(s.id), store.stats(s.id), store.listBookings(s.id), store.getNotes(s.id), store.listReviews(s.id)])
-        : [[], { regulars: 0, reviews: 0 }, [], {}, []];
+      const [j, st, b, n, r, q] = s
+        ? await Promise.all([store.listJobs(s.id), store.stats(s.id), store.listBookings(s.id), store.getNotes(s.id), store.listReviews(s.id), store.listQuotes(s.id)])
+        : [[], { regulars: 0, reviews: 0 }, [], {}, [], []];
       if (!alive) return;
+      latestQ.current = q;
+      setQuotes(q);
       latestR.current = r;
       setReviews(r);
       setNotes(n);
@@ -183,6 +199,15 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       latestR.current = latestR.current.some((x) => x.id === r.id) ? latestR.current.map((x) => (x.id === r.id ? r : x)) : [r, ...latestR.current];
       setReviews(latestR.current);
       setStats(await store.stats(r.shopId));
+    },
+    [store],
+  );
+
+  const putQ = useCallback(
+    async (q: Quote) => {
+      await store.saveQuote(q);
+      latestQ.current = latestQ.current.some((x) => x.id === q.id) ? latestQ.current.map((x) => (x.id === q.id ? q : x)) : [q, ...latestQ.current];
+      setQuotes(latestQ.current);
     },
     [store],
   );
@@ -257,6 +282,17 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       setJobs(js);
     };
     const reseed = store.reseed?.bind(store);
+    const findQ = (id: string) => {
+      const q = latestQ.current.find((x) => x.id === id);
+      if (!q) throw new Error('견적 요청을 찾지 못했어요.');
+      return q;
+    };
+    const reloadQuotes = async () => {
+      if (!shop) return;
+      const qs = await store.listQuotes(shop.id);
+      latestQ.current = qs;
+      setQuotes(qs);
+    };
     return {
       demoSwitch: reseed
         ? async (industry: IndustryId) => {
@@ -542,13 +578,73 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         if (b.fromConfirmed) return saveB(b, { status: 'confirmed', proposed: undefined, fromConfirmed: undefined, reason: '손님이 원래 시간을 원해요' });
         return saveB(b, { status: 'cancelled', cancelledBy: 'customer', reason: '바뀐 시간이 안 맞아요', proposed: undefined });
       },
+      quotes,
+      async visitQuote(id, v) {
+        const q = findQ(id);
+        if (q.status !== 'requested' && q.status !== 'visit') throw new Error('보러 갈 날은 견적을 보내기 전에만 잡을 수 있어요.');
+        const day = ymd(new Date());
+        if (!v.date || v.date < day || v.date > addDaysYmd(day, QUOTE_RULES.visitAheadDays)) throw new Error(`보러 갈 날은 오늘부터 ${QUOTE_RULES.visitAheadDays}일 안으로 골라 주세요.`);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time)) throw new Error('보러 갈 시간을 골라 주세요.');
+        if (v.note.trim().length > QUOTE_RULES.visitNote) throw new Error(`메모는 ${QUOTE_RULES.visitNote}자까지 적을 수 있어요.`);
+        if (store.quoteVisit && shop) {
+          await store.quoteVisit(id, v.date, v.time, v.note);
+          return reloadQuotes();
+        }
+        await putQ({ ...q, status: 'visit', visit: { date: v.date, time: v.time, note: v.note.trim() }, updatedAt: now() });
+      },
+      async sendQuote(id, d) {
+        const q = findQ(id);
+        if (!['requested', 'visit', 'quoted'].includes(q.status)) throw new Error('이미 끝난 견적 요청이에요.');
+        const c = checkDraft(d);
+        if (c.error) throw new Error(c.error);
+        if (store.quoteSend && shop) {
+          await store.quoteSend(id, d);
+          return reloadQuotes();
+        }
+        await putQ(applyDraft(q, d, now()));
+      },
+      async declineQuote(id, reason) {
+        const q = findQ(id);
+        if (!['requested', 'visit', 'quoted'].includes(q.status)) throw new Error('이미 끝난 견적 요청이에요.');
+        if (reason.trim().length > QUOTE_RULES.reason) throw new Error(`까닭은 ${QUOTE_RULES.reason}자까지 적을 수 있어요.`);
+        if (store.quoteClose && shop) {
+          await store.quoteClose(id, reason);
+          return reloadQuotes();
+        }
+        await putQ({ ...q, status: 'declined', closedBy: 'owner', reason: reason.trim() || undefined, updatedAt: now() });
+      },
+      async demoQuoteRequest() {
+        if (!shop) throw new Error('가게 등록이 먼저예요.');
+        const t = now();
+        const q: Quote = {
+          id: uid(), shopId: shop.id, customerPhone: demoPhone(), title: pick(['현장 상담 요청', ind.serviceHint]), area: pick(demoItems), detail: pick(kit?.requests ?? ['사진 보시고 대략 얼마인지 알려 주세요.']),
+          wantDate: addDaysYmd(ymd(new Date()), 14), photos: [], status: 'requested', items: [], createdAt: t, updatedAt: t,
+        };
+        await putQ(q);
+        return q;
+      },
+      async demoQuoteAnswer(id, ok) {
+        const q = findQ(id);
+        if (q.status !== 'quoted') throw new Error('견적서를 보낸 요청에서만 해 볼 수 있어요.');
+        if (!ok) {
+          await putQ({ ...q, status: 'cancelled', closedBy: 'customer', reason: '다른 곳에서 하기로 했어요', updatedAt: now() });
+          return null;
+        }
+        const j = await makeJob(
+          { customerPhone: q.customerPhone, item: q.area || q.title, service: q.title, basePrice: q.total ?? 0, note: '' },
+          acceptEvent(q),
+          { quoteId: q.id },
+        );
+        await putQ({ ...q, status: 'accepted', jobId: j.id, updatedAt: now() });
+        return j;
+      },
       async demoWalkIn() {
         const m = profile.menu.length ? pick(profile.menu) : { name: ind.serviceHint, price: ind.priceHint };
         const phone = demoPhone();
         return makeJob({ customerPhone: phone, item: pick(demoItems), service: m.name, basePrice: m.price, note: '' }, `손님이 가게 QR로 접수 · ${maskKrPhone(phone)}`, { walkIn: true, minutes: 'minutes' in m ? m.minutes : 0 });
       },
     };
-  }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB, notes, reviews, putR]);
+  }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB, notes, reviews, putR, quotes, putQ]);
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
 }

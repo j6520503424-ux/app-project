@@ -6,6 +6,7 @@ import { DAYS, type ShopProfile } from './profile';
 import type { Extra, Job, Photo, Shop, Stage } from './types';
 import { SEED_VERSION, type Notes } from './store';
 import type { Review } from './reviews';
+import { QUOTE_INDUSTRIES, type Quote, type QuoteLine } from './quote';
 import { DEMO_KITS, type DemoKit } from './demo-kits';
 import { industryOf, seatDefault, type IndustryId } from './industries';
 
@@ -62,7 +63,7 @@ const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /** 업종별 시연 가게 (기본 세차장). 진행 단계마다 한 건씩 + 이번 달 결제 끝난 일 여러 건. */
-export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: IndustryId = 'carwash'): { shop: Shop; jobs: Job[]; bookings: Booking[]; notes: Notes; reviews: Review[] } {
+export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: IndustryId = 'carwash'): { shop: Shop; jobs: Job[]; bookings: Booking[]; notes: Notes; reviews: Review[]; quotes: Quote[] } {
   P = photos;
   const kit = DEMO_KITS[industry] ?? DEMO_KITS.carwash;
   const ind = industryOf(industry);
@@ -160,7 +161,7 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: Industr
     '01011112222': kit.memo,
     '01086427531': '노쇼 2번. 전날 전화로 꼭 확인',
   };
-  return { shop, jobs, bookings, notes, reviews: demoReviews(shopId, jobs, kit, st[3]) };
+  return { shop, jobs, bookings, notes, reviews: demoReviews(shopId, jobs, kit, st[3]), quotes: demoQuotes(shopId, industry) };
 }
 
 /** 결제 끝난 일 중 몇 건에 남긴 후기. 두 건은 비워 둬서 시연 버튼으로 새 후기가 들어오게 한다. */
@@ -259,5 +260,86 @@ function demoBookings(shopId: string, jobs: Job[], kit: DemoKit, profile: ShopPr
     ...(second
       ? [{ ...b('10', menu.find((m) => m.name === second.service) ?? pm(1), { customerPhone: second.customerPhone, item: second.item, date: today, time: '', status: 'done', jobId: second.id }), time: soon(-60) }]
       : []),
+  ];
+}
+
+/** 견적 시연: [어떤 일, 장소·크기, 손님이 적은 내용] 세 건 + 견적서 항목 */
+const QUOTE_SAMPLES: Partial<Record<IndustryId, { asks: [string, string, string][]; lines: QuoteLine[]; days: number }>> = {
+  home: {
+    asks: [
+      ['주방 싱크대 교체', '아파트 24평 · 주방', '상판이 들떠 있어요. 상부장은 두고 하부장·상판만 바꾸고 싶어요.'],
+      ['도배·장판', '빌라 20평 · 방 3개', '이사 들어가기 전에 전체 도배랑 장판을 하고 싶어요.'],
+      ['욕실 전체 리모델링', '아파트 32평 · 욕실 1곳', '20년 된 욕실이에요. 욕조를 빼고 샤워부스로 바꾸고 싶어요.'],
+    ],
+    lines: [{ name: '철거·폐기물 처리', amount: 800000 }, { name: '방수', amount: 600000 }, { name: '타일 시공', amount: 2200000 }, { name: '도기·수전', amount: 1500000 }, { name: '샤워부스', amount: 900000 }],
+    days: 5,
+  },
+  plumb: {
+    asks: [
+      ['욕실 누수 점검', '아파트 24평 · 욕실', '아랫집 천장에 물 자국이 생겼대요.'],
+      ['싱크대 배수관 교체', '빌라 · 주방', '배수관에서 냄새가 올라와요.'],
+      ['보일러 교체', '아파트 24평', '보일러 아래로 물이 새요. 15년 썼어요.'],
+    ],
+    lines: [{ name: '보일러 본체', amount: 750000 }, { name: '설치·배관 연결', amount: 250000 }, { name: '기존 보일러 철거', amount: 50000 }],
+    days: 1,
+  },
+  move: {
+    asks: [
+      ['원룸 이사', '원룸 → 투룸 · 같은 구', '짐이 많지 않아요. 1톤이면 될 것 같아요.'],
+      ['사무실 이사', '사무실 15평 · 3층', '책상 6개, 복합기 1대가 있어요.'],
+      ['포장이사', '24평 → 32평 · 엘리베이터 있음', '피아노가 1대 있어요. 다음 달 말 이사예요.'],
+    ],
+    lines: [{ name: '포장이사 (5톤)', amount: 1300000 }, { name: '사다리차', amount: 200000 }, { name: '피아노 운반', amount: 150000 }],
+    days: 1,
+  },
+  body: {
+    asks: [
+      ['앞 범퍼 긁힘', '아반떼 · 앞 범퍼 오른쪽', '주차하다 긁었어요. 사진 보시고 대략 얼마인지 궁금해요.'],
+      ['문 찌그러짐', '쏘나타 · 운전석 문', '문콕이 크게 났어요.'],
+      ['뒤 범퍼·트렁크 판금 도색', '그랜저 · 뒤쪽', '후진하다 기둥에 부딪혔어요.'],
+    ],
+    lines: [{ name: '뒤 범퍼 판금·도색', amount: 350000 }, { name: '트렁크 도색', amount: 300000 }, { name: '부품 탈착', amount: 80000 }],
+    days: 3,
+  },
+  furniture: {
+    asks: [
+      ['소파 가죽 보수', '3인 소파', '팔걸이 가죽이 갈라졌어요.'],
+      ['서랍장 레일 교체', '5단 서랍장', '서랍 두 개가 잘 안 닫혀요.'],
+      ['원목 식탁 상판 재도장', '4인 식탁 · 1200x800', '뜨거운 냄비 자국이랑 긁힘이 많아요.'],
+    ],
+    lines: [{ name: '상판 샌딩·재도장', amount: 180000 }, { name: '방문 수거·배송', amount: 50000 }],
+    days: 7,
+  },
+};
+
+/** 시연: 가게가 보내는 견적서 항목 (견적 시연 예시가 없는 업종은 업종 예시 값 한 줄) */
+export function demoQuoteLines(industry: IndustryId): { lines: QuoteLine[]; days: number } {
+  const s = QUOTE_SAMPLES[industry];
+  if (s) return { lines: s.lines, days: s.days };
+  const ind = industryOf(industry);
+  return { lines: [{ name: ind.serviceHint, amount: ind.priceHint }], days: 1 };
+}
+
+/** 견적 받는 업종의 시연 가게: 새 요청 · 방문 예정 · 견적 보냄 한 건씩 */
+function demoQuotes(shopId: string, industry: IndustryId): Quote[] {
+  const s = QUOTE_SAMPLES[industry];
+  if (!s || !QUOTE_INDUSTRIES.includes(industry)) return [];
+  const today = ymd(new Date());
+  const base = (i: number, phone: string, hoursAgo: number): Quote => {
+    const [title, area, detail] = s.asks[i];
+    const t = iso(new Date(Date.now() - hoursAgo * 3600000));
+    return {
+      id: `demo-quote-${i}`, shopId, customerPhone: phone, title, area, detail, wantDate: addDaysYmd(today, 14 + i * 7),
+      photos: P ? [P.front, P.scratch ?? P.after].filter(Boolean) : [], status: 'requested', items: [], createdAt: t, updatedAt: t,
+    };
+  };
+  const total = s.lines.reduce((a, l) => a + l.amount, 0);
+  return [
+    base(0, '01024681357', 2),
+    { ...base(1, '01035792468', 26), status: 'visit', visit: { date: addDaysYmd(today, 1), time: '10:00', note: '현관 비밀번호는 문자로 알려 주세요' } },
+    {
+      ...base(2, '01046813579', 50), status: 'quoted', items: s.lines, total, startDate: addDaysYmd(today, 10), days: s.days,
+      validUntil: addDaysYmd(today, 5), note: '자재 값이 바뀌면 시작 전에 먼저 말씀드려요.', quotedAt: iso(new Date(Date.now() - 20 * 3600000)),
+    },
   ];
 }

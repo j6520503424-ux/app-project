@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  authorLabel, Btn, colors as C, distText, formatTel, kmTo, hoursSummary, industryOf, openState, priceText, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
+  authorLabel, Btn, colors as C, distText, formatTel, kmTo, hoursSummary, industryOf, openState, priceText, quoteOn, quoteOpen, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -26,7 +26,7 @@ async function share(name: string, ind: string, address: string) {
 /** 가게 화면: 손님이 가격표에서 작업을 골라 바로 예약으로 간다. */
 export default function ShopPage() {
   const { id, qr } = useLocalSearchParams<{ id: string; qr?: string }>();
-  const { me, shopOf, jobs, likes, toggleLike, viewShop } = useMarket();
+  const { me, shopOf, jobs, likes, toggleLike, viewShop, quotes } = useMarket();
   const m = shopOf(id);
   const viewer = useViewer();
   const here = hereOf(useHere());
@@ -46,6 +46,9 @@ export default function ShopPage() {
   const chosen = p.menu.find((x) => x.id === pick);
   const liked = likes.includes(m.shop.id);
   const km = kmTo(here, m);
+  const goBook = () =>
+    chosen ? router.push({ pathname: '/book/[id]', params: { id: m.shop.id, menu: chosen.id } }) : router.push({ pathname: '/book/[id]', params: { id: m.shop.id } });
+  const myQuote = quotes.find((q) => q.shopId === m.shop.id && quoteOpen(q));
   /** 지도 앱(없으면 웹)으로. 좌표가 있으면 카카오맵은 바로 길찾기, 없으면 주소로 찾기 */
   const openMap = (to: 'kakao' | 'naver') => {
     const { name, address, lat, lng } = m.shop;
@@ -79,10 +82,18 @@ export default function ShopPage() {
         </View>
       }
       footer={
-        <Btn
-          label={chosen ? `${chosen.name} 예약하기` : '작업 고르고 예약하기'}
-          onPress={() => (chosen ? router.push({ pathname: '/book/[id]', params: { id: m.shop.id, menu: chosen.id } }) : router.push({ pathname: '/book/[id]', params: { id: m.shop.id } }))}
-        />
+        quoteOn(m.shop) ? (
+          <View style={s.two}>
+            <Btn label={chosen ? '예약하기' : '예약'} kind="line" onPress={goBook} style={{ flex: 1 }} />
+            <Btn
+              label={myQuote ? '보낸 견적 요청 보기' : '사진 보내고 견적 받기'}
+              onPress={() => (myQuote ? router.push({ pathname: '/quote/[id]', params: { id: myQuote.id } }) : router.push({ pathname: '/quote/new', params: { id: m.shop.id } }))}
+              style={{ flex: 2 }}
+            />
+          </View>
+        ) : (
+          <Btn label={chosen ? `${chosen.name} 예약하기` : '작업 고르고 예약하기'} onPress={goBook} />
+        )
       }>
       <View style={s.cover}>
         {p.coverUri ? <Image source={{ uri: p.coverUri }} style={s.coverImg} accessibilityLabel={`${m.shop.name} 대표 사진`} /> : null}
@@ -289,6 +300,7 @@ export default function ShopPage() {
 }
 
 const s = StyleSheet.create({
+  two: { flexDirection: 'row', gap: 8 },
   qr: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.accSoft, borderRadius: 14, padding: 14 },
   qrT: { fontSize: 15, fontWeight: '800', color: C.ink },
   rvMore: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingVertical: 2 },

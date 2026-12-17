@@ -50,6 +50,8 @@ function Routes() {
         <Stack.Screen name="customers" />
         <Stack.Screen name="customer/[phone]" />
         <Stack.Screen name="demo-industry" />
+        <Stack.Screen name="quotes" />
+        <Stack.Screen name="quote/[id]" />
       </Stack.Protected>
     </Stack>
   );

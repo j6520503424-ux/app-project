@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, byTime, Card, colors as C, DemoBadge, openRefund, pendingExtra, Pill, replyLeft, Screen, toMin, useAuth, useBiz, useWide, won, ymd,
+  Btn, byTime, Card, colors as C, DemoBadge, openRefund, pendingExtra, Pill, quoteView, replyLeft, Screen, toMin, useAuth, useBiz, useWide, won, ymd,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -19,7 +19,7 @@ export default function Home() {
 }
 
 function Today() {
-  const { shop, jobs, tier, bookings, profile, reviews, checkIn } = useBiz();
+  const { shop, jobs, tier, bookings, profile, reviews, checkIn, quotes } = useBiz();
   const { auth } = useAuth();
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const seenAt = useSeenAt(shop?.id);
@@ -38,6 +38,7 @@ function Today() {
   const lateMin = next ? nowM - toMin(next.time) : 0;
   const asks = bookings.filter((b) => b.status === 'requested');
   const refundAsks = jobs.filter((j) => openRefund(j)?.status === 'requested');
+  const quoteAsks = quotes.filter((q) => quoteView(q) === 'requested');
   const soonest = Math.min(...asks.map((b) => replyLeft(b, profile.booking) ?? 1e9));
   const dateText = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
@@ -80,6 +81,17 @@ function Today() {
           <Text style={s.askT}>
             답할 요청 {asks.length}
             {soonest < 1e9 ? <Text style={s.askS}> · {soonest <= 0 ? '곧 자동 취소' : soonest < 60 ? `${soonest}분 남음` : `${Math.floor(soonest / 60)}시간 남음`}</Text> : null}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={C.mut} />
+        </Pressable>
+      ) : null}
+
+      {quoteAsks.length ? (
+        <Pressable onPress={() => router.push('/quotes')} style={s.ask} accessibilityRole="button" accessibilityLabel={`답할 견적 요청 ${quoteAsks.length}건`}>
+          <Ionicons name="document-text" size={18} color={C.acc} />
+          <Text style={s.askT}>
+            답할 견적 요청 {quoteAsks.length}
+            <Text style={s.askS}> · {quoteAsks[0].title}</Text>
           </Text>
           <Ionicons name="chevron-forward" size={18} color={C.mut} />
         </Pressable>

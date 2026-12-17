@@ -334,7 +334,7 @@ export const byTime = (a: Booking, b: Booking) => (a.date + a.time).localeCompar
 /** 예약 없이 들어온 일(현장 접수·사장님 직접 접수)이 잡은 자리를 예약처럼 나타낼 때 id 앞에 붙는다 (예약 화면이 아니라 맡은 일로 간다) */
 export const WALKIN_HOLD = 'walkin:';
 type HoldJob = {
-  id: string; shopId: string; walkIn?: boolean; bookingId?: string; stage: number; minutes?: number; offlineAt?: string;
+  id: string; shopId: string; walkIn?: boolean; bookingId?: string; quoteId?: string; stage: number; minutes?: number; offlineAt?: string;
   item: string; service: string; basePrice: number; createdAt: string;
 };
 type HoldMenu = { name: string; minutes: number; seat?: string; drop?: boolean };
@@ -342,12 +342,13 @@ type HoldMenu = { name: string; minutes: number; seat?: string; drop?: boolean }
  * 예약 없이 들어온 일(QR 현장 접수 + 사장님이 번호로 직접 접수한 일)이 그날 자리를 잡는다.
  * 접수 시각을 칸에 맞춰 내리고, 가격표(이름이 같은 작업)의 자리·걸리는 시간만큼 (최소 한 칸, 맡겨 두는 일은 한 칸).
  * 완료 알림을 보낸 일은 시간은 놓아 주고 '하루 최대' 건수에만 들어간다.
- * 예약으로 들어온 일은 예약(done)이 이미 자리를 잡고 있어서 뺀다. 서버 job_holds 와 같은 식.
+ * 예약으로 들어온 일은 예약(done)이 이미 자리를 잡고 있어서 뺀다. 견적으로 들어온 일도 뺀다. 서버 job_holds 와 같은 식.
  */
 export function jobHolds(jobs: HoldJob[], slot: number, menu: HoldMenu[] = []): Booking[] {
   const out: Booking[] = [];
   for (const j of jobs) {
-    if (j.bookingId) continue;
+    // 견적으로 들어온 일(공사·이사)은 날짜가 길어 예약 칸을 잡지 않는다
+    if (j.bookingId || j.quoteId) continue;
     const m = menu.find((x) => x.name === j.service);
     const t = new Date(j.createdAt);
     const raw = t.getHours() * 60 + t.getMinutes();

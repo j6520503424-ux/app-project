@@ -18,3 +18,7 @@ export function josa(word: string, withFinal: string, without: string): string {
   const has = c >= 0xac00 && c <= 0xd7a3 ? (c - 0xac00) % 28 !== 0 : false;
   return word + (has ? withFinal : without);
 }
+
+/** 주소(링크)가 들어 있는지. 서버 public.has_link 와 같은 식 */
+const LINK_RE = /(https?:|www\.|bit\.ly|han\.gl|t\.ly|[a-z0-9-]{2,}\s*\.\s*(com|net|org|kr|co|me|ly|io|app|xyz|site|link|to|gg|shop|store|info|biz|click|top|online|cc|vip|live|kim)([^a-z]|$))/i;
+export const hasLink = (t: string | undefined | null) => LINK_RE.test(t ?? '');
