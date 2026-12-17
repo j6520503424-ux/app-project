@@ -19,7 +19,7 @@ const md = (iso: string) => {
 };
 const head = (s: string) => s.split(' · ')[0];
 
-/** 가게에 생긴 일을 알림으로: 예약 들어옴·손님 취소·자동 취소, 추가금 답, 결제, 후기 */
+/** 가게에 생긴 일을 알림으로: 예약 들어옴·손님 취소·자동 취소, 추가금 답, 결제, 환불, 후기 */
 export function ownerInbox(jobs: Job[], bookings: Booking[], reviews: Review[]): OwnerNote[] {
   const out: OwnerNote[] = [];
   for (const b of bookings) {
@@ -62,6 +62,31 @@ export function ownerInbox(jobs: Job[], bookings: Booking[], reviews: Review[]):
         body: `${head(j.item || j.service)} · ${won(j.payment.total)}${j.payment.usedPoints ? ` (포인트 ${commas(j.payment.usedPoints)}P 포함)` : ''} · ${md(j.payment.payoutOn)} 입금 예정`,
         href,
       });
+    for (const r of j.refunds ?? []) {
+      const what = head(j.item || j.service);
+      if (r.openedBy === 'customer')
+        out.push({
+          key: `rf-${r.id}`,
+          at: r.requestedAt,
+          icon: 'return-down-back',
+          tone: r.status === 'requested' ? 'warn' : 'mut',
+          title: r.status === 'requested' ? '손님이 환불을 요청했어요 · 3일 안에 답해 주세요' : '손님 환불 요청',
+          body: `${what} · ${r.reason} · ${won(r.asked)}`,
+          href,
+        });
+      if (r.status === 'review')
+        out.push({ key: `rf-rv-${r.id}`, at: r.answeredAt ?? r.requestedAt, icon: 'eye', tone: 'acc', title: '맡김이 환불 건을 살펴보고 있어요', body: `${what} · 사진과 기록을 보고 연락드릴게요`, href });
+      if (r.status === 'refunded' && r.refundedAt)
+        out.push({
+          key: `rf-ok-${r.id}`,
+          at: r.refundedAt,
+          icon: 'return-down-back',
+          tone: 'mut',
+          title: `환불 ${won(r.amount ?? 0)} 완료`,
+          body: `${what} · 정산에서 ${won(r.payoutBack ?? 0)} 빼요${r.payoutOn ? ` (${md(r.payoutOn)})` : ''}`,
+          href,
+        });
+    }
   }
   for (const r of reviews)
     out.push({

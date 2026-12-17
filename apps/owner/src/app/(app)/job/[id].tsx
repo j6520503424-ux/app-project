@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, Card, colors as C, commas, customerHistory, dateLabel, industryOf, maskKrPhone, Note, paidOf, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
+  approvedExtras, Btn, Card, refundLeft, colors as C, commas, customerHistory, dateLabel, industryOf, maskKrPhone, Note, paidOf, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
   type Extra, type PhotoKind,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,6 +10,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dots, stageText, stageTone } from '@/features/job-card';
 import { run } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
+import { RefundPanel } from '@/features/refund-panel';
 import { useViewer } from '@/features/viewer';
 import { pickPhotos } from '@/features/photos';
 
@@ -182,6 +183,11 @@ export default function JobDetail() {
         <Card tone="dark">
           <Text style={s.payK}>입금 예정 · {md(job.payment.payoutOn)}</Text>
           <Text style={s.payV}>{won(job.payment.payout)}</Text>
+          {job.payment.refunded ? (
+            <Text style={s.ptNoteT}>
+              환불 {won(job.payment.refunded)} · 남은 결제 {won(refundLeft(job.payment))} (환불분은 정산에서 따로 빼요)
+            </Text>
+          ) : null}
           <Text style={s.payS}>
             결제 {won(job.payment.total)} − 맡김 수수료 {pct(job.payment.rate)} {won(job.payment.fee)} → {shop.bankAccount.bank} {shop.bankAccount.account.slice(-4).padStart(8, '*')}
           </Text>
@@ -195,6 +201,7 @@ export default function JobDetail() {
           ) : null}
         </Card>
       ) : null}
+      {job.payment ? <RefundPanel job={job} demo={auth.demo} /> : null}
 
       <View style={s.logHead}>
         <Text style={s.h}>작업 기록</Text>

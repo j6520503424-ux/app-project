@@ -36,6 +36,9 @@ export interface BizStore {
   /** 실제 서버 저장소면 true: 결제·손님 답은 서버가 바꾸고, 앱은 refreshMs 마다 새로 불러온다 */
   live?: boolean;
   refreshMs?: number;
+  /** 실제 서버: 환불 요청에 답 · 먼저 환불 (서버가 결제를 취소하고 정산에서 뺀다) */
+  answerRefund?(refundId: string, action: 'refund' | 'redo' | 'decline', amount: number, note: string): Promise<void>;
+  ownerRefund?(jobId: string, amount: number, reason: string): Promise<void>;
   /** 예약 손님 도착 → 서버가 맡은 일을 만들고 그 id를 돌려준다 */
   checkIn?(bookingId: string): Promise<string>;
   /** 시연판만: 다른 업종의 시연 가게로 바꾼다 (지금 시연 데이터는 지워진다) */

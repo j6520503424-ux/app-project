@@ -32,6 +32,8 @@ export interface MarketBackend {
   pay(jobId: string, points: number, method: PayMethod): Promise<{ ok: boolean; message?: string; redirected?: boolean }>;
   writeReview(x: { shopId: string; jobId: string; service: string; rating: Review['rating']; text: string; photos: string[] }): Promise<void>;
   enterInvite(code: string): Promise<void>;
+  requestRefund(jobId: string, x: { reason: string; detail: string; amount: number }): Promise<void>;
+  replyRefund(refundId: string, action: 'accept' | 'escalate' | 'withdraw'): Promise<void>;
 }
 
 /** 서버 함수 오류에서 한국어 메시지 꺼내기 */
@@ -163,6 +165,15 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
 
     async enterInvite(code) {
       check(await sb.rpc('use_invite_code', { c: code }));
+    },
+
+    async requestRefund(jobId, x) {
+      check(await sb.rpc('request_refund', { p_job: jobId, p_reason: x.reason, p_detail: x.detail.trim(), p_amount: x.amount }));
+      kickNotify(sb);
+    },
+    async replyRefund(refundId, action) {
+      check(await sb.rpc('reply_refund', { p_refund: refundId, p_action: action }));
+      kickNotify(sb);
     },
   };
 }

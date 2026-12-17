@@ -1,4 +1,4 @@
-import { colors as C, formatBizNo, formatTel, industryOf, Screen, useMarket, won } from '@matgim/core';
+import { colors as C, commas, formatBizNo, formatTel, industryOf, Screen, useMarket, won } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -43,6 +43,10 @@ export default function Receipt() {
         <Row k="합계" v={won(pay.total)} bold />
         {used ? <Row k="포인트 사용" v={`-${won(used)}`} tone /> : null}
         <Row k="결제한 금액" v={won(pay.total - used)} bold big />
+        {pay.refunded ? <Row k="환불" v={`-${won(pay.refunded)}`} tone /> : null}
+        {pay.refunded ? <Row k="└ 결제 취소" v={won(pay.cashRefunded ?? 0)} /> : null}
+        {pay.refunded && pay.refunded > (pay.cashRefunded ?? 0) ? <Row k="└ 포인트로 돌려받음" v={`${commas(pay.refunded - (pay.cashRefunded ?? 0))}P`} /> : null}
+        {pay.refunded ? <Row k="환불 뒤 금액" v={won(pay.total - pay.refunded)} bold /> : null}
 
         <View style={s.cut} />
         <Row k="맡긴 것" v={j.item} />

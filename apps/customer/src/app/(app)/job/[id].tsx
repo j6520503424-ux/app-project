@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, clock, colors as C, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, paidOf, pendingExtra, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
+  approvedExtras, Btn, clock, colors as C, commas, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, openRefund, paidOf, pendingExtra, refundBlock, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +8,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { notify, run } from '@/features/notify';
 import { ExtraAsk, feedOf, PayBtn, Photos, ShopAvatar } from '@/features/feed';
 import { Empty, StageTrack, Stars } from '@/features/parts';
+import { RefundCards } from '@/features/refund';
 
 /** 맡긴 일: 가게와 주고받은 대화처럼. 위에 지금 단계 · 끝나는 시간, 아래로 사진과 소식, 추가 작업 답 · 결제는 대화 안에서 */
 export default function JobPage() {
@@ -27,6 +28,9 @@ export default function JobPage() {
   const feed = feedOf(j, m);
   const thumb = j.photos.find((p) => p.kind === 'before')?.uri ?? prof.coverUri;
   const days = feed.map((f) => dateLabel(ymd(new Date(f.at))));
+  const canRefund = !refundBlock(j);
+  const open = openRefund(j);
+  const refunded = j.payment?.refunded ?? 0;
 
   return (
     <Screen
@@ -109,6 +113,8 @@ export default function JobPage() {
         <Text style={s.small}>가게가 보낸 기록은 시각과 함께 남아 고칠 수 없어요.</Text>
       </View>
 
+      <RefundCards j={j} />
+
       {j.stage === 4 ? (
         mine ? (
           <View style={s.myRv}>
@@ -148,6 +154,12 @@ export default function JobPage() {
           />
         </View>
       ) : null}
+      {canRefund ? (
+        <Pressable onPress={() => router.push({ pathname: '/refund/[id]', params: { id: j.id } })} style={s.refundAsk} accessibilityRole="button">
+          <Text style={s.refundAskT}>작업이 약속과 달랐나요? 환불 요청</Text>
+          <Ionicons name="chevron-forward" size={14} color={C.mut} />
+        </Pressable>
+      ) : null}
 
       <View style={s.money}>
         <View style={s.mRow}>
@@ -178,8 +190,29 @@ export default function JobPage() {
           <Text style={s.mTK}>{j.stage === 4 ? '결제한 금액' : '지금까지 금액'}</Text>
           <Text style={s.mTV}>{won(j.payment ? paidOf(j.payment) : j.basePrice + approvedExtras(j))}</Text>
         </View>
+        {j.payment && refunded ? (
+          <>
+            <View style={s.mRow}>
+              <Text style={s.mK}>환불</Text>
+              <Text style={[s.mV, { color: '#2b8a3e' }]}>-{won(refunded)}</Text>
+            </View>
+            <Text style={s.small}>
+              결제 취소 {won(j.payment.cashRefunded ?? 0)}
+              {refunded > (j.payment.cashRefunded ?? 0) ? ` · 포인트 ${commas(refunded - (j.payment.cashRefunded ?? 0))}P 돌려받음` : ''}
+            </Text>
+          </>
+        ) : null}
         {j.payment?.method ? <Text style={s.small}>{j.payment.method}로 결제했어요</Text> : null}
       </View>
+
+      {auth.demo && open && (open.status === 'requested' || open.status === 'review') ? (
+        <View style={s.demo}>
+          <DemoBadge text="시연 · 가게가 환불 요청에 답함" />
+          <Btn label={`가게가 ${won(open.asked)} 환불함`} kind="line" onPress={() => run(() => demo.refundAnswer(j.id, 'refund'))} />
+          <Btn label="가게가 다시 작업을 제안함" kind="line" onPress={() => run(() => demo.refundAnswer(j.id, 'redo'))} />
+          <Btn label="가게가 거절함" kind="line" onPress={() => run(() => demo.refundAnswer(j.id, 'decline'))} />
+        </View>
+      ) : null}
 
       {auth.demo && j.stage < 3 ? (
         <View style={s.demo}>
@@ -229,5 +262,7 @@ const s = StyleSheet.create({
   mTot: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8, marginTop: 2 },
   mTK: { fontSize: 15, fontWeight: '800', color: C.ink },
   mTV: { fontSize: 18, fontWeight: '800', color: C.accText },
+  refundAsk: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 6 },
+  refundAskT: { fontSize: 13, color: C.mut, textDecorationLine: 'underline' },
   demo: { gap: 8, marginTop: 6, paddingTop: 14, borderTopWidth: 1, borderTopColor: C.line, borderStyle: 'dashed' },
 });

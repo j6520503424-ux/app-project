@@ -108,7 +108,10 @@ export default function Board() {
                   {j.extras.some((x) => x.status === 'approved') ? <Text style={s.plus}> +추가</Text> : null}
                 </Text>
                 <Text style={[s.td, { flex: 1 }]}>{maskKrPhone(j.customerPhone)}</Text>
-                <Text style={[s.td, s.num, s.tdB, { flex: 1 }]}>{won(p.total)}</Text>
+                <Text style={[s.td, s.num, s.tdB, { flex: 1 }]}>
+                  {won(p.total)}
+                  {p.refunded ? <Text style={s.plus}>{`\n환불 −${won(p.refunded)}`}</Text> : null}
+                </Text>
                 <Text style={[s.td, s.num, s.mutT, { flex: 0.8 }]}>−{won(p.fee)}</Text>
                 <Text style={[s.td, s.num, s.tdB, { flex: 1 }]}>{won(p.payout)}</Text>
                 <Text style={[s.td, s.num, { flex: 0.7 }]}>{md(p.payoutOn)}</Text>

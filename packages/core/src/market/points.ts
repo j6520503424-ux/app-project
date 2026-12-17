@@ -11,7 +11,7 @@
 export type PointLine = {
   at: string;
   text: string;
-  /** + 적립, − 사용 */
+  /** + 적립·환불로 돌려받음, − 사용·회수 */
   amount: number;
   /** 적립: 이때부터 쓸 수 있음 (없으면 at) */
   availableAt?: string;
@@ -68,10 +68,14 @@ export function pointState(log: PointLine[], now: Date = new Date()): PointState
   const nowIso = now.toISOString();
   const lines = [...log].sort((a, b) => a.at.localeCompare(b.at));
   const lots: Lot[] = [];
+  // 가진 것보다 많이 빠진 포인트(환불로 회수 등)는 앞으로 들어올 포인트에서 뺀다
+  let debt = 0;
   for (const l of lines) {
     if (l.amount > 0) {
       const from = l.availableAt ?? l.at;
-      lots.push({ line: l, from, until: l.expiresAt ?? plusDays(from, POINT_RULES.expireDays), left: l.amount });
+      const take = Math.min(debt, l.amount);
+      debt -= take;
+      lots.push({ line: l, from, until: l.expiresAt ?? plusDays(from, POINT_RULES.expireDays), left: l.amount - take });
       continue;
     }
     let need = -l.amount;
@@ -82,6 +86,7 @@ export function pointState(log: PointLine[], now: Date = new Date()): PointState
       x.left -= take;
       need -= take;
     }
+    debt += need;
   }
   const warnUntil = plusDays(nowIso, POINT_RULES.warnDays);
   const live = lots.filter((x) => x.left > 0 && x.until > nowIso);

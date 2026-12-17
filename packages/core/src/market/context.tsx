@@ -7,8 +7,9 @@ import { industryOf } from '../biz/industries';
 import { won } from '../biz/money';
 import { withDefaults } from '../biz/profile';
 import { reviewPointsFor, type Review } from '../biz/reviews';
+import { openRefund, refundBlock, REFUND_RULES, refundLeft, settleRefund } from '../biz/refund';
 import { payoutDate, statsOf, tierOf } from '../biz/tier';
-import { pendingExtra, totalOf, type Extra, type Job, type Stage } from '../biz/types';
+import { pendingExtra, totalOf, type Extra, type Job, type Refund, type Stage } from '../biz/types';
 import { newId } from '../id';
 import type { MarketBackend, PayMethod } from '../live/market';
 import { storage } from '../storage';
@@ -64,6 +65,10 @@ type Market = {
   /** 결제 (실제로는 결제대행사 웹훅이 바꾼다) */
   pay: (jobId: string, opt: { points: number; method: string }) => Promise<void>;
   writeReview: (jobId: string, x: { rating: Review['rating']; text: string; photos: string[] }) => Promise<Review>;
+  /** 환불 요청 (결제 3개월 안, 진행 중인 요청이 없을 때) */
+  requestRefund: (jobId: string, x: { reason: string; detail: string; amount: number }) => Promise<void>;
+  /** 가게 답에: 받아들임 · 맡김 조정 요청 · (가게가 답하기 전) 요청 거두기 */
+  replyRefund: (jobId: string, action: 'accept' | 'escalate' | 'withdraw') => Promise<void>;
   /** 내 초대 코드 */
   inviteCode: string;
   /** 내가 넣은 초대 코드 */
@@ -89,6 +94,8 @@ type Market = {
     friendJoins: () => Promise<void>;
     /** 가입한 친구가 첫 결제를 함 → 나도 1,000P (7일 뒤) */
     friendPays: () => Promise<void>;
+    /** 사장님이 환불 요청에 답함: 환불 · 다시 작업 · 거절 */
+    refundAnswer: (jobId: string, kind: 'refund' | 'redo' | 'decline') => Promise<void>;
   };
 };
 
@@ -404,6 +411,35 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         }));
         return r;
       },
+      async requestRefund(jobId, x) {
+        const j = jobOf(jobId);
+        const block = refundBlock(j);
+        if (block) throw new Error(block);
+        const left = refundLeft(j.payment!);
+        if (!x.reason) throw new Error('환불 이유를 골라 주세요.');
+        if (x.detail.trim().length < REFUND_RULES.detailMin) throw new Error(`무엇이 달랐는지 ${REFUND_RULES.detailMin}자 이상 적어 주세요.`);
+        if (!Number.isInteger(x.amount) || x.amount <= 0 || x.amount > left) throw new Error(`환불받을 금액은 1원부터 ${won(left)}까지예요.`);
+        if (srv) {
+          await srv.requestRefund(jobId, x);
+          return refresh();
+        }
+        const r: Refund = { id: uid(), openedBy: 'customer', reason: x.reason, detail: x.detail.trim(), asked: x.amount, status: 'requested', requestedAt: now() };
+        await putJ(ev({ ...j, refunds: [...(j.refunds ?? []), r] }, `손님 환불 요청 ${won(x.amount)} · ${x.reason}`));
+      },
+      async replyRefund(jobId, action) {
+        const j = jobOf(jobId);
+        const r = openRefund(j);
+        if (!r) throw new Error('진행 중인 환불 요청이 없어요.');
+        if (action === 'withdraw' && r.status !== 'requested') throw new Error('가게가 이미 답했어요.');
+        if (action !== 'withdraw' && r.status !== 'redo' && r.status !== 'declined') throw new Error('지금은 답할 수 없어요.');
+        if (srv) {
+          await srv.replyRefund(r.id, action);
+          return refresh();
+        }
+        const status: Refund['status'] = action === 'escalate' ? 'review' : 'closed';
+        const text = action === 'withdraw' ? '손님이 환불 요청을 거뒀어요' : action === 'escalate' ? '손님이 맡김 조정을 요청했어요' : r.status === 'redo' ? '손님이 다시 작업을 받아들였어요' : '손님이 가게 답을 받아들였어요';
+        await putJ(ev({ ...j, refunds: (j.refunds ?? []).map((x) => (x.id === r.id ? { ...x, status, ...(action === 'withdraw' ? { answer: '손님이 요청을 거뒀어요', answeredAt: now() } : {}) } : x)) }, text));
+      },
       live: !!srv,
       refresh,
       demo: {
@@ -465,6 +501,31 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
             ...x,
             invites: (x.invites ?? []).map((k) => (k === f || (k.phone === f.phone && k.joinedAt === f.joinedAt) ? { ...k, paidAt: at, capped: capped || undefined } : k)),
             pointLog: capped ? x.pointLog : [earnLine(`친구 초대 · ${f.phone} 첫 결제`, INVITE_RULES.reward, at, vestAt(at, at)), ...x.pointLog],
+          }));
+        },
+        async refundAnswer(jobId, kind) {
+          const j = jobOf(jobId);
+          const r = openRefund(j);
+          if (!j.payment || !r || (r.status !== 'requested' && r.status !== 'review')) throw new Error('가게 답을 기다리는 환불 요청이 없어요.');
+          const t = now();
+          if (kind !== 'refund') {
+            const answer = kind === 'redo' ? '내일 다시 무료로 작업해 드릴게요. 편한 시간에 맡겨 주세요.' : '맡길 때 사진과 비교해 보니 작업은 안내대로 됐어요.';
+            await putJ(ev({ ...j, refunds: (j.refunds ?? []).map((x) => (x.id === r.id ? { ...x, status: kind === 'redo' ? ('redo' as const) : ('declined' as const), answer, answeredAt: t } : x)) }, kind === 'redo' ? '가게가 다시 작업을 제안했어요' : '가게가 환불을 거절했어요'));
+            return;
+          }
+          const ok = settleRefund(j, { ...r, amount: r.asked, answeredAt: t }, t, payoutDate);
+          const shopName = mustShop(j.shopId).shop.name;
+          // 다 환불되면 그 일의 후기 포인트를 거둔다 (아직 안 들어왔으면 앞으로 들어올 포인트에서 빠진다)
+          const review = mustShop(j.shopId).reviews.find((x) => x.jobId === j.id && x.customerPhone === me);
+          const takeBack = refundLeft(ok.payment) === 0 && review?.points ? review.points : 0;
+          await change((x) => ({
+            ...x,
+            jobs: x.jobs.map((k) => (k.id === j.id ? { ...ev(ev({ ...k, payment: ok.payment, refunds: (k.refunds ?? []).map((y) => (y.id === r.id ? ok.refund : y)) }, `가게가 환불하기로 했어요 · ${won(r.asked)}`), `환불 완료 ${won(r.asked)}`), updatedAt: now() } : k)),
+            pointLog: [
+              ...(takeBack ? [{ at: t, text: `환불로 후기 포인트 회수 · ${shopName}`, amount: -takeBack }] : []),
+              ...(ok.refund.points ? [earnLine(`환불로 돌려받음 · ${shopName}`, ok.refund.points, t)] : []),
+              ...x.pointLog,
+            ],
           }));
         },
         async reset() {

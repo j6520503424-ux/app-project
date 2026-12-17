@@ -44,8 +44,51 @@ export type Extra = {
 
 export type JobEvent = { at: string; text: string };
 
-/** usedPoints: 손님이 쓴 맡김 포인트 (맡김이 부담, 가게 입금액은 그대로) · method: 결제 수단 이름 */
-export type Payment = { total: number; rate: number; fee: number; payout: number; paidAt: string; payoutOn: string; usedPoints?: number; method?: string };
+/**
+ * usedPoints: 손님이 쓴 맡김 포인트 (맡김이 부담, 가게 입금액은 그대로) · method: 결제 수단 이름
+ * fee·payout 은 결제할 때 값 그대로. 환불하면 refunded(합계 기준)가 늘고, 정산에서 빼는 금액은 Refund 에 따로 있다.
+ */
+export type Payment = {
+  total: number;
+  rate: number;
+  fee: number;
+  payout: number;
+  paidAt: string;
+  payoutOn: string;
+  usedPoints?: number;
+  method?: string;
+  /** 지금까지 환불한 금액 (합계 기준) · 그중 카드 등으로 돌려준 돈 */
+  refunded?: number;
+  cashRefunded?: number;
+};
+
+/**
+ * 환불. requested 손님 요청 → (가게) approved 환불 · redo 다시 작업 · declined 거절
+ * → (손님) closed 받아들임 · review 맡김 조정 → approved → refunding → refunded (실패하면 failed)
+ */
+export type RefundStatus = 'requested' | 'redo' | 'declined' | 'review' | 'approved' | 'refunding' | 'refunded' | 'failed' | 'closed';
+export type Refund = {
+  id: string;
+  openedBy: 'customer' | 'owner' | 'admin';
+  reason: string;
+  detail: string;
+  /** 손님이 원한 금액 · 정해진 금액 (모두 합계 기준) */
+  asked: number;
+  amount?: number;
+  /** 가게·맡김의 답 */
+  answer?: string;
+  status: RefundStatus;
+  requestedAt: string;
+  answeredAt?: string;
+  refundedAt?: string;
+  /** 결제 취소한 돈 · 돌려준 포인트 */
+  cash?: number;
+  points?: number;
+  /** 가게: 돌려받은 수수료 · 정산에서 빼는 금액 · 빼는 정산일 */
+  feeBack?: number;
+  payoutBack?: number;
+  payoutOn?: string;
+};
 
 /** 0 접수 · 1 맡을 때 기록 보냄 · 2 작업 중 · 3 완료 알림 보냄 · 4 결제·인도 끝 */
 export type Stage = 0 | 1 | 2 | 3 | 4;
@@ -64,6 +107,8 @@ export type Job = {
   extras: Extra[];
   events: JobEvent[];
   payment?: Payment;
+  /** 환불 (오래된 것부터) */
+  refunds?: Refund[];
   /** 예약으로 들어온 일이면 그 예약 */
   bookingId?: string;
   createdAt: string;

@@ -4,7 +4,7 @@ import { DEFAULT_RULES, type Block, type Booking, type BookingStatus } from '../
 import type { IndustryId } from '../biz/industries';
 import { emptyProfile, type DayHours, type ShopProfile } from '../biz/profile';
 import type { Review } from '../biz/reviews';
-import type { Extra, Job, Payment, Photo, Shop, Stage } from '../biz/types';
+import type { Extra, Job, Payment, Photo, Refund, Shop, Stage } from '../biz/types';
 import type { Files } from './files';
 
 /** 서버 표 한 줄 모양 (supabase/migrations 와 같은 이름) */
@@ -31,8 +31,17 @@ export type JobRow = {
   job_extras?: { id: string; title: string; amount: number; reason: string; alt: string; photo_path: string | null; status: Extra['status']; requested_at: string; decided_at: string | null }[];
   job_events?: { id: number; text: string; created_at: string }[];
   payments?: PaymentRow | PaymentRow[] | null;
+  refunds?: RefundRow[];
 };
-type PaymentRow = { total: number; rate: number | string; fee: number; payout: number; paid_at: string; payout_on: string; used_points: number; method: string | null };
+type PaymentRow = {
+  total: number; rate: number | string; fee: number; payout: number; paid_at: string; payout_on: string; used_points: number; method: string | null;
+  refunded?: number; cash_refunded?: number;
+};
+type RefundRow = {
+  id: string; opened_by: Refund['openedBy']; reason: string; detail: string; asked: number; amount: number | null; answer: string | null; status: Refund['status'];
+  requested_at: string; answered_at: string | null; refunded_at: string | null; cash: number | null; points: number | null;
+  fee_back: number | null; payout_back: number | null; payout_on: string | null;
+};
 export type ReviewRow = {
   id: string; shop_id: string; job_id: string; customer_id: string; rating: number; text: string; photo_paths: string[]; service: string; created_at: string;
   reply: string | null; reply_at: string | null; report_reason: string | null; report_at: string | null; report_status: 'pending' | 'hidden' | 'kept' | null; points?: number;
@@ -40,7 +49,7 @@ export type ReviewRow = {
 };
 
 export const SHOP_SELECT = '*, shop_menu(*), shop_gallery(*)';
-export const JOB_SELECT = '*, job_photos(*), job_extras(*), job_events(*), payments(*)';
+export const JOB_SELECT = '*, job_photos(*), job_extras(*), job_events(*), payments(*), refunds(*)';
 
 const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
 const one = <T,>(v: T | T[] | null | undefined): T | undefined => (Array.isArray(v) ? v[0] : (v ?? undefined));
@@ -125,8 +134,18 @@ export async function toJobs(rows: JobRow[], files: Files, phone?: string): Prom
   return rows.map((r) => {
     const p = one(r.payments);
     const payment: Payment | undefined = p
-      ? { total: p.total, rate: Number(p.rate), fee: p.fee, payout: p.payout, paidAt: p.paid_at, payoutOn: p.payout_on, usedPoints: p.used_points || undefined, method: p.method ?? undefined }
+      ? {
+          total: p.total, rate: Number(p.rate), fee: p.fee, payout: p.payout, paidAt: p.paid_at, payoutOn: p.payout_on, usedPoints: p.used_points || undefined,
+          method: p.method ?? undefined, refunded: p.refunded || undefined, cashRefunded: p.cash_refunded || undefined,
+        }
       : undefined;
+    const refunds: Refund[] = [...(r.refunds ?? [])]
+      .sort((a, b) => a.requested_at.localeCompare(b.requested_at))
+      .map((x) => ({
+        id: x.id, openedBy: x.opened_by, reason: x.reason, detail: x.detail, asked: x.asked, amount: x.amount ?? undefined, answer: x.answer ?? undefined,
+        status: x.status, requestedAt: x.requested_at, answeredAt: x.answered_at ?? undefined, refundedAt: x.refunded_at ?? undefined,
+        cash: x.cash ?? undefined, points: x.points ?? undefined, feeBack: x.fee_back ?? undefined, payoutBack: x.payout_back ?? undefined, payoutOn: x.payout_on ?? undefined,
+      }));
     return {
       id: r.id,
       shopId: r.shop_id,
@@ -148,6 +167,7 @@ export async function toJobs(rows: JobRow[], files: Files, phone?: string): Prom
         })),
       events: [...(r.job_events ?? [])].sort((a, b) => a.id - b.id).map((e) => ({ at: e.created_at, text: e.text })),
       payment,
+      refunds: refunds.length ? refunds : undefined,
       bookingId: r.booking_id ?? undefined,
       createdAt: r.created_at,
       updatedAt: r.updated_at,

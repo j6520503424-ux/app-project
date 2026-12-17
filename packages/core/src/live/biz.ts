@@ -3,7 +3,7 @@ import type { Review } from '../biz/reviews';
 import type { BizStore, Notes } from '../biz/store';
 import type { Job, Shop } from '../biz/types';
 import { newId, isUuid } from '../id';
-import { createFiles, kickNotify } from './files';
+import { createFiles, kickNotify, kickRefund } from './files';
 import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toReview, toShop, type BlockRow, type BookingRow, type JobRow, type ReviewRow, type Sb, type ShopRow } from './rows';
 
 /**
@@ -157,6 +157,17 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
           .eq('id', b.id),
       );
       kickNotify(sb);
+    },
+
+    async answerRefund(refundId, action, amount, note) {
+      check(await sb.rpc('answer_refund', { p_refund: refundId, p_action: action, p_amount: amount, p_note: note.trim() }));
+      kickNotify(sb);
+      if (action === 'refund') kickRefund(sb);
+    },
+    async ownerRefund(jobId, amount, reason) {
+      check(await sb.rpc('owner_refund', { p_job: jobId, p_amount: amount, p_reason: reason.trim() }));
+      kickNotify(sb);
+      kickRefund(sb);
     },
 
     async checkIn(bookingId: string) {

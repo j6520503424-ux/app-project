@@ -10,8 +10,9 @@ import { withDefaults, type ShopProfile } from './profile';
 import { won } from './money';
 import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
+import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
-import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Shop, type ShopInput, type Stage } from './types';
+import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
 
 const uid = newId;
 const now = () => new Date().toISOString();
@@ -35,6 +36,19 @@ type Biz = {
   answerExtra: (jobId: string, extraId: string, ok: boolean) => Promise<void>;
   /** 손님 결제 완료. 손님 앱·PG가 붙기 전에는 시연 버튼에서만 부른다. */
   markPaid: (jobId: string) => Promise<void>;
+
+  /**
+   * 손님 환불 요청에 답: 환불(금액) · 다시 작업(안내) · 거절(이유).
+   * 실제 서버는 결제 취소 뒤 정산에서 빼고, 시연판은 바로 환불된 것으로 보인다.
+   */
+  answerRefund: (
+    jobId: string,
+    a: { type: 'refund'; amount: number; note?: string } | { type: 'redo'; note: string } | { type: 'decline'; note: string },
+  ) => Promise<void>;
+  /** 손님 요청 없이 먼저 환불 (잘못 받은 금액 등) */
+  refundJob: (jobId: string, amount: number, reason: string) => Promise<void>;
+  /** 시연: 결제 끝난 일에 손님이 환불을 요청한 것처럼 */
+  demoRefundRequest: (jobId: string) => Promise<void>;
 
   bookings: Booking[];
   /**
@@ -222,6 +236,12 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         setShop(s);
       },
     };
+    const reloadJobs = async () => {
+      if (!shop) return;
+      const js = await store.listJobs(shop.id);
+      latest.current = js;
+      setJobs(js);
+    };
     const reseed = store.reseed?.bind(store);
     return {
       demoSwitch: reseed
@@ -282,6 +302,56 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           const payment = { total, rate: tier.rate, fee, payout: total - fee, paidAt: paidAt.toISOString(), payoutOn: payoutDate(paidAt).toISOString() };
           return ev({ ...j, stage: 4, payment }, `결제 완료 ${won(total)} · ${industryOf(shop?.industry).stages[4]}`);
         }),
+      async answerRefund(jobId, a) {
+        const j = latest.current.find((x) => x.id === jobId);
+        const r = j && openRefund(j);
+        if (!j?.payment || !r || r.status !== 'requested') throw new Error('답할 환불 요청이 없어요.');
+        const note = (a.note ?? '').trim();
+        if (a.type === 'refund') {
+          if (!Number.isInteger(a.amount) || a.amount <= 0 || a.amount > refundLeft(j.payment)) throw new Error(`환불 금액은 1원부터 ${won(refundLeft(j.payment))}까지예요.`);
+        } else if (note.length < REFUND_RULES.answerMin) throw new Error(`손님에게 보낼 안내를 ${REFUND_RULES.answerMin}자 이상 적어 주세요.`);
+        if (store.answerRefund && shop) {
+          await store.answerRefund(r.id, a.type, a.type === 'refund' ? a.amount : 0, note);
+          return reloadJobs();
+        }
+        const t = now();
+        if (a.type === 'refund') {
+          const ok = settleRefund(j, { ...r, amount: a.amount, answer: note || undefined, answeredAt: t }, t, payoutDate);
+          return edit(jobId, (k) =>
+            ev(ev({ ...k, payment: ok.payment, refunds: (k.refunds ?? []).map((x) => (x.id === r.id ? ok.refund : x)) }, `가게가 환불하기로 했어요 · ${won(a.amount)}`), `환불 완료 ${won(a.amount)}`),
+          );
+        }
+        const status: Refund['status'] = a.type === 'redo' ? 'redo' : 'declined';
+        return edit(jobId, (k) =>
+          ev({ ...k, refunds: (k.refunds ?? []).map((x) => (x.id === r.id ? { ...x, status, answer: note, answeredAt: t } : x)) }, a.type === 'redo' ? '가게가 다시 작업을 제안했어요' : '가게가 환불을 거절했어요'),
+        );
+      },
+      async refundJob(jobId, amount, reason) {
+        const j = latest.current.find((x) => x.id === jobId);
+        if (!j?.payment) throw new Error('결제한 일만 환불할 수 있어요.');
+        if (openRefund(j)) throw new Error('진행 중인 환불이 있어요. 그 건부터 처리해 주세요.');
+        if (!Number.isInteger(amount) || amount <= 0 || amount > refundLeft(j.payment)) throw new Error(`환불 금액은 1원부터 ${won(refundLeft(j.payment))}까지예요.`);
+        if (reason.trim().length < 2) throw new Error('환불 이유를 적어 주세요.');
+        if (store.ownerRefund && shop) {
+          await store.ownerRefund(jobId, amount, reason);
+          return reloadJobs();
+        }
+        const t = now();
+        const r: Refund = { id: uid(), openedBy: 'owner', reason: reason.trim(), detail: '', asked: amount, amount, status: 'approved', requestedAt: t, answeredAt: t };
+        const ok = settleRefund(j, r, t, payoutDate);
+        await edit(jobId, (k) => ev(ev({ ...k, payment: ok.payment, refunds: [...(k.refunds ?? []), ok.refund] }, `가게가 직접 환불 ${won(amount)} · ${reason.trim()}`), `환불 완료 ${won(amount)}`));
+      },
+      async demoRefundRequest(jobId) {
+        const j = latest.current.find((x) => x.id === jobId);
+        if (!j?.payment) throw new Error('결제한 일에서만 해 볼 수 있어요.');
+        if (openRefund(j) || refundLeft(j.payment) <= 0) throw new Error('이미 환불 중이거나 모두 환불된 일이에요.');
+        const asked = Math.min(refundLeft(j.payment), Math.max(1000, Math.round(j.payment.total * 0.3 / 1000) * 1000));
+        const r: Refund = {
+          id: uid(), openedBy: 'customer', reason: REFUND_REASONS[0], detail: pick(['맡길 때 말씀드린 부분이 그대로예요. 사진 보시면 보여요.', '끝났다고 해서 찾아왔는데 마무리가 덜 된 것 같아요.']),
+          asked, status: 'requested', requestedAt: now(),
+        };
+        await edit(jobId, (k) => ev({ ...k, refunds: [...(k.refunds ?? []), r] }, `손님 환불 요청 ${won(asked)} · ${r.reason}`));
+      },
       bookings,
       async decideBooking(id, a) {
         const b = findB(id);

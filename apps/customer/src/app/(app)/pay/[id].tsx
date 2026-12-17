@@ -142,6 +142,10 @@ export default function Pay() {
         <Ionicons name="lock-closed-outline" size={15} color={C.mut} />
         <Text style={s.infoT}>결제하면 바로 사장님께 알려요. 받는 금액은 동의한 금액과 같아요. (시연이라 실제로 돈이 나가지 않아요)</Text>
       </View>
+      <View style={s.info}>
+        <Ionicons name="return-down-back-outline" size={15} color={C.mut} />
+        <Text style={s.infoT}>이미 끝난 작업이라 단순히 마음이 바뀌었다는 이유로는 환불이 어려워요. 작업이 약속과 다르면 3개월 안에 맡긴 일 화면에서 환불을 요청할 수 있어요.</Text>
+      </View>
     </Screen>
   );
 }

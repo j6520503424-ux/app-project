@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, byTime, Card, colors as C, DemoBadge, pendingExtra, Pill, replyLeft, Screen, toMin, useAuth, useBiz, useWide, won, ymd,
+  Btn, byTime, Card, colors as C, DemoBadge, openRefund, pendingExtra, Pill, replyLeft, Screen, toMin, useAuth, useBiz, useWide, won, ymd,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -37,6 +37,7 @@ function Today() {
   const next = todays[0];
   const lateMin = next ? nowM - toMin(next.time) : 0;
   const asks = bookings.filter((b) => b.status === 'requested');
+  const refundAsks = jobs.filter((j) => openRefund(j)?.status === 'requested');
   const soonest = Math.min(...asks.map((b) => replyLeft(b, profile.booking) ?? 1e9));
   const dateText = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
@@ -79,6 +80,21 @@ function Today() {
           <Text style={s.askT}>
             답할 요청 {asks.length}
             {soonest < 1e9 ? <Text style={s.askS}> · {soonest <= 0 ? '곧 자동 취소' : soonest < 60 ? `${soonest}분 남음` : `${Math.floor(soonest / 60)}시간 남음`}</Text> : null}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={C.mut} />
+        </Pressable>
+      ) : null}
+
+      {refundAsks.length ? (
+        <Pressable
+          onPress={() => router.push({ pathname: '/job/[id]', params: { id: refundAsks[0].id } })}
+          style={[s.ask, { backgroundColor: '#fff8e6' }]}
+          accessibilityRole="button"
+          accessibilityLabel={`답할 환불 요청 ${refundAsks.length}건`}>
+          <Ionicons name="return-down-back" size={18} color="#b35c00" />
+          <Text style={s.askT}>
+            답할 환불 요청 {refundAsks.length}
+            <Text style={[s.askS, { color: '#b35c00' }]}> · 3일 안에 답해 주세요</Text>
           </Text>
           <Ionicons name="chevron-forward" size={18} color={C.mut} />
         </Pressable>

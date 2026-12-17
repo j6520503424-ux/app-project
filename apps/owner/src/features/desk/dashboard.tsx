@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  BOOKING_LABEL, byTime, colors as C, DemoBadge, industryOf, maskKrPhone, nextTierOf, pct, pendingExtra, Pill, ratingText, replyLeft,
+  BOOKING_LABEL, byTime, colors as C, DemoBadge, industryOf, maskKrPhone, nextPayout, nextTierOf, pct, pendingExtra, Pill, ratingText, replyLeft,
   reviewSummary, Screen, totalOf, useAuth, useBiz, visibleReviews, won, ymd, type Booking, type Job,
 } from '@matgim/core';
 import { router, type Href } from 'expo-router';
@@ -28,7 +28,7 @@ export function Dashboard() {
   const paid = jobs.filter((j): j is Job & { payment: NonNullable<Job['payment']> } => !!j.payment);
   const paidToday = paid.filter((j) => sameDay(new Date(j.payment.paidAt), now));
   const month = paid.filter((j) => new Date(j.payment.paidAt).getMonth() === now.getMonth() && new Date(j.payment.paidAt).getFullYear() === now.getFullYear());
-  const monthSum = month.reduce((a, j) => a + j.payment.total, 0);
+  const monthSum = month.reduce((a, j) => a + j.payment.total - (j.payment.refunded ?? 0), 0);
   const waiting = open.filter((j) => pendingExtra(j));
   const asks = bookings.filter((b) => b.status === 'requested').sort(byTime);
   const soonest = Math.min(...asks.map((b) => replyLeft(b, profile.booking) ?? 1e9));
@@ -36,10 +36,9 @@ export function Dashboard() {
   const nextUp = todays.find((b) => b.status === 'confirmed');
 
   // 다음 입금
-  const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const upcoming = paid.filter((j) => new Date(j.payment.payoutOn).getTime() >= day0);
-  const payDate = upcoming.map((j) => j.payment.payoutOn).sort()[0];
-  const paySum = upcoming.filter((j) => j.payment.payoutOn === payDate).reduce((a, j) => a + j.payment.payout, 0);
+  const np = nextPayout(jobs, now);
+  const payDate = np.date;
+  const paySum = Math.max(0, np.sum);
   const next = nextTierOf(stats);
 
   // 최근 14일 매출
@@ -184,6 +183,7 @@ export function Dashboard() {
           <Pressable onPress={() => router.push('/settle')} style={({ hovered }: Hov) => [s.pay, hovered && { opacity: 0.92 }]} accessibilityRole="button" accessibilityLabel="정산 보기">
             <Text style={s.payK}>{payDate ? `다음 입금 · ${new Date(payDate).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}` : '다음 입금'}</Text>
             <Text style={s.payV}>{won(paySum)}</Text>
+            {np.refunds ? <Text style={s.payS}>환불 {won(np.refunds)}을 뺀 금액</Text> : null}
             <View style={s.payHr} />
             <Text style={s.payS}>
               {tier.name} 등급 · 수수료 {pct(tier.rate)}

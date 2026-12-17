@@ -22,6 +22,7 @@ function Routes() {
       <Stack.Screen name="extra/[id]" options={{ presentation: 'modal' }} />
       <Stack.Screen name="pay/[id]" />
       <Stack.Screen name="review/[id]" />
+      <Stack.Screen name="refund/[id]" />
       <Stack.Screen name="points" />
       <Stack.Screen name="invite" />
       <Stack.Screen name="receipt/[id]" />

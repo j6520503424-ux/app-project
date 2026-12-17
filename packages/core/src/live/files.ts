@@ -94,3 +94,8 @@ export type Files = ReturnType<typeof createFiles>;
 export function kickNotify(sb: SupabaseClient) {
   void sb.functions.invoke('notify-send', { body: {} }).catch(() => undefined);
 }
+
+/** 환불하기로 정한 뒤: 결제 취소를 바로 돌린다 (끝나면 알림도 보낸다) */
+export function kickRefund(sb: SupabaseClient) {
+  void sb.functions.invoke('refund-run', { body: {} }).catch(() => undefined);
+}
