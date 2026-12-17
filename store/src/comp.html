@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-Bold.otf);font-weight:700}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+body{font-family:P;-webkit-font-smoothing:antialiased;overflow:hidden;background:#fff4ec;color:#17181c}
+.wrap{position:relative;width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center}
+.lab{display:inline-block;background:#ff5a1f;color:#fff;font-weight:700;border-radius:999px}
+h1{font-weight:800;text-align:center;letter-spacing:-0.03em;line-height:1.22}
+h1 em{font-style:normal;color:#e8590c}
+p{font-weight:500;color:#5d6068;text-align:center;letter-spacing:-0.02em;line-height:1.4}
+.ph{background:#17181c;position:relative;box-shadow:0 30px 80px rgba(23,24,28,.18)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.dark{background:#ff5a1f;color:#fff}.dark h1 em{color:#17181c}.dark p{color:rgba(255,255,255,.88)}.dark .lab{background:#17181c}
+</style></head><body><div class="wrap" id="w"></div>
+<script>
+const q=new URLSearchParams(location.search), W=innerWidth, H=innerHeight, s=W/1290;
+const tall = H/W > 2;            // iOS 1290x2796 vs Play 1080x1920
+const w=document.getElementById('w'); if(q.get('dark'))document.body.classList.add('dark');
+const topY = tall ? 150*s : 70*s;
+const phW = tall ? 940*s : 640*(W/1080);
+const bez = phW*0.026, rad = phW*0.115;
+w.innerHTML=`<div style="height:${topY}px"></div>
+<span class="lab" style="font-size:${(tall?40:34)*s*(tall?1:1290/1080)}px;padding:${12*s}px ${30*s}px">${q.get('lab')}</span>
+<h1 style="font-size:${(tall?104:66)*s*(tall?1:1290/1080)}px;margin-top:${(tall?40:22)*s}px">${q.get('h')}</h1>
+<p style="font-size:${(tall?44:30)*s*(tall?1:1290/1080)}px;margin-top:${(tall?30:14)*s}px">${q.get('p')||''}</p>
+<div class="ph" style="position:absolute;left:${(W-phW)/2}px;bottom:${tall? -0 : 0}px;width:${phW}px;height:${phW*932/430+bez*2}px;border-radius:${rad}px;padding:${bez}px;${tall?`top:${H-(phW*932/430+bez*2)-90*s}px`:`top:${H-(phW*932/430+bez*2)-50*s}px`}">
+<img src="${q.get('img')}" style="border-radius:${rad-bez}px"></div>`;
+</script></body></html>

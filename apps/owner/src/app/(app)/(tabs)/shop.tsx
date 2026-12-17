@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, formatBizNo, formatTel, hoursSummary, industryOf, maskKrPhone, nextTierOf, Note, pct, Screen, TIERS, useAuth, useBiz } from '@matgim/core';
+import { colors as C, formatBizNo, formatTel, hoursSummary, industryOf, maskKrPhone, nextTierOf, Note, openSiteDoc, pct, Screen, SUPPORT, TIERS, useAuth, useBiz } from '@matgim/core';
+import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -110,8 +111,18 @@ export default function MyShop() {
         {auth.demo && demoSwitch ? <Item icon="swap-horizontal-outline" title="시연 업종" value={ind.name} href="/demo-industry" last /> : null}
       </Group>
 
+      <Group title="약관 · 고객센터">
+        <Item icon="document-text-outline" title="사장님 이용약관" onPress={() => openSiteDoc('owner-terms')} />
+        <Item icon="shield-checkmark-outline" title="개인정보 처리방침" onPress={() => openSiteDoc('privacy-policy')} />
+        <Item icon="return-down-back-outline" title="취소·환불 규정" onPress={() => openSiteDoc('refund')} />
+        <Item icon="call-outline" title="고객센터" value={SUPPORT.phone} onPress={() => Linking.openURL(`tel:${SUPPORT.phone.replace(/\D/g, '')}`)} last />
+      </Group>
+
       <Pressable onPress={() => auth.signOut()} style={s.out} accessibilityRole="button" accessibilityLabel="로그아웃">
         <Text style={s.outT}>로그아웃</Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/account-delete')} style={s.del} accessibilityRole="button" accessibilityLabel="회원 탈퇴">
+        <Text style={s.delT}>회원 탈퇴</Text>
       </Pressable>
       <Note>입점비·월 사용료는 없어요. 수수료는 손님이 맡김으로 결제할 때만 붙어요.</Note>
     </Screen>
@@ -152,7 +163,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Item({ icon, title, value, href, last, warn, ok }: { icon: Icon; title: string; value: string; href?: Href; last?: boolean; warn?: boolean; ok?: boolean }) {
+function Item({ icon, title, value, href, onPress, last, warn, ok }: { icon: Icon; title: string; value?: string; href?: Href; onPress?: () => void; last?: boolean; warn?: boolean; ok?: boolean }) {
   const body = (
     <>
       <Ionicons name={icon} size={19} color={warn ? C.accText : C.ink} />
@@ -160,10 +171,16 @@ function Item({ icon, title, value, href, last, warn, ok }: { icon: Icon; title:
       <Text style={[s.iV, warn && { color: C.accText, fontWeight: '700' }, ok && { color: '#2b8a3e' }]} numberOfLines={1}>
         {value}
       </Text>
-      {href ? <Ionicons name="chevron-forward" size={16} color="#b4b6bc" /> : <View style={{ width: 16 }} />}
+      {href || onPress ? <Ionicons name="chevron-forward" size={16} color="#b4b6bc" /> : <View style={{ width: 16 }} />}
     </>
   );
   const st = [s.item, !last && s.itemLine];
+  if (onPress)
+    return (
+      <Pressable onPress={onPress} style={({ pressed }) => [...st, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={title}>
+        {body}
+      </Pressable>
+    );
   if (!href) return <View style={st}>{body}</View>;
   return (
     <Pressable onPress={() => router.push(href)} style={({ pressed }) => [...st, pressed && { backgroundColor: C.soft }]} accessibilityRole="button" accessibilityLabel={`${title} ${value}`}>
@@ -216,4 +233,6 @@ const s = StyleSheet.create({
   iV: { flex: 1, textAlign: 'right', fontSize: 14, color: C.mut },
   out: { alignItems: 'center', paddingVertical: 14, borderRadius: 14, borderWidth: 1, borderColor: C.line },
   outT: { fontSize: 15, fontWeight: '700', color: C.danger },
+  del: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 20, marginTop: -6 },
+  delT: { fontSize: 13, color: '#9a9ca3' },
 });

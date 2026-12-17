@@ -83,5 +83,22 @@ export function createSupabaseAuth(sb: SupabaseClient, role: AppRole): AuthServi
     async signOut() {
       await sb.auth.signOut();
     },
+    async deleteBlock() {
+      const { data, error } = await sb.rpc('my_delete_block');
+      if (error) return '지금은 확인하지 못했어요. 잠시 뒤에 다시 해 주세요.';
+      return (data as string | null) ?? null;
+    },
+    async deleteAccount() {
+      const { error } = await sb.functions.invoke('account-delete', { body: {} });
+      if (error) {
+        // 서버가 돌려준 이유(남은 예약 등)를 그대로 보여 준다
+        const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        const m = (body as { message?: string } | null)?.message;
+        return { ok: false, message: m && /[가-힣]/.test(m) ? m : '탈퇴를 끝내지 못했어요. 잠시 뒤에 다시 해 주세요.' };
+      }
+      // 계정이 이미 없어졌으니 이 기기의 로그인만 지운다
+      await sb.auth.signOut({ scope: 'local' });
+      return { ok: true };
+    },
   };
 }

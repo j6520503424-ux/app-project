@@ -81,7 +81,10 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         sb.rpc('my_invites'),
         sb.from('referrals').select('code, created_at').eq('invitee_id', uid).maybeSingle(),
       ]);
-      const shopRows = check(shopsR) as unknown as ShopRow[];
+      const jobRows = check(jobsR) as unknown as JobRow[];
+      // 문 닫은(탈퇴한) 가게는 목록에서 빼되, 내가 맡겼던 가게는 지난 기록을 보여 주려고 남긴다
+      const usedShops = new Set(jobRows.map((j) => j.shop_id));
+      const shopRows = (check(shopsR) as unknown as (ShopRow & { closed_at?: string | null })[]).filter((r) => !r.closed_at || usedShops.has(r.id));
       const reviews = (check(reviewsR) as ReviewRow[]).map((r) => toReview(r, files, r.customer_id === uid ? me : ''));
       const stats = new Map((check(statsR) as { shop_id: string; regulars: number; reviews: number }[]).map((x) => [x.shop_id, { regulars: x.regulars, reviews: x.reviews }]));
       const mine = (check(myBR) as BookingRow[]).map((b) => toBooking(b, me));
@@ -96,7 +99,7 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
         stats: stats.get(r.id) ?? { regulars: 0, reviews: 0 },
       }));
 
-      const jobs = await toJobs(check(jobsR) as unknown as JobRow[], files, me);
+      const jobs = await toJobs(jobRows, files, me);
       type Ledger = { kind: string; text: string; amount: number; at: string; available_at: string | null; expires_at: string | null };
       // 기간이 지나 사라진 것은 앱이 내역으로 계산해 보여 주므로 서버의 '사라짐' 줄은 뺀다
       const pointLog: PointLine[] = (check(ledgerR) as Ledger[])

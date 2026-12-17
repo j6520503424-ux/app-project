@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, commas, INVITE_RULES, maskKrPhone, Note, Screen, useAuth, useMarket } from '@matgim/core';
+import { colors as C, commas, INVITE_RULES, maskKrPhone, Note, openSiteDoc, Screen, SUPPORT, useAuth, useMarket } from '@matgim/core';
+import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -65,10 +66,12 @@ export default function Me() {
       </Group>
       <Note>사장님이 접수하거나, 추가 작업을 묻거나, 다 끝났을 때 바로 알려 드려요. 끌 수 없는 꼭 필요한 알림이에요.</Note>
 
-      <Group title="약관">
-        <Item icon="document-text-outline" title="맡김 이용약관" href={{ pathname: '/doc/[id]', params: { id: 'terms' } }} />
-        <Item icon="shield-checkmark-outline" title="개인정보 처리" href={{ pathname: '/doc/[id]', params: { id: 'privacy' } }} />
-        <Item icon="card-outline" title="전자금융거래 이용약관" href={{ pathname: '/doc/[id]', params: { id: 'finance' } }} last />
+      <Group title="약관 · 고객센터">
+        <Item icon="document-text-outline" title="맡김 이용약관" onPress={() => openSiteDoc('terms')} />
+        <Item icon="shield-checkmark-outline" title="개인정보 처리방침" onPress={() => openSiteDoc('privacy-policy')} />
+        <Item icon="return-down-back-outline" title="취소·환불 규정" onPress={() => openSiteDoc('refund')} />
+        <Item icon="card-outline" title="전자금융거래 이용약관" href={{ pathname: '/doc/[id]', params: { id: 'finance' } }} />
+        <Item icon="call-outline" title="고객센터" value={SUPPORT.phone} onPress={() => Linking.openURL(`tel:${SUPPORT.phone.replace(/\D/g, '')}`)} last />
       </Group>
 
       {auth.demo ? (
@@ -79,6 +82,9 @@ export default function Me() {
 
       <Pressable onPress={() => auth.signOut()} style={s.out} accessibilityRole="button" accessibilityLabel="로그아웃">
         <Text style={s.outT}>로그아웃</Text>
+      </Pressable>
+      <Pressable onPress={() => router.push('/account-delete')} style={s.del} accessibilityRole="button" accessibilityLabel="회원 탈퇴">
+        <Text style={s.delT}>회원 탈퇴</Text>
       </Pressable>
     </Screen>
   );
@@ -141,4 +147,6 @@ const s = StyleSheet.create({
   iV: { fontSize: 14, color: C.mut, maxWidth: 180 },
   out: { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 20 },
   outT: { fontSize: 14, color: C.mut, textDecorationLine: 'underline' },
+  del: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 20, marginTop: -10 },
+  delT: { fontSize: 13, color: '#9a9ca3' },
 });

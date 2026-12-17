@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+body{width:1024px;height:500px;overflow:hidden;background:#ff5a1f;font-family:P;color:#fff;-webkit-font-smoothing:antialiased;position:relative}
+.l{position:absolute;left:64px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;width:470px}
+.b{display:flex;align-items:center;gap:14px;font-weight:800;font-size:34px}
+.b img{width:52px;height:52px}
+h1{font-weight:800;font-size:50px;line-height:1.2;letter-spacing:-0.03em;margin-top:26px}
+p{font-weight:500;font-size:22px;margin-top:16px;opacity:.92;letter-spacing:-0.02em}
+.ph{position:absolute;width:250px;height:542px;background:#17181c;border-radius:30px;padding:7px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.ph img{width:100%;height:100%;border-radius:24px;object-fit:cover;object-position:top}
+</style></head><body>
+<div class="l"><div class="b"><img src="mark-white.png"><span id="n"></span></div><h1 id="h"></h1><p id="p"></p></div>
+<div class="ph" style="left:560px;top:70px"><img id="a"></div>
+<div class="ph" style="left:780px;top:-60px"><img id="c"></div>
+<script>const q=new URLSearchParams(location.search);for(const k of['n','h','p'])document.getElementById(k).innerHTML=q.get(k);a.src=q.get('a');c.src=q.get('c');</script>
+</body></html>

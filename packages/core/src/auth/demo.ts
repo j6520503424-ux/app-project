@@ -60,5 +60,15 @@ export function createDemoAuth(role: AppRole, opts: { skipLogin?: boolean } = {}
     async signOut() {
       await set(null);
     },
+    async deleteBlock() {
+      return null;
+    },
+    async deleteAccount() {
+      await wait(400);
+      // 이 기기에 저장된 시연 기록을 지운다
+      await AsyncStorage.removePrefix(role === 'owner' ? 'matgim-biz' : 'matgim-market');
+      await set(null);
+      return { ok: true };
+    },
   };
 }
