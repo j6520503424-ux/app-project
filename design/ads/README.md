@@ -3,6 +3,7 @@
 | 파일 | 메시지 | 링크 끝에 붙일 것 |
 |---|---|---|
 | `ad-P1~P3-4x5.jpg` / `-9x16.jpg` | **메인**: 사장님, 아직도 전화로 예약 받으세요? (세차장·애견미용·휴대폰 수리) | `?src=meta_phone_carwash` · `_pet` · `_repair` |
+| `matgim-story-all.mp4` | 스토리·릴스 영상 22초, 여러 업종 (메인 추천) | `?src=meta_story_all` |
 | `matgim-story-carwash.mp4` | 스토리·릴스 영상 20초 (세차장 사장님 → 앱 화면 → 입점 신청) | `?src=meta_story_carwash` |
 | `ad-A-4x5.jpg` / `ad-A-9x16.jpg` | 고정비 0원 (세차장) | `?src=meta_a` |
 | `ad-B-4x5.jpg` / `ad-B-9x16.jpg` | 추가금 문자 동의 (애견미용) | `?src=meta_b` |
