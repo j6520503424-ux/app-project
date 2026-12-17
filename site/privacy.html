@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 수집·이용 안내 · 맡김 사장님 사전 입점 신청</title>
+<style>
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #17191c; line-height: 1.7; word-break: keep-all; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .d { color: #8a9099; font-size: 14px; margin: 0 0 28px; }
+  h2 { font-size: 17px; margin: 28px 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { border: 1px solid #eceef1; padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: #f6f7f9; width: 30%; font-weight: 600; }
+  p, li { font-size: 15px; color: #4b5058; }
+  a { color: #e8480f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>개인정보 수집·이용 안내</h1>
+  <p class="d">맡김 사장님 사전 입점 신청</p>
+
+  <table>
+    <tr><th>수집 항목</th><td>필수: 가게 이름, 업종, 지역, 휴대폰 번호<br>선택: 성함, 남기신 메모<br>자동: 신청 시각, 들어온 광고 경로(주소의 src 값)</td></tr>
+    <tr><th>이용 목적</th><td>맡김 입점 안내 연락(전화·문자), 가게 등록 도움, 지역·업종별 출시 순서 정하기</td></tr>
+    <tr><th>보관 기간</th><td>입점 안내가 끝나거나 동의를 거두실 때 바로 지워요. 늦어도 신청일로부터 1년이 지나면 지워요.</td></tr>
+    <tr><th>동의를 거부할 권리</th><td>동의하지 않으셔도 돼요. 다만 이 경우 사전 신청과 안내 연락을 받으실 수 없어요.</td></tr>
+  </table>
+
+  <h2>제3자 제공·위탁</h2>
+  <p>신청 내용을 다른 회사에 제공하지 않아요. 저장은 데이터 보관 서비스(Supabase)에, 안내 문자는 문자 발송 서비스(솔라피)를 통해 보내요.</p>
+
+  <h2>지우기·고치기</h2>
+  <p>같은 휴대폰 번호로 다시 신청하시면 내용이 고쳐져요. 지우기를 원하시면 안내 연락을 받으실 때 말씀해 주시거나, 아래 연락처로 알려 주세요.</p>
+  <p id="contact"></p>
+
+  <p style="margin-top:32px"><a href="index.html">← 신청 페이지로</a></p>
+</main>
+<script>
+  // index.html 의 CONFIG.business 와 같은 값을 넣으세요 (채운 줄만 보여요)
+  var CONTACT = { 담당: '', 전화: '', 이메일: '' };
+  var t = Object.keys(CONTACT).filter(function (k) { return CONTACT[k]; }).map(function (k) { return k + ' ' + CONTACT[k]; });
+  document.getElementById('contact').textContent = t.length ? '연락처: ' + t.join(' · ') : '';
+</script>
+</body>
+</html>

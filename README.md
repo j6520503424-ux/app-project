@@ -9,7 +9,9 @@
 | `apps/owner` | 맡김 사장님 (Expo) |
 | `packages/core` | 로그인(휴대폰 문자·카카오·애플), 약관 동의, 전화번호 처리, 공통 화면 |
 | `supabase/migrations` | DB 테이블과 권한 규칙 (프로필, 약관 동의, 가게, 가게 꾸미기, 예약, 맡은 일, 사진, 추가 작업, 기록, 결제) |
-| `supabase/functions` | 서버 함수 (인증번호 문자 발송) |
+| `supabase/functions` | 서버 함수: 인증번호 문자(`send-sms`), 알림(`notify-send`), 결제(`pay-start`·`pay-confirm`), 정산 묶기(`payouts-run`) |
+| `site` | 웹에 올릴 페이지: 사장님 사전 입점 신청(`index.html`), 토스 결제창(`pay.html`), 개인정보 안내 |
+| `docs` | [키만 넣으면 도는 맡김: 연결 안내](docs/연결-안내.md), 광고 계획 |
 
 ## 사장님 앱에서 되는 것
 
@@ -50,6 +52,8 @@ npm run typecheck
 예약은 DB에서 한 번 더 막는다(`20261221000000_profile_bookings.sql`, `20261222000000_booking_detail.sql`): 가격은 가격표에서만 가져오고, `booking_fits`가 작업 시간·영업시간·쉬는 시간·막은 시간·자리 수·30분 전·받는 기간을 검사하고, 상태는 정해진 순서로만 바뀐다. 손님 앱은 `free_slots`로 빈 시간만 받는다(막은 이유는 안 보임). 손님이 오면 `check_in_booking`이 맡은 일을 만든다. 답 기한이 지난 요청은 `expire_booking_requests`가 취소한다(pg_cron을 켜면 5분마다).
 
 ## 실제 서버 붙이기
+
+**처음부터 끝까지 순서는 [docs/연결-안내.md](docs/연결-안내.md)에 있다** (SQL 순서, 서버 함수 5개, 토스페이먼츠·솔라피 키, 웹 주소, 자동 작업, 정산). 아래는 로그인 부분만.
 
 1. Supabase 프로젝트를 만들고 `supabase/migrations`를 적용한다.
 2. `.env.example`을 각 앱의 `.env`로 복사해 URL과 anon key를 넣는다.

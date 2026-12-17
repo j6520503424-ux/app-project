@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>맡김 결제</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #fff8f3; color: #1d1b19; }
+  .box { text-align: center; padding: 32px 24px; max-width: 360px; }
+  .ring { width: 36px; height: 36px; margin: 0 auto 18px; border: 3px solid #ffd9c7; border-top-color: #ff5a1f; border-radius: 50%; animation: s 0.9s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { font-size: 14px; color: #6d6862; margin: 0 0 4px; line-height: 1.5; }
+  button { margin-top: 18px; height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #ff5a1f; color: #fff; font-size: 16px; font-weight: 700; }
+  .err { color: #c2410c; }
+</style>
+</head>
+<body>
+<!-- 결제창만 띄우는 페이지. 금액·주문번호는 서버(pay-start)가 정해서 넘긴다. 결제가 끝나면 토스가 서버(pay-confirm)로 보낸다. -->
+<div class="box">
+  <div class="ring" id="ring"></div>
+  <h1 id="title">결제창을 여는 중이에요</h1>
+  <p id="what"></p>
+  <p id="msg"></p>
+  <button id="go" hidden>결제하기</button>
+</div>
+<script src="https://js.tosspayments.com/v2/standard"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var v = { m: q.get('m') || 'CARD', ck: q.get('ck'), ckey: q.get('ckey'), o: q.get('o'), a: Number(q.get('a')), n: q.get('n'), s: q.get('s'), f: q.get('f') };
+  var $ = function (id) { return document.getElementById(id); };
+  function fail(text) { $('ring').hidden = true; $('title').textContent = '결제창을 열지 못했어요'; $('msg').textContent = text; $('msg').className = 'err'; }
+  var back = /^https:\/\/[a-z0-9.-]+\/functions\/v1\/pay-confirm\?/;
+  if (['CARD', 'TRANSFER', 'MOBILE_PHONE'].indexOf(v.m) < 0) v.m = 'CARD';
+  if (!v.ck || !v.ckey || !v.o || !(v.a > 0) || !v.n || !back.test(v.s || '') || !back.test(v.f || '')) return fail('결제 정보가 맞지 않아요. 앱에서 다시 눌러 주세요.');
+  $('what').textContent = v.n + ' · ' + v.a.toLocaleString('ko-KR') + '원';
+  if (typeof TossPayments !== 'function') return fail('결제 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  var payment = TossPayments(v.ck).payment({ customerKey: v.ckey });
+  function open() {
+    var req = { method: v.m, amount: { currency: 'KRW', value: v.a }, orderId: v.o, orderName: v.n, successUrl: v.s, failUrl: v.f };
+    if (v.m === 'CARD') req.card = { useEscrow: false, flowMode: 'DEFAULT', useCardPoint: false, useAppCardOnly: false };
+    if (v.m === 'TRANSFER') req.transfer = { cashReceipt: { type: '소득공제' }, useEscrow: false };
+    payment.requestPayment(req).catch(function (e) {
+      // 창을 닫은 경우 등: 다시 누를 수 있게
+      $('ring').hidden = true;
+      $('title').textContent = '결제를 마치지 않았어요';
+      $('msg').textContent = (e && e.message) || '';
+      $('go').hidden = false;
+    });
+  }
+  $('go').onclick = open;
+  open();
+})();
+</script>
+</body>
+</html>

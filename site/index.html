@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>맡김 사장님 · 사전 입점 신청</title>
+<meta name="description" content="맡기고 기다리는 가게를 위한 예약·작업 기록·결제 앱. 입점비 0원, 월 사용료 0원. 결제된 건만 수수료 2.5%부터.">
+<meta property="og:title" content="맡김 사장님 · 사전 입점 신청">
+<meta property="og:description" content="입점비 0원 · 월 사용료 0원. 예약부터 사진 기록, 추가금 동의, 결제·정산까지 한 앱에서.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ff5a1f">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --brand: #ff5a1f; --brand-d: #e8480f; --brand-soft: #fff1ea;
+    --ink: #17191c; --ink2: #4b5058; --ink3: #8a9099; --line: #eceef1; --bg: #f6f7f9; --ok: #1f9d55; --danger: #d93a2b;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--ink); background: #fff; line-height: 1.55; word-break: keep-all; }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header.top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; text-decoration: none; }
+  .logo i { width: 26px; height: 26px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 15px; }
+  .logo small { font-weight: 600; color: var(--ink3); font-size: 13px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: var(--brand); color: #fff; font: inherit; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: var(--brand-d); }
+  .btn.sm { height: 38px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+
+  .hero { padding: 48px 0 40px; background: linear-gradient(180deg, var(--brand-soft), #fff 85%); }
+  .hero .wrap { display: grid; gap: 32px; align-items: center; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; color: var(--brand-d); background: #fff; border: 1px solid #ffd6c4; padding: 5px 10px; border-radius: 999px; }
+  h1 { font-size: 34px; line-height: 1.25; letter-spacing: -0.02em; margin: 14px 0 12px; }
+  h1 em { font-style: normal; color: var(--brand); }
+  .lead { font-size: 17px; color: var(--ink2); margin: 0 0 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; padding: 0; list-style: none; }
+  .chips li { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; }
+  .chips b { color: var(--brand-d); }
+  .hero .cta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .hero .cta span { font-size: 13px; color: var(--ink3); }
+
+  .phone { width: 280px; max-width: 78vw; margin: 0 auto; border-radius: 34px; padding: 10px; background: #111; box-shadow: 0 24px 60px rgba(23,25,28,.18); }
+  .phone img { display: block; width: 100%; height: auto; border-radius: 26px; }
+  .phone-cap { text-align: center; font-size: 12px; color: var(--ink3); margin-top: 10px; }
+
+  section { padding: 56px 0; }
+  section.alt { background: var(--bg); }
+  h2 { font-size: 26px; letter-spacing: -0.02em; line-height: 1.3; margin: 0 0 8px; }
+  .sub { color: var(--ink2); margin: 0 0 28px; }
+
+  .grid { display: grid; gap: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .card h3 { font-size: 17px; margin: 0 0 6px; display: flex; gap: 10px; align-items: center; }
+  .card h3 .n { flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-d); display: grid; place-items: center; font-size: 13px; }
+  .card p { margin: 0; color: var(--ink2); font-size: 15px; }
+
+  /* 수수료 */
+  .tiers { display: grid; gap: 12px; }
+  .tier { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .tier .name { font-weight: 800; font-size: 16px; }
+  .tier .cond { color: var(--ink3); font-size: 14px; margin-top: 2px; }
+  .tier .rate { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .tier.on { border-color: #ffc3a8; background: var(--brand-soft); }
+  .note { font-size: 13px; color: var(--ink3); margin-top: 14px; }
+
+  .calc { background: #17191c; color: #fff; border-radius: 18px; padding: 22px; }
+  .calc .k { color: #b7bcc4; font-size: 13px; }
+  .calc .big { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 14px; }
+  .calc .row { display: flex; justify-content: space-between; font-size: 15px; padding: 6px 0; border-top: 1px solid #2c3036; }
+  .calc .row span:last-child { font-variant-numeric: tabular-nums; }
+
+  .inds { display: grid; gap: 10px; }
+  .ind { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .ind b { display: block; font-size: 14px; margin-bottom: 6px; }
+  .ind span { font-size: 14px; color: var(--ink2); }
+
+  /* 신청서 */
+  .form-box { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 24px 20px; box-shadow: 0 10px 30px rgba(23,25,28,.05); }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .field label small { font-weight: 500; color: var(--ink3); }
+  input[type=text], input[type=tel], select, textarea { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #dfe2e6; font: inherit; font-size: 16px; color: var(--ink); background: #fff; }
+  textarea { height: 88px; padding: 12px 14px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #ffc3a8; border-color: var(--brand); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .agree { display: flex; gap: 10px; align-items: flex-start; background: var(--bg); border-radius: 12px; padding: 14px; font-size: 14px; color: var(--ink2); }
+  .agree input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--brand); flex: none; }
+  .agree a { color: var(--ink); font-weight: 600; }
+  .form-box .btn { width: 100%; margin-top: 16px; height: 52px; font-size: 17px; }
+  .msg { margin-top: 12px; font-size: 14px; min-height: 20px; }
+  .msg.err { color: var(--danger); }
+  .done { text-align: center; padding: 18px 0 6px; }
+  .done .ok { width: 56px; height: 56px; border-radius: 50%; background: #e7f6ee; color: var(--ok); display: grid; place-items: center; font-size: 28px; margin: 0 auto 12px; }
+  .done h3 { margin: 0 0 6px; font-size: 20px; }
+  .done p { margin: 0; color: var(--ink2); }
+
+  .faq details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; margin-bottom: 10px; }
+  .faq summary { cursor: pointer; padding: 16px 0; font-weight: 700; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; float: right; color: var(--ink3); font-weight: 500; }
+  .faq details[open] summary::after { content: "–"; }
+  .faq details p { margin: 0 0 16px; color: var(--ink2); font-size: 15px; }
+
+  footer { padding: 32px 0 100px; background: var(--bg); font-size: 13px; color: var(--ink3); }
+  footer .biz { margin: 8px 0 0; line-height: 1.8; }
+  footer a { margin-right: 14px; }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid var(--line); z-index: 6; transition: transform .2s; }
+  .bar .btn { width: 100%; }
+  .bar.hide { transform: translateY(110%); }
+
+  @media (min-width: 760px) {
+    h1 { font-size: 46px; }
+    h2 { font-size: 32px; }
+    .hero { padding: 72px 0 64px; }
+    .hero .wrap { grid-template-columns: 1.25fr 1fr; }
+    .grid.c3 { grid-template-columns: repeat(3, 1fr); }
+    .grid.c2 { grid-template-columns: repeat(2, 1fr); }
+    .fee { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; }
+    .inds { grid-template-columns: repeat(5, 1fr); }
+    .apply { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: start; }
+    .bar { display: none; }
+    footer { padding-bottom: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><i>맡</i>맡김 <small>사장님</small></a>
+    <a class="btn sm" href="#apply" data-go>사전 입점 신청</a>
+  </div>
+</header>
+
+<main>
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">맡기고 기다리는 가게를 위한 앱</span>
+      <h1>예약부터 사진 기록, 추가금 동의, 정산까지<br><em>앱 하나로</em> 끝내세요</h1>
+      <p class="lead">세차장, 애견미용, 세탁소, 수리점처럼 손님이 맡기고 기다리는 가게라면 맡김 하나로 충분해요.</p>
+      <ul class="chips">
+        <li>입점비 <b>0원</b></li>
+        <li>월 사용료 <b>0원</b></li>
+        <li>결제된 건만 수수료 <b>2.5%</b>부터</li>
+        <li><b>격주 수요일</b> 정산</li>
+      </ul>
+      <div class="cta">
+        <a class="btn" href="#apply" data-go>사전 입점 신청하기</a>
+        <span>1분이면 돼요 · 신청은 무료예요</span>
+      </div>
+    </div>
+    <div>
+      <div class="phone"><img src="img/extra.jpg" alt="맡김 사장님 앱의 추가 작업 동의 요청 화면" width="780" height="1688" loading="eager"></div>
+      <p class="phone-cap">사장님 앱 화면 · 추가 작업 동의 요청</p>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>사장님이 매일 겪는 번거로움,<br>맡김이 대신 챙겨요</h2>
+    <p class="sub">전화로 예약 받고, 카톡으로 사진 보내고, 추가금은 말로 설명하던 일을 한곳에 모았어요.</p>
+    <div class="grid c3">
+      <div class="card"><h3><span class="n">1</span>예약은 바로 확정</h3><p>손님이 가격표에서 고르고 빈 시간에 예약하면 바로 확정돼요. 쉬는 시간·막은 시간은 알아서 피하고, 노쇼가 잦은 손님은 사장님이 직접 확인한 뒤 받아요.</p></div>
+      <div class="card"><h3><span class="n">2</span>맡을 때 사진 기록</h3><p>업종마다 찍어 둘 곳을 알려 줘요. 맡을 때와 끝났을 때 사진이 손님에게도 남아서 "원래 있던 흠집" 다툼이 줄어요.</p></div>
+      <div class="card"><h3><span class="n">3</span>추가금은 손님이 문자로 동의</h3><p>작업 중에 일이 더 생기면 사진과 금액을 보내요. 손님이 문자 인증으로 동의해야 금액이 붙고, 동의 기록이 남아요.</p></div>
+      <div class="card"><h3><span class="n">4</span>완료 알림과 결제를 한 번에</h3><p>"다 됐어요"를 누르면 손님에게 완료 알림과 결제 요청이 같이 가요. 손님은 찾으러 오기 전에 앱에서 결제해요.</p></div>
+      <div class="card"><h3><span class="n">5</span>단골·후기는 가게 자산으로</h3><p>가게 QR로 손님을 연결하고, 맡김에서 결제한 손님만 후기를 남겨요. 후기에는 답글을 달 수 있어요.</p></div>
+      <div class="card"><h3><span class="n">6</span>폰으로도, PC로도</h3><p>가게에서는 폰으로, 카운터에서는 PC 화면으로 오늘 예약과 맡은 일을 한눈에 봐요.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="fee">
+  <div class="wrap fee">
+    <div>
+      <h2>고정비 없이,<br>결제된 만큼만</h2>
+      <p class="sub">입점비와 월 사용료는 없어요. 손님이 맡김으로 결제한 건에서만 수수료를 받고, 단골이 늘수록 내려가요.</p>
+      <div class="tiers">
+        <div class="tier on"><div><div class="name">기본</div><div class="cond">처음 시작할 때</div></div><div class="rate">2.5%</div></div>
+        <div class="tier"><div><div class="name">실버</div><div class="cond">단골 손님 10명</div></div><div class="rate">2.0%</div></div>
+        <div class="tier"><div><div class="name">골드</div><div class="cond">단골 30명 + 후기 20개 · 동네 목록 위쪽 노출, 인증 배지</div></div><div class="rate">1.5%</div></div>
+      </div>
+      <p class="note">단골 = 맡김으로 일을 맡긴 서로 다른 손님 수. 카드 결제 수수료(결제대행사)는 정식 출시 때 따로 안내해 드려요.</p>
+    </div>
+    <div>
+      <div class="calc" aria-label="정산 예시">
+        <div class="k">예시 · 70,000원 결제, 기본 등급</div>
+        <div class="big">68,250원 입금</div>
+        <div class="row"><span>손님 결제</span><span>70,000원</span></div>
+        <div class="row"><span>맡김 수수료 2.5%</span><span>− 1,750원</span></div>
+        <div class="row"><span>입금일</span><span>격주 수요일</span></div>
+      </div>
+      <p class="note">손님이 쓴 맡김 포인트는 맡김이 부담해요. 사장님 입금액은 줄지 않아요.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>이런 가게를 위해 만들었어요</h2>
+    <p class="sub">23가지 업종마다 진행 단계, 사진 찍을 곳, 자주 생기는 추가 작업을 미리 맞춰 뒀어요.</p>
+    <div class="inds">
+      <div class="ind"><b>반려동물</b><span>애견미용 · 애견호텔·유치원</span></div>
+      <div class="ind"><b>차·탈것</b><span>카센터 · 세차장 · 판금·도색 · 썬팅·블랙박스 · 오토바이 · 자전거·킥보드</span></div>
+      <div class="ind"><b>옷·신발·잡화</b><span>세탁·수선 · 신발 세탁 · 가방·명품 수선 · 시계·주얼리 · 안경</span></div>
+      <div class="ind"><b>기기 수리</b><span>휴대폰·태블릿 · 컴퓨터·노트북 · 가전 · 악기</span></div>
+      <div class="ind"><b>집·이사</b><span>인테리어 · 청소 · 에어컨·가전 청소 · 설비·보일러 · 가구 수리 · 포장이사</span></div>
+    </div>
+    <p class="note">사업자등록이 있는 가게만 입점할 수 있어요.</p>
+  </div>
+</section>
+
+<section class="alt" id="apply">
+  <div class="wrap apply">
+    <div>
+      <h2>사전 입점 신청</h2>
+      <p class="sub">남겨 주시면 출시 전에 먼저 연락드려 가게 등록을 도와드릴게요. 신청만으로 비용이 생기거나 계약이 되지 않아요.</p>
+      <div class="faq">
+        <details><summary>언제부터 쓸 수 있나요?</summary><p>결제·문자 연결을 마치는 대로 신청하신 순서대로 연락드려요.</p></details>
+        <details><summary>손님도 앱을 깔아야 하나요?</summary><p>손님은 맡김 앱이나 웹에서 예약·동의·결제를 해요. 예약 없이 온 손님은 가게 QR을 찍어 바로 접수돼요. 폰이 없는 손님만 사장님이 번호를 넣어요.</p></details>
+        <details><summary>지금 쓰는 예약 방법과 같이 써도 되나요?</summary><p>네. 맡김 예약은 사장님이 막아 둔 시간과 겹치지 않게만 받아요. 다른 곳에서 받은 예약 시간은 앱에서 막아 두시면 돼요.</p></details>
+        <details><summary>정산은 어떻게 받나요?</summary><p>등록한 사업자 계좌로 격주 수요일에 입금돼요. 가게 등록 때 통장 사본을 함께 올려요.</p></details>
+      </div>
+    </div>
+
+    <div class="form-box">
+      <form id="f" novalidate>
+        <div class="field">
+          <label for="shop">가게 이름</label>
+          <input id="shop" name="shop" type="text" maxlength="40" autocomplete="organization" placeholder="예: 반짝 손세차" required>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="industry">업종</label>
+            <select id="industry" name="industry" required>
+              <option value="">고르기</option>
+              <optgroup label="반려동물"><option>애견미용</option><option>애견호텔·유치원</option></optgroup>
+              <optgroup label="차·탈것"><option>카센터</option><option>세차장</option><option>판금·도색</option><option>썬팅·블랙박스</option><option>오토바이 정비</option><option>자전거·킥보드 수리</option></optgroup>
+              <optgroup label="옷·신발·잡화"><option>세탁·수선</option><option>신발 세탁·수선</option><option>가방·명품 수선</option><option>시계·주얼리 수리</option><option>안경</option></optgroup>
+              <optgroup label="기기 수리"><option>휴대폰·태블릿 수리</option><option>컴퓨터·노트북 수리</option><option>가전 수리</option><option>악기 수리</option></optgroup>
+              <optgroup label="집·이사"><option>인테리어</option><option>청소</option><option>에어컨·가전 청소</option><option>설비·보일러</option><option>가구 수리·리폼</option><option>포장이사</option></optgroup>
+              <option>그 밖의 업종</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sido">지역</label>
+            <select id="sido" name="sido" required>
+              <option value="">시·도</option>
+              <option>서울</option><option>경기</option><option>인천</option><option>부산</option><option>대구</option><option>광주</option><option>대전</option><option>울산</option><option>세종</option>
+              <option>강원</option><option>충북</option><option>충남</option><option>전북</option><option>전남</option><option>경북</option><option>경남</option><option>제주</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="gu">시·군·구 <small>(선택)</small></label>
+          <input id="gu" name="gu" type="text" maxlength="20" placeholder="예: 마포구">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="phone">휴대폰 번호</label>
+            <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required>
+          </div>
+          <div class="field">
+            <label for="name">성함 <small>(선택)</small></label>
+            <input id="name" name="name" type="text" maxlength="20" autocomplete="name" placeholder="김사장">
+          </div>
+        </div>
+        <div class="field">
+          <label for="memo">궁금한 점 <small>(선택)</small></label>
+          <textarea id="memo" name="memo" maxlength="300" placeholder="연락받기 편한 시간, 지금 예약 받는 방법 등"></textarea>
+        </div>
+        <label class="agree">
+          <input id="agree" type="checkbox" required>
+          <span>입점 안내 연락을 위한 <a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의해요. (가게 이름·업종·지역·휴대폰 번호·성함, 안내가 끝나면 지워요)</span>
+        </label>
+        <button class="btn" type="submit" id="send">신청하기</button>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="done" id="done" hidden>
+        <div class="ok">✓</div>
+        <h3 id="doneT">신청됐어요</h3>
+        <p>출시 전에 남겨 주신 번호로 먼저 연락드릴게요.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><a href="privacy.html">개인정보 수집·이용 안내</a></div>
+    <div class="biz" id="biz"></div>
+  </div>
+</footer>
+
+<div class="bar" id="bar"><a class="btn" href="#apply" data-go>사전 입점 신청하기</a></div>
+
+<script>
+  // ── 설정: 여기만 고치면 돼요 ────────────────────────────────
+  var CONFIG = {
+    supabaseUrl: 'https://thjlhkjsagusfcfhauon.supabase.co',
+    // 공개돼도 되는 publishable 키 (secret 키는 절대 넣지 마세요)
+    publishableKey: 'sb_publishable_E9mnUBqiVUyXI3aWNd7kgw_ab4nQvPj',
+    // 사업자 정보: 채운 줄만 아래쪽에 보여요 (PG 심사 때 필요)
+    business: { 상호: '', 대표: '', 사업자등록번호: '', 통신판매업신고: '', 주소: '', 전화: '', 이메일: '' }
+  };
+  // ──────────────────────────────────────────────────────────────
+
+  (function () {
+    var biz = document.getElementById('biz');
+    var lines = Object.keys(CONFIG.business).filter(function (k) { return CONFIG.business[k]; })
+      .map(function (k) { return k + ' ' + CONFIG.business[k]; });
+    biz.textContent = lines.join(' · ');
+    if (!lines.length) biz.hidden = true;
+
+    // 어느 광고로 왔는지: 주소 끝 ?src=insta_a 또는 ?utm_source=…&utm_content=…
+    var q = new URLSearchParams(location.search);
+    var src = (q.get('src') || [q.get('utm_source'), q.get('utm_content')].filter(Boolean).join('_') || '').replace(/[^\w.-]/g, '').slice(0, 40);
+    try { if (src) sessionStorage.setItem('matgim_src', src); else src = sessionStorage.getItem('matgim_src') || ''; } catch (e) {}
+
+    // 아래쪽 고정 버튼: 신청서가 보이면 숨김
+    var bar = document.getElementById('bar'), apply = document.getElementById('apply');
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { bar.classList.toggle('hide', es[0].isIntersecting); }, { threshold: 0.05 }).observe(apply);
+    }
+    document.querySelectorAll('[data-go]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        apply.scrollIntoView({ behavior: 'smooth' });
+        setTimeout(function () { document.getElementById('shop').focus({ preventScroll: true }); }, 450);
+      });
+    });
+
+    var phone = document.getElementById('phone');
+    phone.addEventListener('input', function () {
+      var d = phone.value.replace(/\D/g, '').slice(0, 11);
+      phone.value = d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + '-' + d.slice(3) : d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4);
+    });
+
+    var f = document.getElementById('f'), msg = document.getElementById('msg'), send = document.getElementById('send');
+    function err(t, el) { msg.className = 'msg err'; msg.textContent = t; if (el) el.focus(); }
+
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = function (id) { return document.getElementById(id).value.trim(); };
+      var digits = v('phone').replace(/\D/g, '');
+      if (!v('shop')) return err('가게 이름을 적어 주세요.', document.getElementById('shop'));
+      if (!v('industry')) return err('업종을 골라 주세요.', document.getElementById('industry'));
+      if (!v('sido')) return err('지역을 골라 주세요.', document.getElementById('sido'));
+      if (!/^01[016789]\d{7,8}$/.test(digits)) return err('휴대폰 번호를 확인해 주세요.', phone);
+      if (!document.getElementById('agree').checked) return err('개인정보 수집·이용에 동의해 주세요.', document.getElementById('agree'));
+
+      send.disabled = true; send.textContent = '보내는 중…'; msg.className = 'msg'; msg.textContent = '';
+      fetch(CONFIG.supabaseUrl + '/rest/v1/rpc/pre_register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: CONFIG.publishableKey, Authorization: 'Bearer ' + CONFIG.publishableKey },
+        body: JSON.stringify({
+          p_shop: v('shop'), p_industry: v('industry'), p_region: (v('sido') + ' ' + v('gu')).trim(),
+          p_phone: digits, p_name: v('name'), p_memo: v('memo'), p_source: src, p_agree: true
+        })
+      }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (b) {
+          if (!r.ok) throw new Error((b && b.message) || '');
+          return b;
+        });
+      }).then(function (b) {
+        f.hidden = true;
+        document.getElementById('done').hidden = false;
+        if (b === 'updated') document.getElementById('doneT').textContent = '신청 내용을 고쳤어요';
+        if (window.gtag) gtag('event', 'generate_lead', { source: src });
+        if (window.fbq) fbq('track', 'Lead');
+      }).catch(function (x) {
+        var m = x && x.message;
+        err(/[가-힣]/.test(m || '') ? m : '보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+      }).finally(function () { send.disabled = false; send.textContent = '신청하기'; });
+    });
+  })();
+</script>
+</body>
+</html>
