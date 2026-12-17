@@ -170,6 +170,10 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
       kickRefund(sb);
     },
 
+    async dropWalkIn(job: Job) {
+      check(await sb.rpc('drop_walk_in', { p_job: job.id }));
+    },
+
     async checkIn(bookingId: string) {
       const id = check(await sb.rpc('check_in_booking', { p_booking: bookingId })) as string;
       kickNotify(sb);

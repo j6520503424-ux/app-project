@@ -25,6 +25,8 @@ export interface MarketBackend {
   load(me: string): Promise<MarketServerData>;
   book(x: { shopId: string; menuId: string; date: string; time: string; item: string; request: string }): Promise<string>;
   reschedule(id: string, date: string, time: string): Promise<void>;
+  walkIn(x: { shopId: string; menuId: string; item: string; request: string }): Promise<string>;
+  dropWalkIn(jobId: string): Promise<void>;
   cancelBooking(id: string, reason: string): Promise<void>;
   answerProposal(b: Booking, ok: boolean): Promise<void>;
   answerExtra(extraId: string, ok: boolean): Promise<void>;
@@ -127,6 +129,12 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
       ) as { id: string };
       kickNotify(sb);
       return row.id;
+    },
+    async walkIn(x) {
+      return check(await sb.rpc('walk_in', { p_shop: x.shopId, p_menu: x.menuId, p_item: x.item, p_request: x.request })) as string;
+    },
+    async dropWalkIn(jobId) {
+      check(await sb.rpc('drop_walk_in', { p_job: jobId }));
     },
     async reschedule(id, date, time) {
       check(await sb.rpc('reschedule_booking', { p_booking: id, p_date: date, p_time: time }));

@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, clock, colors as C, commas, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, openRefund, paidOf, pendingExtra, refundBlock, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
+  approvedExtras, Btn, canDropWalkIn, clock, colors as C, commas, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, openRefund, paidOf, pendingExtra, refundBlock, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { confirmAsk, notify, run } from '@/features/notify';
 import { ExtraAsk, feedOf, PayBtn, Photos, ShopAvatar } from '@/features/feed';
 import { Empty, StageTrack, Stars } from '@/features/parts';
 import { RefundCards } from '@/features/refund';
@@ -13,7 +13,7 @@ import { RefundCards } from '@/features/refund';
 /** 맡긴 일: 가게와 주고받은 대화처럼. 위에 지금 단계 · 끝나는 시간, 아래로 사진과 소식, 추가 작업 답 · 결제는 대화 안에서 */
 export default function JobPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { jobs, shopOf, reviews, demo, answerExtra } = useMarket();
+  const { jobs, shopOf, reviews, demo, answerExtra, dropWalkIn } = useMarket();
   const { auth } = useAuth();
   const j = jobs.find((x) => x.id === id);
   const m = shopOf(j?.shopId);
@@ -112,6 +112,23 @@ export default function JobPage() {
         })}
         <Text style={s.small}>가게가 보낸 기록은 시각과 함께 남아 고칠 수 없어요.</Text>
       </View>
+
+      {canDropWalkIn(j) ? (
+        <View style={s.wk}>
+          <Text style={s.wkT}>가게 QR로 접수했어요. 사장님이 맡으면서 사진을 찍으면 진행 상황이 여기로 와요.</Text>
+          <Btn
+            label="접수 취소"
+            kind="ghost"
+            onPress={() =>
+              run(async () => {
+                if (!(await confirmAsk('접수를 취소할까요?', '사장님 맡은 일 목록에서도 지워져요.', '취소하기'))) return;
+                await dropWalkIn(j.id);
+                router.replace('/jobs');
+              })
+            }
+          />
+        </View>
+      ) : null}
 
       <RefundCards j={j} />
 
@@ -226,6 +243,8 @@ export default function JobPage() {
 }
 
 const s = StyleSheet.create({
+  wk: { backgroundColor: C.soft, borderRadius: 14, padding: 14, gap: 4 },
+  wkT: { fontSize: 13, color: C.mut, lineHeight: 19 },
   sum: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 12, gap: 12 },
   sumTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sumImg: { width: 52, height: 52, borderRadius: 12, backgroundColor: C.soft },

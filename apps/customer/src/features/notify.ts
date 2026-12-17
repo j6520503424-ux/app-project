@@ -15,3 +15,14 @@ export async function run(fn: () => Promise<unknown>) {
     return false;
   }
 }
+
+/** 되돌리기 어려운 일 전에 한 번 묻는다. 웹은 window.confirm. */
+export function confirmAsk(title: string, msg: string, ok = '확인'): Promise<boolean> {
+  if (Platform.OS === 'web') return Promise.resolve(globalThis.confirm?.(`${title}\n${msg}`) ?? true);
+  return new Promise((res) =>
+    Alert.alert(title, msg, [
+      { text: '아니요', style: 'cancel', onPress: () => res(false) },
+      { text: ok, style: 'destructive', onPress: () => res(true) },
+    ]),
+  );
+}

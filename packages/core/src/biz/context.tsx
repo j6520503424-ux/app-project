@@ -5,14 +5,14 @@ import { newId } from '../id';
 import { maskKrPhone } from '../phone';
 import { industryOf, type IndustryId } from './industries';
 import { DEMO_KITS } from './demo-kits';
-import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, slotsFor, ymd, type Block, type Booking } from './booking';
+import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, slotsFor, walkInHolds, ymd, type Block, type Booking } from './booking';
 import { withDefaults, type ShopProfile } from './profile';
 import { won } from './money';
 import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
 import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
-import { pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
+import { canDropWalkIn, pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
 import { BANNED_MESSAGE, hasBannedWords } from './words';
 
 const uid = newId;
@@ -52,6 +52,8 @@ type Biz = {
   demoRefundRequest: (jobId: string) => Promise<void>;
 
   bookings: Booking[];
+  /** 예약 + 현장 접수가 잡은 자리 (빈 시간 계산·시간표용). 현장 접수 것은 id가 WALKIN_HOLD로 시작 */
+  busy: Booking[];
   /**
    * 사장님 답: 수락 · 거절(이유) · 다른 시간 제안(요청이든 확정이든) · 제안 거두기(확정 예약만)
    * · 취소(이유) · 노쇼
@@ -72,6 +74,8 @@ type Biz = {
   /** 손님 메모 (번호 → 메모, 사장님만 봄) */
   notes: Notes;
   saveNote: (phone: string, memo: string) => Promise<void>;
+  /** 가게 QR로 잘못 들어온 접수를 맡기 전에 지운다 */
+  dropWalkIn: (jobId: string) => Promise<void>;
   /** 예약 손님이 왔을 때. 맡은 일을 만들고 그 id를 돌려준다. */
   checkIn: (bookingId: string) => Promise<Job>;
   /** 손님 후기. 사장님은 답글(달기·고치기·지우기)과 신고만 한다. */
@@ -216,6 +220,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       return j;
     };
     const profile = withDefaults(shop?.profile);
+    const held = () => [...latestB.current, ...walkInHolds(latest.current, profile.booking.slot)];
     const findB = (id: string) => {
       const b = latestB.current.find((x) => x.id === id);
       if (!b) throw new Error('예약을 찾지 못했어요.');
@@ -354,10 +359,11 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         await edit(jobId, (k) => ev({ ...k, refunds: [...(k.refunds ?? []), r] }, `손님 환불 요청 ${won(asked)} · ${r.reason}`));
       },
       bookings,
+      busy: [...bookings, ...walkInHolds(jobs, profile.booking.slot)],
       async decideBooking(id, a) {
         const b = findB(id);
         const fits = (date: string, time: string) =>
-          slotsFor(profile, date, latestB.current, { exceptId: b.id, minutes: b.minutes }).some((x) => x.time === time && x.left > 0);
+          slotsFor(profile, date, held(), { exceptId: b.id, minutes: b.minutes }).some((x) => x.time === time && x.left > 0);
         if (a.type === 'accept') {
           if (b.status !== 'requested') throw new Error('이미 답한 예약이에요.');
           if (isPast(b.date, b.time)) throw new Error('예약 시간이 이미 지났어요. 손님과 통화해 다른 시간을 잡아 주세요.');
@@ -396,6 +402,13 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         if (!shop) return;
         await store.saveNote(shop.id, phone, memo);
         setNotes(await store.getNotes(shop.id));
+      },
+      async dropWalkIn(jobId) {
+        const j = latest.current.find((x) => x.id === jobId);
+        if (!j) throw new Error('맡은 일을 찾지 못했어요.');
+        if (!canDropWalkIn(j)) throw new Error('이미 맡은 일이라 지울 수 없어요.');
+        await store.dropWalkIn(j);
+        await reloadJobs();
       },
       async checkIn(bookingId) {
         const b = findB(bookingId);
@@ -455,7 +468,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
         let time = '';
         for (let d = 1; d <= 7 && !time; d++) {
           const day = addDaysYmd(ymd(new Date()), d);
-          const free = slotsFor(profile, day, latestB.current, { minutes: m.minutes }).filter((x) => x.left > 0);
+          const free = slotsFor(profile, day, held(), { minutes: m.minutes }).filter((x) => x.left > 0);
           if (free.length) {
             date = day;
             time = pick(free).time;
@@ -490,7 +503,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       async demoWalkIn() {
         const m = profile.menu.length ? pick(profile.menu) : { name: ind.serviceHint, price: ind.priceHint };
         const phone = demoPhone();
-        return makeJob({ customerPhone: phone, item: pick(demoItems), service: m.name, basePrice: m.price, note: '' }, `손님이 가게 QR로 접수 · ${maskKrPhone(phone)}`);
+        return makeJob({ customerPhone: phone, item: pick(demoItems), service: m.name, basePrice: m.price, note: '' }, `손님이 가게 QR로 접수 · ${maskKrPhone(phone)}`, { walkIn: true, minutes: 'minutes' in m ? m.minutes : 0 });
       },
     };
   }, [ready, shop, jobs, stats, tier, ownerId, store, put, edit, bookings, putB, notes, reviews, putR]);

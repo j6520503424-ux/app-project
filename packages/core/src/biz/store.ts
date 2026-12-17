@@ -41,6 +41,8 @@ export interface BizStore {
   ownerRefund?(jobId: string, amount: number, reason: string): Promise<void>;
   /** 예약 손님 도착 → 서버가 맡은 일을 만들고 그 id를 돌려준다 */
   checkIn?(bookingId: string): Promise<string>;
+  /** 가게 QR 접수를 맡기 전에 지운다 (잘못 들어온 접수) */
+  dropWalkIn(job: Job): Promise<void>;
   /** 시연판만: 다른 업종의 시연 가게로 바꾼다 (지금 시연 데이터는 지워진다) */
   reseed?(ownerId: string, industry: IndustryId): Promise<void>;
 }
@@ -86,6 +88,10 @@ export function createLocalBizStore(opts: { seed?: Seed } = {}): BizStore {
       if (i >= 0) all[i] = job;
       else all.unshift(job);
       await AsyncStorage.setItem(k('jobs', job.shopId), JSON.stringify(all));
+    },
+    async dropWalkIn(job) {
+      const all = await read<Job[]>(k('jobs', job.shopId), []);
+      await AsyncStorage.setItem(k('jobs', job.shopId), JSON.stringify(all.filter((j) => j.id !== job.id)));
     },
     listBookings: (shopId) => read<Booking[]>(k('bookings', shopId), []),
     async saveBooking(b) {

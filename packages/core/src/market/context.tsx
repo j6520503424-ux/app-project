@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { isActive, isPast, NOSHOW_LIMIT, slotsFor, type Booking } from '../biz/booking';
+import { isActive, isPast, NOSHOW_LIMIT, slotsFor, walkInHolds, type Booking } from '../biz/booking';
 import { DEMO_KITS } from '../biz/demo-kits';
 import { industryOf } from '../biz/industries';
 import { won } from '../biz/money';
@@ -10,7 +10,7 @@ import { authorLabel, authorOf, reviewPointsFor, type BlockedUser, type Review }
 import { BANNED_MESSAGE, hasBannedWords } from '../biz/words';
 import { openRefund, refundBlock, REFUND_RULES, refundLeft, settleRefund } from '../biz/refund';
 import { payoutDate, statsOf, tierOf } from '../biz/tier';
-import { pendingExtra, totalOf, type Extra, type Job, type Refund, type Stage } from '../biz/types';
+import { canDropWalkIn, pendingExtra, totalOf, type Extra, type Job, type Refund, type Stage } from '../biz/types';
 import { newId } from '../id';
 import type { MarketBackend, PayMethod } from '../live/market';
 import { storage } from '../storage';
@@ -28,6 +28,7 @@ type Prefs = Pick<MarketData, 'region' | 'likes' | 'recent' | 'searches' | 'seen
 const prefsOf = (d: MarketData): Prefs => ({ region: d.region, likes: d.likes, recent: d.recent, searches: d.searches, seenAt: d.seenAt });
 const METHOD_ID: Record<string, PayMethod> = { 카드: 'card', 계좌이체: 'bank', '휴대폰 결제': 'phone' };
 
+export type WalkInInput = { shopId: string; menuId: string; item: string; request: string };
 export type BookInput = { shopId: string; menuId: string; date: string; time: string; item: string; request: string };
 
 type Market = {
@@ -59,6 +60,10 @@ type Market = {
   /** 내가 예약 시간을 바꾼다. 사장님이 다시 확인한다 (바로 확정 가게면 바로 확정) */
   reschedule: (id: string, date: string, time: string) => Promise<Booking>;
   cancelBooking: (id: string, reason: string) => Promise<void>;
+  /** 예약 없이 가게에 와서 가게 QR로 바로 접수. 같은 가게에 맡기 전 접수가 있으면 그것을 돌려준다 */
+  walkIn: (x: WalkInInput) => Promise<Job>;
+  /** 가게 QR 접수를 사장님이 맡기 전에 취소 */
+  dropWalkIn: (jobId: string) => Promise<void>;
   /** 사장님이 바꾸자고 한 시간에 답 */
   answerProposal: (id: string, ok: boolean) => Promise<void>;
   /** 추가 작업 동의 · 거절 (실제로는 문자 인증 뒤 서버가 바꾼다) */
@@ -202,11 +207,14 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
       return (ms: MarketShop): MarketShop =>
         !rep.size && !blk.size ? ms : { ...ms, reviews: ms.reviews.filter((r) => r.customerPhone === me || (!rep.has(r.id) && !blk.has(authorOf(r)))) };
     };
-    const shops = (d?.shops ?? []).map(seen(d));
+    // 시연판: 내 현장 접수가 그 가게 예약 칸을 잡는다 (실제 서버는 market_busy 가 이미 넣어 준다)
+    const withHolds = (ms: MarketShop): MarketShop =>
+      backend ? ms : { ...ms, bookings: [...ms.bookings, ...walkInHolds((ref.current?.jobs ?? d?.jobs ?? []).filter((j) => j.shopId === ms.shop.id), withDefaults(ms.shop.profile).booking.slot)] };
+    const shops = (d?.shops ?? []).map(seen(d)).map(withHolds);
     const rawShopOf = (id: string | undefined) => (id ? ref.current?.shops.find((s) => s.shop.id === id) : undefined);
     const shopOf = (id: string | undefined) => {
       const s = rawShopOf(id);
-      return s ? seen(ref.current)(s) : undefined;
+      return s ? withHolds(seen(ref.current)(s)) : undefined;
     };
     const mustShop = (id: string) => {
       const s = rawShopOf(id);
@@ -285,7 +293,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         const m = profile.menu.find((k) => k.id === x.menuId);
         if (!m) throw new Error('가격표에서 작업을 골라 주세요.');
         if (!x.item.trim()) throw new Error(`${industryOf(s.shop.industry).itemLabel}을(를) 적어 주세요.`);
-        const ok = slotsFor(profile, x.date, s.bookings, { minutes: m.minutes }).some((k) => k.time === x.time && k.left > 0);
+        const ok = slotsFor(profile, x.date, withHolds(s).bookings, { minutes: m.minutes }).some((k) => k.time === x.time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((b) => b.customerPhone === me && isActive(b) && b.date === x.date)) throw new Error('이 가게에 같은 날 예약이 이미 있어요. 예약 탭에서 확인해 주세요.');
         const noshows = s.bookings.filter((b) => b.customerPhone === me && b.status === 'noshow').length;
@@ -308,7 +316,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         if (!isActive(b)) throw new Error('이미 끝난 예약이에요.');
         if (b.date === date && b.time === time) throw new Error('지금 예약과 같은 시간이에요.');
         const profile = withDefaults(s.shop.profile);
-        const ok = slotsFor(profile, date, s.bookings, { minutes: b.minutes, exceptId: b.id }).some((k) => k.time === time && k.left > 0);
+        const ok = slotsFor(profile, date, withHolds(s).bookings, { minutes: b.minutes, exceptId: b.id }).some((k) => k.time === time && k.left > 0);
         if (!ok) throw new Error('방금 그 시간이 마감됐어요. 다른 시간을 골라 주세요.');
         if (s.bookings.some((k) => k.id !== b.id && k.customerPhone === me && isActive(k) && k.date === date)) throw new Error('이 가게에 그날 예약이 이미 있어요.');
         if (srv) {
@@ -328,6 +336,41 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
           return refresh();
         }
         await putB({ ...b, status: 'cancelled', cancelledBy: 'customer', reason, proposed: undefined, updatedAt: now() });
+      },
+      async walkIn(x) {
+        const s = mustShop(x.shopId);
+        const m = withDefaults(s.shop.profile).menu.find((k) => k.id === x.menuId);
+        if (!m) throw new Error('가격표에서 작업을 골라 주세요.');
+        const item = x.item.trim();
+        const request = x.request.trim();
+        if (!item) throw new Error(`${industryOf(s.shop.industry).itemLabel}을(를) 적어 주세요.`);
+        if (item.length > 60) throw new Error('맡기는 것은 60자까지 적을 수 있어요.');
+        if (request.length > 200) throw new Error('요청은 200자까지 적을 수 있어요.');
+        if (srv) {
+          const id = await srv.walkIn({ ...x, item, request });
+          await refresh();
+          const j = ref.current?.jobs.find((k) => k.id === id);
+          if (!j) throw new Error('접수는 됐는데 목록을 새로 불러오지 못했어요. 맡긴 일 탭을 확인해 주세요.');
+          return j;
+        }
+        const open = (ref.current?.jobs ?? []).find((k) => k.shopId === s.shop.id && k.customerPhone === me && k.walkIn && k.stage === 0);
+        if (open) return open;
+        const t = now();
+        const j: Job = {
+          id: uid(), shopId: s.shop.id, customerPhone: me, item, service: m.name, basePrice: m.price, note: request, stage: 0,
+          photos: [], extras: [], events: [{ at: t, text: '손님이 가게 QR로 접수' }], walkIn: true, minutes: m.minutes, createdAt: t, updatedAt: t,
+        };
+        await putJ(j);
+        return j;
+      },
+      async dropWalkIn(jobId) {
+        const j = jobOf(jobId);
+        if (!canDropWalkIn(j)) throw new Error('사장님이 이미 맡아서 취소할 수 없어요. 가게에 말씀해 주세요.');
+        if (srv) {
+          await srv.dropWalkIn(jobId);
+          return refresh();
+        }
+        await change((x) => ({ ...x, jobs: x.jobs.filter((k) => k.id !== jobId) }));
       },
       async answerProposal(id, ok) {
         const { b } = bookingOf(id);

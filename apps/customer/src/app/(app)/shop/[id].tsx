@@ -24,7 +24,7 @@ async function share(name: string, ind: string, address: string) {
 
 /** 가게 화면: 손님이 가격표에서 작업을 골라 바로 예약으로 간다. */
 export default function ShopPage() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, qr } = useLocalSearchParams<{ id: string; qr?: string }>();
   const { me, shopOf, jobs, likes, toggleLike, viewShop } = useMarket();
   const m = shopOf(id);
   const viewer = useViewer();
@@ -95,6 +95,16 @@ export default function ShopPage() {
         </View>
       </View>
       {visits ? <Text style={s.visit}>여기에 {visits}번 맡겼어요</Text> : null}
+      {qr === '1' ? (
+        <Pressable onPress={() => router.push({ pathname: '/s/[id]', params: { id: m.shop.id, now: '1' } })} style={s.qr} accessibilityRole="button">
+          <Ionicons name="qr-code-outline" size={22} color={C.accText} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.qrT}>지금 가게에 와 계세요?</Text>
+            <Text style={s.meta}>예약 없이 바로 맡기기 · 사장님 앱에 바로 떠요</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#b4b6bc" />
+        </Pressable>
+      ) : null}
 
       {p.tags.length ? (
         <View style={s.tags}>
@@ -254,6 +264,8 @@ export default function ShopPage() {
 }
 
 const s = StyleSheet.create({
+  qr: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.accSoft, borderRadius: 14, padding: 14 },
+  qrT: { fontSize: 15, fontWeight: '800', color: C.ink },
   rvMore: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', paddingVertical: 2 },
   rvMoreT: { fontSize: 12, color: C.mut, fontWeight: '600' },
   acts: { flexDirection: 'row', gap: 4 },

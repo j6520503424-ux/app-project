@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, Card, refundLeft, colors as C, commas, customerHistory, dateLabel, industryOf, maskKrPhone, Note, paidOf, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
+  approvedExtras, Btn, canDropWalkIn, Card, refundLeft, colors as C, commas, customerHistory, dateLabel, industryOf, maskKrPhone, Note, paidOf, pct, pendingExtra, Pill, Screen, totalOf, useAuth, useBiz, useJob, won,
   type Extra, type PhotoKind,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -8,7 +8,7 @@ import { useState, type ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Dots, stageText, stageTone } from '@/features/job-card';
-import { run } from '@/features/notify';
+import { confirmAsk, run } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
 import { RefundPanel } from '@/features/refund-panel';
 import { useViewer } from '@/features/viewer';
@@ -23,7 +23,7 @@ const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: '
 export default function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useJob(id);
-  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid } = useBiz();
+  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn } = useBiz();
   const { auth } = useAuth();
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -127,10 +127,23 @@ export default function JobDetail() {
           tag={visits > 1 ? `${visits}번 방문` : '처음 손님'}
           onPress={() => router.push({ pathname: '/customer/[phone]', params: { phone: job.customerPhone } })}
         />
-        <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : '예약 없이 옴'} />
+        <Prop icon="calendar-outline" k="예약" v={booking ? `${dateLabel(booking.date, true)} ${booking.time}` : job.walkIn ? '예약 없이 옴 · 손님이 가게 QR로 접수' : '예약 없이 옴'} />
         <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
-        {job.note ? <Prop icon="alert-circle-outline" k="원래 있던 것" v={job.note} last /> : null}
+        {job.note ? <Prop icon="alert-circle-outline" k={job.walkIn ? '손님 요청' : '원래 있던 것'} v={job.note} last /> : null}
       </View>
+      {canDropWalkIn(job) ? (
+        <Btn
+          label="잘못 들어온 접수 지우기"
+          kind="ghost"
+          onPress={() =>
+            run(async () => {
+              if (!(await confirmAsk('이 접수를 지울까요?', '손님 앱에서도 접수가 사라져요. 맡기 전(사진을 찍기 전)에만 지울 수 있어요.', '지우기'))) return;
+              await dropWalkIn(job.id);
+              router.back();
+            })
+          }
+        />
+      ) : null}
 
       <View style={s.panel}>
         <View style={s.tabs} accessibilityRole="tablist">

@@ -268,3 +268,26 @@ export function customerHistory(
 }
 
 export const byTime = (a: Booking, b: Booking) => (a.date + a.time).localeCompare(b.date + b.time);
+
+/** 현장 접수가 잡은 자리를 예약처럼 나타낼 때 id 앞에 붙는다 (예약 화면이 아니라 맡은 일로 간다) */
+export const WALKIN_HOLD = 'walkin:';
+type WalkInJob = { id: string; shopId: string; walkIn?: boolean; stage: number; minutes?: number; item: string; service: string; basePrice: number; createdAt: string };
+/**
+ * 아직 끝나지 않은(완료 알림 전) 현장 접수가 그날 예약 칸을 잡는다: 접수 시각을 칸에 맞춰 내리고
+ * 가격표의 걸리는 시간만큼 (최소 한 칸). 서버 booking_fits · market_busy 와 같은 식.
+ */
+export function walkInHolds(jobs: WalkInJob[], slot: number): Booking[] {
+  const out: Booking[] = [];
+  for (const j of jobs) {
+    if (!j.walkIn || j.stage >= 3) continue;
+    const t = new Date(j.createdAt);
+    const raw = t.getHours() * 60 + t.getMinutes();
+    const start = Math.floor(raw / slot) * slot;
+    const end = Math.min(raw + Math.max(j.minutes ?? 0, slot), 24 * 60);
+    out.push({
+      id: WALKIN_HOLD + j.id, shopId: j.shopId, customerPhone: '', service: j.service, price: j.basePrice, from: false, minutes: end - start,
+      item: j.item, request: '', date: ymd(t), time: toHm(start), status: 'done', jobId: j.id, createdAt: j.createdAt, updatedAt: j.createdAt,
+    });
+  }
+  return out;
+}

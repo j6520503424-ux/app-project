@@ -1,4 +1,5 @@
-import { BOOKING_LABEL, colors as C, dayGrid, toHm, useBiz, type Booking } from '@matgim/core';
+import { BOOKING_LABEL, colors as C, dayGrid, toHm, useBiz, WALKIN_HOLD, type Booking } from '@matgim/core';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 /**
@@ -7,8 +8,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
  * 빈 칸을 누르면 그 시간 막기로, 예약을 누르면 예약 화면으로 간다.
  */
 export function DayTimeline({ date, onBooking, onEmpty }: { date: string; onBooking: (b: Booking) => void; onEmpty: (time: string) => void }) {
-  const { profile, bookings } = useBiz();
-  const g = dayGrid(profile, date, bookings);
+  const { profile, busy } = useBiz();
+  const g = dayGrid(profile, date, busy);
   if (!g) return null;
   const rowH = g.slot === 15 ? 22 : g.slot === 30 ? 32 : 52;
   const y = (m: number) => ((m - g.start) / g.slot) * rowH;
@@ -61,11 +62,12 @@ export function DayTimeline({ date, onBooking, onEmpty }: { date: string; onBook
           const pending = b.status === 'requested' || it.at === 'proposed';
           const original = b.status === 'proposed' && it.at === 'main';
           const h = Math.max(y(it.end) - y(it.start) - 3, rowH - 3);
-          const lab = original ? '바꾸는 중' : it.at === 'proposed' ? '바꿀 시간' : BOOKING_LABEL[b.status].text;
+          const walk = b.id.startsWith(WALKIN_HOLD);
+          const lab = walk ? 'QR 현장 접수' : original ? '바꾸는 중' : it.at === 'proposed' ? '바꿀 시간' : BOOKING_LABEL[b.status].text;
           return (
             <View key={b.id + it.at} style={[s.lane, { top: y(it.start) + 1, height: h, left: `${(it.lane * 100) / g.lanes}%`, width: `${100 / g.lanes}%` }]}>
               <Pressable
-                onPress={() => onBooking(b)}
+                onPress={() => (walk && b.jobId ? router.push({ pathname: '/job/[id]', params: { id: b.jobId } }) : onBooking(b))}
                 accessibilityRole="button"
                 accessibilityLabel={`${toHm(it.start)}부터 ${toHm(it.end)}까지 ${b.item} ${b.service} ${lab}`}
                 style={[

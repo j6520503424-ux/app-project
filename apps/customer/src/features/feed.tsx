@@ -24,7 +24,8 @@ export function feedOf(j: Job, m: MarketShop): Msg[] {
   for (const e of j.events) {
     const t = e.text;
     const at = e.at;
-    if (/^접수|^예약 손님 도착|^손님이 가게 QR로 접수/.test(t)) out.push({ kind: 'shop', at, text: `${j.item} 맡았어요. ${j.service} 잘 해 드릴게요.` });
+    if (/^손님이 가게 QR로 접수/.test(t)) out.push({ kind: 'me', at, text: `가게 QR로 접수했어요 · ${j.item} · ${j.service}${j.note ? `\n${j.note}` : ''}` });
+    else if (/^접수|^예약 손님 도착/.test(t)) out.push({ kind: 'shop', at, text: `${j.item} 맡았어요. ${j.service} 잘 해 드릴게요.` });
     else if (/기록을 손님에게 보냈어요/.test(t))
       out.push({ kind: 'shop', at, text: `맡을 때 상태를 사진 ${before.length}장으로 남겼어요.${j.note ? `\n원래 있던 것: ${j.note}` : ''}`, photos: before });
     else if (/시작 알림/.test(t)) out.push({ kind: 'shop', at, text: `${st[2]} 시작할게요.` });

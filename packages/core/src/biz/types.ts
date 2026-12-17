@@ -113,9 +113,16 @@ export type Job = {
   refunds?: Refund[];
   /** 예약으로 들어온 일이면 그 예약 */
   bookingId?: string;
+  /** 손님이 가게 QR로 직접 접수한 일 (맡기 전에는 손님이 취소, 사장님이 지울 수 있다) */
+  walkIn?: boolean;
+  /** 가격표의 걸리는 시간(분). 현장 접수가 예약 칸을 얼마나 잡는지 */
+  minutes?: number;
   createdAt: string;
   updatedAt: string;
 };
+
+/** 가게 QR 접수를 아직 맡기 전이라 지울 수 있는지 (사진·추가금·결제가 없을 때) */
+export const canDropWalkIn = (j: Job) => !!j.walkIn && j.stage === 0 && !j.photos.length && !j.extras.length && !j.payment;
 
 export type JobInput = Pick<Job, 'customerPhone' | 'item' | 'service' | 'basePrice' | 'note'>;
 

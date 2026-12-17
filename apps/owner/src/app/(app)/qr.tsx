@@ -10,7 +10,7 @@ export default function ShopQr() {
   if (!shop) return null;
   const link = shopLink(shop.id);
   const share = async () => {
-    const message = `${shop.name}은(는) 맡김으로 진행 상황을 알려 드려요. 아래 링크로 단골 등록하면 사진·추가금 동의·완료 알림을 폰으로 받아요.\n${link}`;
+    const message = `${shop.name}은(는) 맡김으로 진행 상황을 알려 드려요. 아래 링크에서 가게를 찜해 두고 예약하면 사진·추가금 동의·완료 알림을 폰으로 받아요.\n${link}`;
     try {
       if (Platform.OS === 'web') {
         const nav = globalThis.navigator as Navigator | undefined;
@@ -29,15 +29,15 @@ export default function ShopQr() {
       <Card style={s.poster}>
         <Text style={s.brand}>맡김</Text>
         <Text style={s.name}>{shop.name}</Text>
-        <Text style={s.cap}>찍으면 단골 등록 · {industryOf(shop.industry).stages.slice(1, 4).join(' → ')} 알림을 폰으로 받아요</Text>
-        <View style={s.qr} accessibilityLabel={`${shop.name} 단골 등록 QR 코드`}>
+        <Text style={s.cap}>찍으면 맡김에서 가게가 열려요 · 가게에 와 있으면 바로 맡기고 {industryOf(shop.industry).stages.slice(1, 4).join(' → ')} 알림을 폰으로 받아요</Text>
+        <View style={s.qr} accessibilityLabel={`${shop.name} 가게 QR 코드`}>
           <QRCode value={link} size={220} color={C.ink} backgroundColor="#fff" />
         </View>
         <Text style={s.link} selectable>
           {link}
         </Text>
       </Card>
-      <Note>이 화면을 캡처해 출력하거나 손님에게 바로 보여 주세요. 손님이 찍어 연결되면 단골 수에 들어가고, 단골이 10명이면 수수료가 2.0%로 내려가요.</Note>
+      <Note>이 화면을 캡처해 계산대에 붙여 두거나 손님에게 바로 보여 주세요. 맡김으로 맡긴 손님이 단골 수에 들어가고, 단골이 10명이면 수수료가 4.5%로 내려가요.</Note>
     </Screen>
   );
 }

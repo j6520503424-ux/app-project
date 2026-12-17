@@ -16,6 +16,7 @@ function Routes() {
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="region" options={{ presentation: 'modal' }} />
       <Stack.Screen name="shop/[id]" />
+      <Stack.Screen name="s/[id]" />
       <Stack.Screen name="book/[id]" />
       <Stack.Screen name="booking/[id]" />
       <Stack.Screen name="job/[id]" />

@@ -14,7 +14,7 @@ const PROPOSE_REASONS = ['그 시간은 마감 전이라 작업이 빠듯해요'
 
 export default function BookingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { bookings, jobs, profile, notes, decideBooking, checkIn, demoAnswerProposal, saveNote } = useBiz();
+  const { bookings, busy: held, jobs, profile, notes, decideBooking, checkIn, demoAnswerProposal, saveNote } = useBiz();
   const { auth } = useAuth();
   const b = bookings.find((x) => x.id === id);
   const [mode, setMode] = useState<Mode>('none');
@@ -37,7 +37,7 @@ export default function BookingDetail() {
   const why = own.trim() || reason;
   const today = ymd(new Date());
   const days = Array.from({ length: r.days }, (_, i) => addDaysYmd(today, i));
-  const slots = slotsFor(profile, pDay, bookings, { exceptId: b.id, minutes: b.minutes }).filter((x) => x.left > 0 && !(pDay === b.date && x.time === b.time));
+  const slots = slotsFor(profile, pDay, held, { exceptId: b.id, minutes: b.minutes }).filter((x) => x.left > 0 && !(pDay === b.date && x.time === b.time));
   const hist = customerHistory(b.customerPhone, bookings, jobs, b.id);
   const left = replyLeft(b, r);
   const nowHm = new Date().toTimeString().slice(0, 5);

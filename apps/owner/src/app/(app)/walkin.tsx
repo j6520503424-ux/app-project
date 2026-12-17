@@ -27,7 +27,7 @@ export default function WalkIn() {
             }
           />
         ) : (
-          <Note>손님이 접수하면 ‘맡은 일’에 바로 떠요.</Note>
+          <Note>손님이 접수하면 ‘맡은 일’에 바로 뜨고, 그 작업 시간만큼 앱 예약 칸이 잠겨요. 완료 알림을 보내면 풀려요.</Note>
         )
       }>
       <Card style={s.poster}>
