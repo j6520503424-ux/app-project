@@ -45,6 +45,7 @@ const DOCS: Record<string, string> = {
   'owner-privacy': '개인정보 수집·이용 동의 (사장님)',
   finance: '전자금융거래 이용약관',
   marketing: '혜택·이벤트 알림 수신 동의',
+  location: '위치기반서비스 이용약관',
 };
 
 /** 사이트에 올린 원문을 앱 안 브라우저로 연다 */

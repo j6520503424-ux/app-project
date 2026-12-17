@@ -43,9 +43,28 @@ export type MarketData = {
 };
 
 /** 시연 데이터 모양이 바뀌면 올린다. */
-export const MARKET_VERSION = `4.${SEED_VERSION}`;
+export const MARKET_VERSION = `5.${SEED_VERSION}`;
 
 const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+
+/**
+ * 시연 가게 위치: 시·구청 근처의 대략적인 좌표 (실제 가게 위치가 아니다).
+ * 실제 서버에서는 사장님이 고른 주소로 서버가 찾아 넣는다.
+ */
+const DEMO_GEO: [string, number, number][] = [
+  ['경기 수원시 팔달구', 37.282, 127.02], ['서울 마포구', 37.556, 126.906], ['경기 성남시 분당구', 37.367, 127.108],
+  ['대전 유성구', 36.362, 127.356], ['부산 해운대구', 35.169, 129.131], ['대구 수성구', 35.858, 128.631],
+  ['광주 서구', 35.152, 126.89], ['인천 연수구', 37.39, 126.64], ['서울 송파구', 37.514, 127.106],
+  ['경기 고양시 일산동구', 37.658, 126.775], ['서울 성동구', 37.544, 127.056], ['서울 종로구', 37.571, 126.992],
+  ['전남 순천시', 34.951, 127.523], ['제주 제주시', 33.512, 126.526], ['충북 청주시 흥덕구', 36.636, 127.43],
+  ['충남 천안시 서북구', 36.815, 127.106], ['전북 전주시 완산구', 35.818, 127.145], ['경기 용인시 수지구', 37.322, 127.097],
+  ['세종', 36.48, 127.289], ['경남 창원시 성산구', 35.222, 128.681], ['강원 원주시', 37.342, 127.92],
+  ['경북 포항시 남구', 36.019, 129.343], ['울산 남구', 35.54, 129.33],
+];
+const demoGeo = (address: string) => {
+  const g = DEMO_GEO.find(([p]) => address.startsWith(p));
+  return g ? { lat: g[1], lng: g[2] } : {};
+};
 
 /**
  * 손님 앱 시연 데이터: 업종마다 예시 가게 1곳(23곳, 전국 여러 지역)과
@@ -106,7 +125,10 @@ export function marketSeed(me: string): MarketData {
     if (ind === 'bag') m.booking('1');
     if (ind === 'tint') m.booking('3');
     if (ind === 'carwash') m.booking('13');
-    shops.push({ shop: d.shop, reviews: d.reviews, bookings: d.bookings, stats: statsOf(d.jobs, d.reviews) });
+    // 입점일을 가게마다 다르게 (새로 연 가게 · 추천순 확인용)
+    const n = shops.length;
+    const shop = { ...d.shop, ...demoGeo(d.shop.address), createdAt: ago(24 * (n % 4 === 0 ? 3 + n : 40 + n * 11)) };
+    shops.push({ shop, reviews: d.reviews, bookings: d.bookings, stats: statsOf(d.jobs, d.reviews) });
   }
   // 가입 포인트는 없다: 친구 초대로 들어오고 첫 결제를 해야 둘 다 1,000P.
   // 친구 초대: 오래전 한 명(포인트가 곧 사라진다고 알려 주는 모습까지), 최근 한 명은 첫 결제까지, 한 명은 가입만 함

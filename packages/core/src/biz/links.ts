@@ -19,6 +19,7 @@ export const SITE_DOCS: Record<string, string> = {
   'owner-privacy': 'privacy-policy.html',
   'privacy-policy': 'privacy-policy.html',
   refund: 'refund.html',
+  location: 'location-terms.html',
 };
 export const siteDoc = (id: string) => (SITE_DOCS[id] ? `${SITE_URL}/${SITE_DOCS[id]}` : undefined);
 

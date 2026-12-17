@@ -4,7 +4,7 @@ import type { Booking } from './booking';
 import type { Review } from './reviews';
 import { statsOf } from './tier';
 import type { IndustryId } from './industries';
-import type { Job, Shop } from './types';
+import type { AddressHit, Job, Shop } from './types';
 
 type Seed = (ownerId: string, industry?: IndustryId) => { shop: Shop; jobs: Job[]; bookings: Booking[]; notes?: Notes; reviews?: Review[] };
 
@@ -43,6 +43,8 @@ export interface BizStore {
   checkIn?(bookingId: string): Promise<string>;
   /** 가게 QR 접수를 맡기 전에 지운다 (잘못 들어온 접수) */
   dropWalkIn(job: Job): Promise<void>;
+  /** 실제 서버: 주소 검색 (카카오 로컬). 시연판에는 없어서 주소를 직접 적는다. */
+  searchAddress?(q: string): Promise<AddressHit[]>;
   /** 시연판만: 다른 업종의 시연 가게로 바꾼다 (지금 시연 데이터는 지워진다) */
   reseed?(ownerId: string, industry: IndustryId): Promise<void>;
 }

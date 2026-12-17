@@ -20,9 +20,15 @@ export type Shop = {
   /** 시연 데이터 판 (시연 가게에만) */
   seed?: number;
   createdAt: string;
+  /** 가게 위치 (서버가 주소로 찾아 넣는다. 없으면 '가까운 순'에서 뒤로) */
+  lat?: number;
+  lng?: number;
 };
 
-export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt' | 'profile' | 'seed'>;
+export type ShopInput = Omit<Shop, 'id' | 'ownerId' | 'createdAt' | 'profile' | 'seed' | 'lat' | 'lng'>;
+
+/** 주소 검색 결과 하나 (도로명 · 지번 · 건물 이름 · 우편번호) */
+export type AddressHit = { road: string; jibun: string; building: string; zip: string; lat: number; lng: number };
 
 /** before: 맡을 때 상태 · after: 완료 사진 · extra: 추가 작업 근거 */
 export type PhotoKind = 'before' | 'after' | 'extra';

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  colors as C, etaOf, headline, industryOf, openState, pendingExtra, ratingText, reviewSummary, totalOf, useMarket, withDefaults, won,
+  colors as C, distText, etaOf, headline, industryOf, openState, pendingExtra, ratingText, reviewSummary, totalOf, useMarket, withDefaults, won,
   type IndustryId, type Job, type MarketShop,
 } from '@matgim/core';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -78,7 +78,7 @@ export function ShopCard({ m, style }: { m: MarketShop; style?: ViewStyle }) {
 }
 
 /** 가게 찾기 목록: 왼쪽 사진, 오른쪽 이름 · 후기 · 맡김 보호 · 가격 */
-export function ShopRow({ m }: { m: MarketShop }) {
+export function ShopRow({ m, km }: { m: MarketShop; km?: number }) {
   const liked = useMarket().likes.includes(m.shop.id);
   const p = withDefaults(m.shop.profile);
   const ind = industryOf(m.shop.industry);
@@ -90,7 +90,7 @@ export function ShopRow({ m }: { m: MarketShop }) {
       onPress={() => router.push({ pathname: '/shop/[id]', params: { id: m.shop.id } })}
       style={({ pressed }) => [s.row, pressed && { opacity: 0.9 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${m.shop.name} ${ind.name} ${area(m.shop.address)}`}>
+      accessibilityLabel={`${m.shop.name} ${ind.name} ${km !== undefined ? distText(km) + ' ' : ''}${area(m.shop.address)}`}>
       <View style={s.rowImgWrap}>
         {p.coverUri ? <Image source={{ uri: p.coverUri }} style={s.coverImg} accessibilityIgnoresInvertColors /> : null}
         <View style={s.indTag}>
@@ -119,6 +119,7 @@ export function ShopRow({ m }: { m: MarketShop }) {
           </Text>
         </View>
         <Text style={s.rowMeta} numberOfLines={1}>
+          {km !== undefined ? <Text style={s.km}>{distText(km)} · </Text> : null}
           {area(m.shop.address)}
         </Text>
         <View style={s.badge}>
@@ -308,6 +309,7 @@ export function Stars({ n, size = 14 }: { n: number; size?: number }) {
 }
 
 const s = StyleSheet.create({
+  km: { color: C.accText, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: C.line },
   rowImgWrap: { width: 124, height: 112, borderRadius: 12, overflow: 'hidden', backgroundColor: '#eceef2' },
   rowBody: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' },

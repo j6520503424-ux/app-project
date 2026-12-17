@@ -12,7 +12,7 @@ import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
 import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
 import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
-import { canDropWalkIn, pendingExtra, totalOf, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
+import { canDropWalkIn, pendingExtra, totalOf, type AddressHit, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
 import { BANNED_MESSAGE, hasBannedWords } from './words';
 
 const uid = newId;
@@ -25,6 +25,8 @@ type Biz = {
   stats: ShopStats;
   tier: Tier;
   saveShop: (input: ShopInput) => Promise<Shop>;
+  /** 주소 검색 (실제 서버만). 없으면 주소를 직접 적는다. */
+  searchAddress?: (q: string) => Promise<AddressHit[]>;
   /** 가게 꾸미기. 없던 가게면 빈 프로필이 나온다. */
   profile: ShopProfile;
   saveProfile: (p: Partial<ShopProfile>) => Promise<void>;
@@ -261,6 +263,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
       jobs,
       stats,
       tier,
+      searchAddress: store.searchAddress?.bind(store),
       async saveShop(input) {
         const s: Shop = shop ? { ...shop, ...input } : { ...input, id: uid(), ownerId, createdAt: now() };
         await store.saveShop(s);

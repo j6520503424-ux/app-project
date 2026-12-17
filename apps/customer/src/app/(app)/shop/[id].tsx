@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  authorLabel, Btn, colors as C, formatTel, hoursSummary, industryOf, openState, priceText, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
+  authorLabel, Btn, colors as C, distText, formatTel, kmTo, hoursSummary, industryOf, openState, priceText, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
+import { hereOf, useHere } from '@/features/here';
 import { notify, run } from '@/features/notify';
 import { useViewer } from '@/features/viewer';
 import { Empty, IND_ICON, Stars } from '@/features/parts';
@@ -28,6 +29,7 @@ export default function ShopPage() {
   const { me, shopOf, jobs, likes, toggleLike, viewShop } = useMarket();
   const m = shopOf(id);
   const viewer = useViewer();
+  const here = hereOf(useHere());
   // 최근 본 가게에 남긴다
   useEffect(() => {
     if (id) viewShop(id).catch(() => {});
@@ -43,6 +45,18 @@ export default function ShopPage() {
   const visits = jobs.filter((j) => j.shopId === m.shop.id).length;
   const chosen = p.menu.find((x) => x.id === pick);
   const liked = likes.includes(m.shop.id);
+  const km = kmTo(here, m);
+  /** 지도 앱(없으면 웹)으로. 좌표가 있으면 카카오맵은 바로 길찾기, 없으면 주소로 찾기 */
+  const openMap = (to: 'kakao' | 'naver') => {
+    const { name, address, lat, lng } = m.shop;
+    const url =
+      to === 'kakao'
+        ? lat != null && lng != null
+          ? `https://map.kakao.com/link/to/${encodeURIComponent(name.replace(/,/g, ' '))},${lat},${lng}`
+          : `https://map.kakao.com/link/search/${encodeURIComponent(address)}`
+        : `https://map.naver.com/p/search/${encodeURIComponent(address)}`;
+    Linking.openURL(url).catch(() => notify('지도를 열지 못했어요.'));
+  };
 
   return (
     <Screen
@@ -246,9 +260,20 @@ export default function ShopPage() {
           </View>
           <View style={s.info}>
             <Ionicons name="location-outline" size={18} color={C.mut} />
-            <Text style={[s.infoT, { flex: 1 }]}>
-              {m.shop.address} {m.shop.addressDetail}
-            </Text>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={s.infoT}>
+                {m.shop.address} {m.shop.addressDetail}
+              </Text>
+              {km !== undefined ? <Text style={s.infoS}>지금 위치에서 {distText(km)}</Text> : null}
+              <View style={s.maps}>
+                <Pressable onPress={() => openMap('kakao')} style={s.mapBtn} accessibilityRole="link" accessibilityLabel="카카오맵으로 길찾기">
+                  <Text style={s.mapT}>카카오맵 길찾기</Text>
+                </Pressable>
+                <Pressable onPress={() => openMap('naver')} style={s.mapBtn} accessibilityRole="link" accessibilityLabel="네이버 지도에서 보기">
+                  <Text style={s.mapT}>네이버 지도</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
           <Pressable onPress={() => notify('가게에 전화', `${formatTel(m.shop.phone)}\n(시연판에서는 전화가 걸리지 않아요)`)} style={s.info} accessibilityRole="button">
             <Ionicons name="call-outline" size={18} color={C.mut} />
@@ -319,5 +344,8 @@ const s = StyleSheet.create({
   info: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   infoT: { fontSize: 14, color: C.ink, lineHeight: 20 },
   infoS: { fontSize: 13, color: C.mut },
+  maps: { flexDirection: 'row', gap: 6 },
+  mapBtn: { borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
+  mapT: { fontSize: 12, fontWeight: '700', color: C.ink },
   link: { fontSize: 14, color: C.accText, fontWeight: '700' },
 });

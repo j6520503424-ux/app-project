@@ -14,6 +14,7 @@ export type ShopRow = {
   cover_path: string | null; logo_path: string | null; booking_slot: number; booking_capacity: number; booking_days: number;
   booking_break_from: string | null; booking_break_to: string | null; booking_reply_hours: number;
   booking_remind_day_before: boolean; booking_remind_hour_before: boolean; booking_noshow_guard: boolean;
+  lat?: number | null; lng?: number | null;
   shop_menu?: { id: string; name: string; price: number; price_from: boolean; minutes: number; note: string; sort: number }[];
   shop_gallery?: { id: string; path: string; caption: string; sort: number }[];
   shop_payout_accounts?: { bank: string; account: string; holder: string; bankbook_path: string | null } | { bank: string; account: string; holder: string; bankbook_path: string | null }[] | null;
@@ -97,6 +98,7 @@ export function toShop(r: ShopRow, files: Files, blocks: BlockRow[] = []): Shop 
     bankAccount: acc ? { bank: acc.bank, account: acc.account, holder: acc.holder } : { bank: '', account: '', holder: '' },
     profile,
     createdAt: r.created_at,
+    ...(r.lat != null && r.lng != null ? { lat: r.lat, lng: r.lng } : {}),
   };
 }
 

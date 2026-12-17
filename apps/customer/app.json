@@ -47,6 +47,15 @@
           "photosPermission": "후기나 환불 요청에 올릴 사진을 앨범에서 골라요.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "가까운 가게를 찾고 거리를 보여 주려고 위치를 써요. 위치는 폰 안에서만 쓰고 맡김 서버로 보내지 않아요.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
       ]
     ],
     "experiments": {

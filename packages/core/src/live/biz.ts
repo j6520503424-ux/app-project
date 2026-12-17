@@ -1,7 +1,7 @@
 import type { Booking } from '../biz/booking';
 import type { Review } from '../biz/reviews';
 import type { BizStore, Notes } from '../biz/store';
-import type { Job, Shop } from '../biz/types';
+import type { AddressHit, Job, Shop } from '../biz/types';
 import { newId, isUuid } from '../id';
 import { createFiles, kickNotify, kickRefund } from './files';
 import { check, JOB_SELECT, SHOP_SELECT, toBooking, toJobs, toReview, toShop, type BlockRow, type BookingRow, type JobRow, type ReviewRow, type Sb, type ShopRow } from './rows';
@@ -17,6 +17,17 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
   const seen = new Map<string, { photos: Set<string>; extras: Set<string>; events: number }>();
   const remember = (j: Job) => seen.set(j.id, { photos: new Set(j.photos.map((p) => p.id)), extras: new Set(j.extras.map((x) => x.id)), events: j.events.length });
   let shopIdKnown: string | null = null;
+  /** 좌표를 찾은 주소 (같은 주소면 다시 찾지 않는다) */
+  let locatedFor: string | null = null;
+  /** 저장한 주소로 서버가 좌표를 찾는다. 실패해도 가게 저장은 그대로 (운영자가 다시 찾을 수 있다). */
+  const locate = (address: string) => {
+    if (locatedFor === address) return;
+    locatedFor = address;
+    sb.functions.invoke('geo', { body: { action: 'shop' } }).then(
+      (r) => { if (r.error || !(r.data as { located?: boolean } | null)?.located) locatedFor = null; },
+      () => { locatedFor = null; },
+    );
+  };
 
   const listJobs = async (shopId: string) => {
     const rows = check(await sb.from('jobs').select(JOB_SELECT).eq('shop_id', shopId).order('created_at', { ascending: false }).limit(500)) as unknown as JobRow[];
@@ -28,10 +39,20 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
   return {
     live: true,
     refreshMs: 20000,
+    async searchAddress(q) {
+      const { data, error } = await sb.functions.invoke('geo', { body: { action: 'search', q } });
+      if (error) {
+        const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        const m = (body as { message?: string } | null)?.message;
+        throw new Error(m && /[가-힣]/.test(m) ? m : '주소를 찾지 못했어요. 주소를 직접 적어 주세요.');
+      }
+      return ((data as { hits?: AddressHit[] } | null)?.hits ?? []).slice(0, 10);
+    },
     async getShop(ownerId) {
       const row = check(await sb.from('shops').select(SHOP_SELECT + ', shop_payout_accounts(*)').eq('owner_id', ownerId).maybeSingle()) as unknown as ShopRow | null;
       if (!row) return null;
       shopIdKnown = row.id;
+      if (row.lat != null) locatedFor = row.address;
       const blocks = check(await sb.from('shop_blocks').select('*').eq('shop_id', row.id)) as BlockRow[];
       const shop = toShop(row, files, blocks);
       const acc = Array.isArray(row.shop_payout_accounts) ? row.shop_payout_accounts[0] : row.shop_payout_accounts;
@@ -56,6 +77,7 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
         check(await sb.from('shops').insert({ id, owner_id: uid, ...info }));
         shopIdKnown = id;
       } else check(await sb.from('shops').update(info).eq('id', shop.id));
+      locate(shop.address);
 
       // 정산 계좌 + 통장 사본
       const a = shop.bankAccount;

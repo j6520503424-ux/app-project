@@ -1,19 +1,35 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, INDUSTRIES, industryOf, openState, regionOf, reviewSummary, Screen, useMarket, withDefaults, type IndustryId, type MarketShop } from '@matgim/core';
+import { bookableSoon, byRecommend, colors as C, INDUSTRIES, industryOf, kmTo, openState, REC_RULES, regionOf, reviewSummary, Screen, useMarket, withDefaults, type IndustryId, type LatLng, type MarketShop } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Empty, IND_ICON, minPrice, rank, ShopRow } from '@/features/parts';
+import { hereOf, RADII, setRadius, turnOff, turnOn, useHere } from '@/features/here';
+import { notify } from '@/features/notify';
+import { Empty, IND_ICON, minPrice, ShopRow } from '@/features/parts';
 
 const POPULAR: IndustryId[] = ['carwash', 'pet', 'wash', 'phone', 'car', 'shoe', 'clean', 'aircon', 'pc', 'bag', 'move'];
 
 /** 가게 찾기: 검색어 · 업종 동그라미 · 지역 → 가게 가로 카드 */
 export default function Find() {
   const p = useLocalSearchParams<{ ind?: IndustryId }>();
-  const { shops, region, searches, addSearch, clearSearches, recent, shopOf } = useMarket();
-  const [sort, setSort] = useState<keyof typeof SORTS>('rec');
+  const { me, shops, region, searches, addSearch, clearSearches, recent, shopOf } = useMarket();
+  const H = useHere();
+  const here = hereOf(H);
+  const [sortPick, setSort] = useState<SortKey>('rec');
+  // '가까운 순'은 위치를 켰을 때만
+  const sort: SortKey = sortPick === 'near' && !here ? 'rec' : sortPick;
   const [openOnly, setOpenOnly] = useState(false);
+  const [todayOnly, setTodayOnly] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const near = async () => {
+    if (H.on) return turnOff();
+    setFinding(true);
+    const msg = await turnOn();
+    setFinding(false);
+    if (msg) notify(msg);
+    else setSort('near');
+  };
   const [focus, setFocus] = useState(false);
   const [q, setQ] = useState('');
   const [ind, setInd] = useState<IndustryId | undefined>(p.ind);
@@ -28,8 +44,9 @@ export default function Find() {
     }
   }
   const key = q.trim();
-  const list = shops
-    .filter((m) => region === '전국' || regionOf(m.shop.address) === region)
+  const picked = shops
+    // 내 주변을 켜면 지역 대신 거리로 고른다
+    .filter((m) => (here ? !H.radius || (kmTo(here, m) ?? Infinity) <= H.radius : region === '전국' || regionOf(m.shop.address) === region))
     .filter((m) => (ind ? m.shop.industry === ind : true))
     .filter((m) => {
       if (!key) return true;
@@ -37,7 +54,8 @@ export default function Find() {
       return [m.shop.name, m.shop.address, industryOf(m.shop.industry).name, ...prof.menu.map((x) => x.name), ...prof.tags].join(' ').includes(key);
     })
     .filter((m) => !openOnly || openState(withDefaults(m.shop.profile).hours).open)
-    .sort(SORTS[sort].fn);
+    .filter((m) => !todayOnly || bookableSoon(m));
+  const list = sortShops(picked, sort, here, me, shops);
   const seenShops = recent.map((id) => shopOf(id)).filter((m) => !!m).slice(0, 8);
 
   return (
@@ -46,9 +64,9 @@ export default function Find() {
         <Text style={s.h} accessibilityRole="header">
           가게 찾기
         </Text>
-        <Pressable onPress={() => router.push('/region')} style={s.region} accessibilityRole="button" accessibilityLabel={`지역 ${region} 바꾸기`}>
-          <Ionicons name="location" size={16} color={C.accText} />
-          <Text style={s.regionT}>{region}</Text>
+        <Pressable onPress={() => router.push('/region')} style={s.region} accessibilityRole="button" accessibilityLabel={`지역 ${here ? '내 주변' : region} 바꾸기`}>
+          <Ionicons name={here ? 'navigate' : 'location'} size={16} color={C.accText} />
+          <Text style={s.regionT}>{here ? '내 주변' : region}</Text>
           <Ionicons name="chevron-down" size={14} color={C.ink} />
         </Pressable>
       </View>
@@ -154,37 +172,93 @@ export default function Find() {
         ) : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, { gap: 6 }]}>
+        <Pressable onPress={() => void near()} style={[s.sort, H.on && s.nearOn]} accessibilityRole="switch" accessibilityState={{ checked: H.on, busy: finding }} accessibilityLabel="내 주변 가게만">
+          <Ionicons name={H.on ? 'navigate' : 'navigate-outline'} size={14} color={H.on ? '#fff' : C.accText} />
+          <Text style={[s.sortT, H.on && s.sortTOn]}>{finding || H.status === 'finding' ? '위치 찾는 중…' : '내 주변'}</Text>
+        </Pressable>
         <Pressable onPress={() => setOpenOnly(!openOnly)} style={[s.sort, openOnly && s.sortOn]} accessibilityRole="switch" accessibilityState={{ checked: openOnly }}>
           <View style={[s.openDot, openOnly && { backgroundColor: '#fff' }]} />
           <Text style={[s.sortT, openOnly && s.sortTOn]}>영업 중만</Text>
         </Pressable>
-        <View style={s.sep} />
-        {(Object.keys(SORTS) as (keyof typeof SORTS)[]).map((k) => (
+        <Pressable onPress={() => setTodayOnly(!todayOnly)} style={[s.sort, todayOnly && s.sortOn]} accessibilityRole="switch" accessibilityState={{ checked: todayOnly }}>
+          <Ionicons name="calendar-outline" size={13} color={todayOnly ? '#fff' : C.ink} />
+          <Text style={[s.sortT, todayOnly && s.sortTOn]}>오늘 예약 가능</Text>
+        </Pressable>
+      </ScrollView>
+      {H.on ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, { gap: 6 }]}>
+          <Text style={s.radiusK}>{here ? '거리' : H.status === 'error' ? '위치를 못 찾았어요' : '위치 찾는 중'}</Text>
+          {RADII.map((r) => {
+            const on = H.radius === r;
+            return (
+              <Pressable key={r} onPress={() => setRadius(r)} style={[s.radius, on && s.radiusOn]} accessibilityRole="radio" accessibilityState={{ checked: on }}>
+                <Text style={[s.radiusT, on && s.radiusTOn]}>{r ? `${r}km` : '전체'}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={[s.bleedIn, { gap: 6 }]}>
+        {SORT_KEYS.filter((k) => k !== 'near' || here).map((k) => (
           <Pressable key={k} onPress={() => setSort(k)} style={[s.sort, sort === k && s.sortOn]} accessibilityRole="radio" accessibilityState={{ checked: sort === k }}>
-            <Text style={[s.sortT, sort === k && s.sortTOn]}>{SORTS[k].label}</Text>
+            <Text style={[s.sortT, sort === k && s.sortTOn]}>{SORT_LABEL[k]}</Text>
           </Pressable>
         ))}
       </ScrollView>
+      {sort === 'rec' ? (
+        <Pressable onPress={() => notify('추천순은 이렇게 정해요', REC_RULES.map((r) => `· ${r}`).join('\n'))} hitSlop={6} accessibilityRole="button" style={s.why}>
+          <Ionicons name="information-circle-outline" size={14} color={C.mut} />
+          <Text style={s.whyT}>추천순은 이렇게 정해요</Text>
+        </Pressable>
+      ) : null}
       {list.length ? (
         <View style={{ gap: 10 }}>
           {list.map((m) => (
-            <ShopRow key={m.shop.id} m={m} />
+            <ShopRow key={m.shop.id} m={m} km={kmTo(here, m)} />
           ))}
         </View>
       ) : (
-        <Empty icon="storefront-outline" title="찾는 가게가 없어요" sub={region !== '전국' ? `${region}에는 아직 이 업종 가게가 없어요. 지역을 '전국'으로 바꿔 보세요.` : '다른 말로 찾아보세요.'} />
+        <Empty
+          icon="storefront-outline"
+          title="찾는 가게가 없어요"
+          sub={
+            here && H.radius
+              ? `내 주변 ${H.radius}km 안에는 아직 없어요. 거리를 넓혀 보세요.`
+              : !here && region !== '전국'
+                ? `${region}에는 아직 이 업종 가게가 없어요. 지역을 '전국'으로 바꿔 보세요.`
+                : '다른 말로 찾아보세요.'
+          }
+        />
       )}
     </Screen>
   );
 }
 
-const rating = (m: MarketShop) => reviewSummary(m.reviews);
-const SORTS = {
-  rec: { label: '추천순', fn: rank },
-  review: { label: '후기 많은 순', fn: (a: MarketShop, b: MarketShop) => rating(b).count - rating(a).count || rank(a, b) },
-  star: { label: '별점 높은 순', fn: (a: MarketShop, b: MarketShop) => (rating(b).count ? rating(b).avg : 0) - (rating(a).count ? rating(a).avg : 0) || rank(a, b) },
-  price: { label: '가격 낮은 순', fn: (a: MarketShop, b: MarketShop) => (minPrice(a) || 1e12) - (minPrice(b) || 1e12) || rank(a, b) },
-};
+type SortKey = 'rec' | 'near' | 'review' | 'star' | 'price' | 'new';
+const SORT_KEYS: SortKey[] = ['rec', 'near', 'review', 'star', 'price', 'new'];
+const SORT_LABEL: Record<SortKey, string> = { rec: '추천순', near: '가까운 순', review: '후기 많은 순', star: '별점 높은 순', price: '가격 낮은 순', new: '새로 연 가게' };
+/** 별점 순은 후기가 이만큼은 있어야 (후기 1개 5점이 1등 하지 않게) */
+const STAR_MIN = 3;
+
+/** 정렬. 같은 값이면 추천순 순서를 따른다 */
+function sortShops(list: MarketShop[], sort: SortKey, here: LatLng | undefined, seed: string, all: MarketShop[]) {
+  const rec = byRecommend(list, { here, seed }, all);
+  if (sort === 'rec') return rec;
+  const at = new Map(rec.map((m, i) => [m.shop.id, i]));
+  const tie = (a: MarketShop, b: MarketShop) => at.get(a.shop.id)! - at.get(b.shop.id)!;
+  const sum = new Map(list.map((m) => [m.shop.id, reviewSummary(m.reviews)]));
+  const cnt = (m: MarketShop) => sum.get(m.shop.id)!.count;
+  const star = (m: MarketShop) => (cnt(m) >= STAR_MIN ? sum.get(m.shop.id)!.avg : 0);
+  const km = (m: MarketShop) => kmTo(here, m) ?? Infinity;
+  const fn: Record<Exclude<SortKey, 'rec'>, (a: MarketShop, b: MarketShop) => number> = {
+    near: (a, b) => km(a) - km(b) || tie(a, b),
+    review: (a, b) => cnt(b) - cnt(a) || tie(a, b),
+    star: (a, b) => star(b) - star(a) || cnt(b) - cnt(a) || tie(a, b),
+    price: (a, b) => (minPrice(a) || 1e12) - (minPrice(b) || 1e12) || tie(a, b),
+    new: (a, b) => b.shop.createdAt.localeCompare(a.shop.createdAt) || tie(a, b),
+  };
+  return [...list].sort(fn[sort]);
+}
 
 const short = (id: IndustryId) => industryOf(id).name.split('·')[0];
 
@@ -206,6 +280,14 @@ const s = StyleSheet.create({
   sortOn: { backgroundColor: C.ink, borderColor: C.ink },
   sortT: { fontSize: 13, fontWeight: '600', color: C.ink },
   sortTOn: { color: '#fff' },
+  nearOn: { backgroundColor: C.acc, borderColor: C.acc },
+  radiusK: { fontSize: 12, color: C.mut, alignSelf: 'center', marginRight: 2 },
+  radius: { height: 28, paddingHorizontal: 11, borderRadius: 99, backgroundColor: C.soft, justifyContent: 'center' },
+  radiusOn: { backgroundColor: C.accSoft },
+  radiusT: { fontSize: 12, fontWeight: '600', color: C.ink },
+  radiusTOn: { color: C.accText, fontWeight: '800' },
+  why: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: -2 },
+  whyT: { fontSize: 12, color: C.mut },
   openDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#2f9e44' },
   sep: { width: 1, height: 20, backgroundColor: C.line, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

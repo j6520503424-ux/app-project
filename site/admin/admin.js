@@ -156,6 +156,28 @@
     return data;
   }
 
+  // 서버 함수 부르기 (결과가 필요할 때)
+  async function callFn(fn, body) {
+    const token = await fresh();
+    const res = await fetch(SB + '/functions/v1/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), credentials: 'omit', cache: 'no-store' });
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    if (res.status === 404 && !data) throw new Error('geo 서버 함수가 아직 없어요. 연결 안내서의 ‘가게 위치’ 순서대로 올려 주세요.');
+    if (!res.ok) throw new Error((data && data.message) || ('HTTP ' + res.status));
+    return data;
+  }
+  async function locate(btn, body, okText) {
+    btn.disabled = true;
+    try {
+      const r = await callFn('geo', body);
+      toast(okText(r));
+      await go(current);
+    } catch (ex) {
+      toast(ex.message, true);
+      btn.disabled = false;
+    }
+  }
+
   // 환불 결정 뒤 결제 취소·알림을 바로 돌린다 (안 돼도 10분 작업이 마저 함)
   async function kick(fn) {
     try {
@@ -574,6 +596,11 @@
     const box = h('div', null,
       head('가게·정산 계좌', '통장 사본의 은행·계좌·예금주가 사업자 정보와 맞는지 보고 ‘계좌 확인’을 눌러요. 사장님이 계좌를 바꾸면 확인이 자동으로 풀려요.'),
       search);
+    // 위치를 못 찾은 가게: 손님 앱 '내 주변'·가까운 순에서 뒤로 밀린다 (9-가게위치.sql 실행 뒤에만 located 가 온다)
+    const lost = rows.filter((s) => s.located === false && !s.closed_at);
+    if (lost.length) box.appendChild(h('div', { class: 'note row' },
+      h('span', { class: 'grow', text: '위치(좌표)를 못 찾은 가게가 ' + lost.length + '곳 있어요. 손님 앱의 ‘내 주변’과 가까운 순에서 뒤로 밀려요. 주소가 정확한지 보고 ‘위치 찾기’를 눌러 주세요.' }),
+      h('button', { class: 'btn sm', type: 'button', text: '모두 다시 찾기', onclick: (e) => locate(e.currentTarget, { action: 'missing' }, (r) => (r.tried || 0) + '곳 중 ' + (r.done || 0) + '곳을 찾았어요.') })));
     if (!rows.length) { box.appendChild(empty('가게가 없어요.')); return box; }
     const tb = h('tbody');
     for (const s of rows) {
@@ -583,7 +610,9 @@
       tb.appendChild(h('tr', null,
         h('td', null, h('b', { text: s.name }), h('div', { class: 'm', text: s.industry + ' · ' + day(s.created_at) + ' 가입' }), s.closed_at ? tag('탈퇴', 'bad') : null),
         h('td', null, h('div', { text: s.owner_name }), h('div', { class: 'm mono', text: s.biz_no })),
-        h('td', null, h('div', { class: 'mono', text: s.phone }), h('div', { class: 'm', text: s.address })),
+        h('td', null, h('div', { class: 'mono', text: s.phone }), h('div', { class: 'm', text: s.address }),
+          s.located === false && !s.closed_at ? h('div', { class: 'row' }, tag('위치 없음', 'warn'),
+            h('button', { class: 'btn sm', type: 'button', text: '위치 찾기', onclick: (e) => locate(e.currentTarget, { action: 'shop', shopId: s.id }, (r) => r.located ? '위치를 찾았어요.' : '이 주소로는 못 찾았어요. 사장님께 도로명 주소를 확인해 주세요.') })) : null),
         h('td', { class: 'num', text: (Number(s.rate) * 100).toFixed(1) + '%' }),
         h('td', { class: 'num', text: '단골 ' + s.regulars + ' · 후기 ' + s.reviews }),
         h('td', null, acc),
@@ -913,7 +942,7 @@
   // 기록
   const ACTION = {
     refund: '환불 결정', review_hide: '후기 가림', review_keep: '후기 그대로', prereg: '입점 신청 상태', account_ok: '계좌 확인', account_unverify: '계좌 확인 풀기',
-    payout_requested: '정산 보냄', payout_paid: '정산 입금됨', payout_failed: '정산 실패', payout_held: '정산 멈춤', payout_refill: '정산 계좌 다시 채움', member_lookup: '회원 조회',
+    payout_requested: '정산 보냄', payout_paid: '정산 입금됨', payout_failed: '정산 실패', payout_held: '정산 멈춤', payout_refill: '정산 계좌 다시 채움', member_lookup: '회원 조회', shop_locate: '가게 위치 찾기',
   };
   VIEWS.log = async () => {
     const rows = await rpc('admin_log_list', { p_limit: 300 });
