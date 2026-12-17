@@ -751,6 +751,10 @@
     // 화면 폭에 맞춰 그려서 글자가 작아지지 않게
     const W = Math.round(Math.max(300, Math.min(1240, ((main && main.clientWidth) || 960) * (part && window.innerWidth > 860 ? part : 1) - 34))), H = W < 600 ? 180 : 220, L = 48, R = 8, T = 12, B = 28;
     const vals = rows.map((r) => Number(r[key]) || 0);
+    if (!vals.some((v) => v > 0)) {
+      return h('div', { class: 'panel' }, h('div', { class: 'ph' }, h('b', { text: title }), h('span', { class: 'm', text: '합계 ' + fmt(0) })),
+        h('div', { class: 'nochart', text: '이 기간에는 아직 없어요. 생기면 날짜별 막대로 보여요.' }));
+    }
     const max = niceMax(Math.max(...vals, 0), whole);
     const pw = W - L - R, ph = H - T - B, slot = pw / Math.max(rows.length, 1), bw = Math.max(2, Math.min(24, slot - 2));
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': title });
@@ -798,16 +802,17 @@
     return h('div', null,
       head('현황', '맡김 전체 숫자예요. 기간을 바꾸면 그 기간만 세요. (운영자 계정은 회원 수에서 빠져요)'),
       h('div', { class: 'tools' }, periodPicker('stats')),
+      !u.total && !p.allTotal ? h('div', { class: 'note', text: '아직 앱 출시 전이라 실제 회원·결제가 없어서 모두 0이에요. 출시 후 가입과 결제가 생기면 여기에 쌓여요.' }) : null,
       h('h3', { text: '회원·가게' }),
       h('div', { class: 'kpis' },
         kpi('회원', num(u.total) + '명', '손님 앱 ' + num(u.customers) + ' · 사장님 앱 ' + num(u.owners)),
         kpi('새로 가입', num(u.new) + '명', '탈퇴 ' + num(u.deleted) + '명'),
         kpi('영업 중인 가게', num(sh.open) + '곳', '새 가게 ' + num(sh.new) + '곳'),
-        kpi('결제가 있었던 가게', num(sh.withPay) + '곳', '영업 중 가게의 ' + pct(sh.withPay, sh.open))),
+        kpi('결제가 있었던 가게', num(sh.withPay) + '곳', sh.open ? '영업 중 가게의 ' + pct(sh.withPay, sh.open) : null)),
       h('h3', { text: '돈' }),
       h('div', { class: 'kpis' },
         kpi('결제 (환불 뺀 금액)', won(net), num(p.count) + '건 · 결제한 손님 ' + num(p.payers) + '명', true),
-        kpi('맡김 수수료', won(p.fee), '결제의 ' + pct(p.fee, net) + ' · 카드 수수료 비용은 계약 요율로 따로 계산'),
+        kpi('맡김 수수료', won(p.fee), net ? '결제의 ' + pct(p.fee, net) + ' (카드 수수료 비용 빼기 전)' : '카드 수수료 비용 빼기 전 금액'),
         kpi('환불', won(p.refunded)),
         kpi('결제에 쓴 포인트 (맡김 부담)', won(p.points)),
         kpi('손님이 가진 포인트', won(pt.balance), '7일 뒤 들어올 포인트 ' + won(pt.pending)),
@@ -843,12 +848,13 @@
     const views = sum('views'), forms = sum('forms'), applies = sum('applies'), qr = sum('qr');
     return h('div', null,
       head('방문·신청', 'matgim.app 에 들어온 사람과 사전 입점 신청이에요. 같은 사람이 새로고침하면 한 번으로 세요. 이름·번호·IP 는 남기지 않아요.'),
+      !views && !qr ? h('div', { class: 'note', text: '아직 기록된 방문이 없어요. 7-현황.sql 실행과 새 사이트 파일 업로드가 끝난 때부터 세기 시작해요. (그 전 방문과 신청 경로는 남지 않아요. 신청 자체는 ‘입점 신청’ 탭에 있어요.)' }) : null,
       h('div', { class: 'tools' }, periodPicker('traffic'),
         h('button', { class: 'btn', type: 'button', text: '입점 신청 전체 내려받기 (엑셀)', onclick: (e) => preregCsv(e.currentTarget) })),
       h('div', { class: 'kpis' },
         kpi('방문', num(views) + '명', '폰 ' + num(d.mobile) + ' · PC ' + num(d.desktop)),
-        kpi('신청서 쓰기 시작', num(forms) + '명', '방문의 ' + pct(forms, views)),
-        kpi('새 입점 신청', num(applies) + '건', '방문의 ' + pct(applies, views), applies > 0),
+        kpi('신청서 쓰기 시작', num(forms) + '명', views ? '방문의 ' + pct(forms, views) : null),
+        kpi('새 입점 신청', num(applies) + '건', views ? '방문의 ' + pct(applies, views) : null, applies > 0),
         kpi('가게 QR 열림', num(qr) + '번', '손님이 가게 QR 을 찍어 연 횟수')),
       barChart('하루 방문', d.daily, 'views', (v) => num(v) + '명', true),
       barChart('하루 새 입점 신청', d.daily, 'applies', (v) => num(v) + '건', true),
