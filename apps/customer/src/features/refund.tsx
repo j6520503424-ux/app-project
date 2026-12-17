@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Btn, colors as C, commas, isOpenRefund, refundLabel, replyDue, useMarket, won, type Job, type Refund } from '@matgim/core';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { run } from '@/features/notify';
 
@@ -44,6 +44,7 @@ function RefundCard({ j, r }: { j: Job; r: Refund }) {
         </Text>
         {r.status === 'requested' ? <Text style={s.fact}>가게 답 기한 {md(replyDue(r))}</Text> : null}
         {r.detail ? <Text style={s.quote}>“{r.detail}”</Text> : null}
+        {r.photoUri ? <Image source={{ uri: r.photoUri }} style={s.photo} accessibilityLabel="환불 요청에 넣은 사진" /> : null}
       </View>
       {r.answer && r.status !== 'closed' ? (
         <View style={s.answer}>
@@ -75,4 +76,5 @@ const s = StyleSheet.create({
   ansH: { fontSize: 12, fontWeight: '700', color: C.mut },
   ansT: { fontSize: 14, color: C.ink, lineHeight: 20 },
   btns: { gap: 8 },
+  photo: { width: 88, height: 88, borderRadius: 10, marginTop: 4, backgroundColor: C.soft },
 });

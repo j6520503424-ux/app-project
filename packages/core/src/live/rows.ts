@@ -38,7 +38,7 @@ type PaymentRow = {
   refunded?: number; cash_refunded?: number;
 };
 type RefundRow = {
-  id: string; opened_by: Refund['openedBy']; reason: string; detail: string; asked: number; amount: number | null; answer: string | null; status: Refund['status'];
+  id: string; opened_by: Refund['openedBy']; reason: string; detail: string; photo: string | null; asked: number; amount: number | null; answer: string | null; status: Refund['status'];
   requested_at: string; answered_at: string | null; refunded_at: string | null; cash: number | null; points: number | null;
   fee_back: number | null; payout_back: number | null; payout_on: string | null;
 };
@@ -129,7 +129,7 @@ export function toBooking(r: BookingRow, phone?: string): Booking {
 
 /** 맡은 일 여러 건: 사진 주소를 한 번에 받아서 바꾼다 */
 export async function toJobs(rows: JobRow[], files: Files, phone?: string): Promise<Job[]> {
-  const paths = rows.flatMap((r) => [...(r.job_photos ?? []).map((p) => p.path), ...(r.job_extras ?? []).map((x) => x.photo_path)]);
+  const paths = rows.flatMap((r) => [...(r.job_photos ?? []).map((p) => p.path), ...(r.job_extras ?? []).map((x) => x.photo_path), ...(r.refunds ?? []).map((x) => x.photo)]);
   const url = await files.urls('job-photos', paths);
   return rows.map((r) => {
     const p = one(r.payments);
@@ -142,7 +142,7 @@ export async function toJobs(rows: JobRow[], files: Files, phone?: string): Prom
     const refunds: Refund[] = [...(r.refunds ?? [])]
       .sort((a, b) => a.requested_at.localeCompare(b.requested_at))
       .map((x) => ({
-        id: x.id, openedBy: x.opened_by, reason: x.reason, detail: x.detail, asked: x.asked, amount: x.amount ?? undefined, answer: x.answer ?? undefined,
+        id: x.id, openedBy: x.opened_by, reason: x.reason, detail: x.detail, photoUri: x.photo ? url[x.photo] : undefined, asked: x.asked, amount: x.amount ?? undefined, answer: x.answer ?? undefined,
         status: x.status, requestedAt: x.requested_at, answeredAt: x.answered_at ?? undefined, refundedAt: x.refunded_at ?? undefined,
         cash: x.cash ?? undefined, points: x.points ?? undefined, feeBack: x.fee_back ?? undefined, payoutBack: x.payout_back ?? undefined, payoutOn: x.payout_on ?? undefined,
       }));

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Btn, colors as C, commas, maxPointsFor, parseWon, POINT_RULES, Screen, totalOf, useMarket, won } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { notify, run } from '@/features/notify';
 import { Empty } from '@/features/parts';
@@ -44,6 +44,11 @@ export default function Pay() {
   const over = ptIn !== null && ptIn > maxPts;
   const due = total - used;
   const label = METHODS.find((x) => x.id === method)?.label ?? '카드';
+  const after = j.photos.filter((p) => p.kind === 'after');
+  const later = () => {
+    notify('가게에서 보고 결제하세요', `찾으러 가서 확인한 뒤 맡긴 일 화면에서 결제하면 돼요.`);
+    router.back();
+  };
   const go = () =>
     run(async () => {
       setBusy(true);
@@ -57,7 +62,15 @@ export default function Pay() {
     });
 
   return (
-    <Screen onBack={() => router.back()} title="결제" footer={<Btn label={`${won(due)} 결제하기`} onPress={go} busy={busy} />}>
+    <Screen
+      onBack={() => router.back()}
+      title="결제"
+      footer={
+        <>
+          <Btn label={`${won(due)} 결제하기`} onPress={go} busy={busy} />
+          <Btn label="찾으러 가서 보고 결제할게요" kind="ghost" onPress={later} disabled={busy} />
+        </>
+      }>
       {ok === '0' && msg ? (
         <View style={s.fail}>
           <Ionicons name="alert-circle-outline" size={18} color={C.danger} />
@@ -70,6 +83,17 @@ export default function Pay() {
           {j.item} · {j.service}
         </Text>
       </View>
+
+      {after.length ? (
+        <View style={{ gap: 8 }}>
+          <Text style={s.sec}>완료 사진 · 결제 전에 확인해 주세요</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {after.map((p, i) => (
+              <Image key={p.id} source={{ uri: p.uri }} style={s.after} accessibilityLabel={`완료 사진 ${i + 1}`} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <View style={s.box}>
         <Row k={j.service} v={won(j.basePrice)} />
@@ -162,6 +186,7 @@ function Row({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
 }
 
 const s = StyleSheet.create({
+  after: { width: 120, height: 120, borderRadius: 12, backgroundColor: C.soft },
   fail: { flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#fdf0f4', borderRadius: 12, padding: 12 },
   failT: { flex: 1, fontSize: 14, color: C.ink, fontWeight: '600' },
   shop: { fontSize: 14, color: C.mut, fontWeight: '600' },

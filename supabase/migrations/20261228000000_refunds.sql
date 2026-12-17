@@ -34,6 +34,8 @@ create table public.refunds (
   opened_by text not null check (opened_by in ('customer', 'owner', 'admin')),
   reason text not null check (length(reason) between 1 and 40),
   detail text not null default '' check (length(detail) <= 500),
+  -- 손님이 찍은 사진: job-photos/<가게>/<일>/refund-… (가게·손님만 봄)
+  photo text check (length(photo) <= 300),
   -- 손님이 원한 금액 · 정해진 금액
   asked integer not null check (asked > 0),
   amount integer check (amount > 0),
@@ -164,7 +166,7 @@ revoke all on function public.refund_notify(uuid, text, text, text) from public,
 
 -- ── 손님 ────────────────────────────────────────────────────
 -- 환불 요청: 결제한 지 3개월 안, 진행 중인 환불이 없을 때
-create function public.request_refund(p_job uuid, p_reason text, p_detail text, p_amount integer) returns uuid
+create function public.request_refund(p_job uuid, p_reason text, p_detail text, p_amount integer, p_photo text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := (select auth.uid());
@@ -186,19 +188,36 @@ begin
   if left_ <= 0 then raise exception '이미 모두 환불된 일이에요.'; end if;
   if coalesce(p_amount, 0) <= 0 or p_amount > left_ then raise exception '환불받을 금액은 1원부터 %까지예요.', public.won(left_); end if;
   if length(coalesce(trim(p_reason), '')) = 0 then raise exception '환불 이유를 골라 주세요.'; end if;
-  if length(coalesce(trim(p_detail), '')) < 10 then raise exception '무엇이 달랐는지 10자 이상 적어 주세요.'; end if;
+  if trim(p_reason) = '기타' and length(coalesce(trim(p_detail), '')) < 2 then raise exception '어떤 문제인지 짧게 적어 주세요.'; end if;
+  if p_photo is not null and (p_photo not like j.shop_id::text || '/' || j.id::text || '/refund-%' or p_photo like '%..%') then
+    raise exception '사진을 다시 올려 주세요.';
+  end if;
 
-  insert into public.refunds (job_id, customer_id, opened_by, reason, detail, asked)
-  values (p_job, me, 'customer', left(trim(p_reason), 40), left(trim(p_detail), 500), p_amount)
+  insert into public.refunds (job_id, customer_id, opened_by, reason, detail, asked, photo)
+  values (p_job, me, 'customer', left(trim(p_reason), 40), left(trim(coalesce(p_detail, '')), 500), p_amount, p_photo)
   returning id into rid;
   perform public.refund_note(p_job, '손님 환불 요청 ' || public.won(p_amount) || ' · ' || trim(p_reason));
   perform public.refund_notify(rid, 'owner', 'owner_refund_request',
-    '환불 요청 ' || public.won(p_amount) || ' (' || trim(p_reason) || '). 3일 안에 맡김 사장님 앱에서 답해 주세요.');
+    '환불 요청 ' || public.won(p_amount) || ' (' || trim(p_reason) || '). 3일 안에 맡김 사장님 앱에서 답해 주세요. '
+    || case when p_amount <= 100000 then '답이 없으면 요청대로 환불돼요.' else '답이 없으면 맡김이 살펴봐요.' end);
   return rid;
 end;
 $$;
-revoke all on function public.request_refund(uuid, text, text, integer) from public, anon;
-grant execute on function public.request_refund(uuid, text, text, integer) to authenticated;
+revoke all on function public.request_refund(uuid, text, text, integer, text) from public, anon;
+grant execute on function public.request_refund(uuid, text, text, integer, text) to authenticated;
+
+-- 환불 사진 올리기: 그 일을 맡긴 손님만, job-photos/<가게>/<일>/refund-… (보기는 기존 '맡은 일 사진 보기' 규칙)
+create policy "환불 사진 올리기" on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'job-photos'
+    and (storage.filename(name)) like 'refund-%'
+    and exists (
+      select 1 from public.jobs jb
+      where jb.id = public.try_uuid((storage.foldername(name))[2])
+        and jb.shop_id = public.try_uuid((storage.foldername(name))[1])
+        and jb.customer_id = (select auth.uid())
+    )
+  );
 
 -- 가게 답(다시 작업·거절)에: 받아들임(accept) · 맡김 조정 요청(escalate) · 요청 거두기(withdraw, 가게가 답하기 전)
 create function public.reply_refund(p_refund uuid, p_action text) returns void
@@ -328,20 +347,43 @@ end;
 $$;
 revoke all on function public.decide_refund(uuid, integer, text) from public, anon, authenticated;
 
--- 가게가 3일 안에 답하지 않은 요청은 맡김 조정으로
+-- 기한이 지난 환불 정리 (한 시간마다 · refund-run 도 부름)
+--  · 가게가 3일 안에 답하지 않은 요청: 10만 원 이하는 요청대로 환불, 넘으면 맡김 조정
+--  · 가게 답(다시 작업·거절)에 손님이 7일 동안 답하지 않으면 그 답대로 끝
 create function public.refunds_overdue() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
-  n integer;
+  r record;
+  n integer := 0;
+  amt integer;
 begin
-  with x as (
-    update public.refunds set status = 'review', answer = '가게가 3일 안에 답하지 않아 맡김이 살펴봐요'
-    where status = 'requested' and requested_at < now() - interval '3 days'
-    returning id, job_id
-  ), e as (
-    insert into public.job_events (job_id, text) select job_id, '가게 답이 없어 맡김 조정으로 넘어갔어요' from x
-  )
-  select count(*) into n from x;
+  for r in
+    select * from public.refunds where status = 'requested' and requested_at < now() - interval '3 days' for update skip locked
+  loop
+    amt := least(r.asked, public.refundable(r.job_id));
+    if amt > 0 and r.asked <= 100000 then
+      update public.refunds set status = 'approved', amount = amt, answer = '가게가 3일 안에 답하지 않아 요청대로 환불해요', answered_at = now() where id = r.id;
+      perform public.refund_note(r.job_id, '가게 답이 없어 요청대로 환불해요 · ' || public.won(amt));
+      perform public.refund_notify(r.id, 'customer', 'refund_approved',
+        '가게가 3일 안에 답하지 않아 요청대로 ' || public.won(amt) || '을 환불해요. 결제 취소가 끝나면 다시 알려 드릴게요.');
+      perform public.refund_notify(r.id, 'owner', 'owner_refund_auto',
+        '환불 요청에 3일 동안 답이 없어 요청대로 ' || public.won(amt) || '을 환불해요. 정산에서 빠져요.');
+    else
+      update public.refunds set status = 'review', answer = '가게가 3일 안에 답하지 않아 맡김이 살펴봐요' where id = r.id;
+      perform public.refund_note(r.job_id, '가게 답이 없어 맡김 조정으로 넘어갔어요');
+      perform public.refund_notify(r.id, 'customer', 'refund_answered', '가게가 3일 안에 답하지 않아 맡김이 살펴봐요. 사진과 기록을 확인한 뒤 연락드릴게요.');
+    end if;
+    n := n + 1;
+  end loop;
+
+  for r in
+    select * from public.refunds where status in ('redo', 'declined') and answered_at < now() - interval '7 days' for update skip locked
+  loop
+    update public.refunds set status = 'closed' where id = r.id;
+    perform public.refund_note(r.job_id, '손님 답이 7일 동안 없어 가게 답대로 끝났어요');
+    perform public.refund_notify(r.id, 'owner', 'owner_refund_closed', '손님이 7일 동안 답하지 않아 환불 요청이 가게 답대로 끝났어요.');
+    n := n + 1;
+  end loop;
   return n;
 end;
 $$;

@@ -32,7 +32,7 @@ export interface MarketBackend {
   pay(jobId: string, points: number, method: PayMethod): Promise<{ ok: boolean; message?: string; redirected?: boolean }>;
   writeReview(x: { shopId: string; jobId: string; service: string; rating: Review['rating']; text: string; photos: string[] }): Promise<void>;
   enterInvite(code: string): Promise<void>;
-  requestRefund(jobId: string, x: { reason: string; detail: string; amount: number }): Promise<void>;
+  requestRefund(jobId: string, x: { reason: string; detail: string; amount: number; photoUri?: string }): Promise<void>;
   replyRefund(refundId: string, action: 'accept' | 'escalate' | 'withdraw'): Promise<void>;
 }
 
@@ -168,7 +168,13 @@ export function createSupabaseMarket(sb: Sb): MarketBackend {
     },
 
     async requestRefund(jobId, x) {
-      check(await sb.rpc('request_refund', { p_job: jobId, p_reason: x.reason, p_detail: x.detail.trim(), p_amount: x.amount }));
+      let photo: string | null = null;
+      if (x.photoUri) {
+        // 사진: job-photos/<가게>/<일>/refund-… (그 가게 사장님과 나만 봐요)
+        const j = check(await sb.from('jobs').select('shop_id').eq('id', jobId).single()) as { shop_id: string };
+        photo = await files.put('job-photos', `${j.shop_id}/${jobId}/refund-${newId()}`, x.photoUri);
+      }
+      check(await sb.rpc('request_refund', { p_job: jobId, p_reason: x.reason, p_detail: x.detail.trim(), p_amount: x.amount, p_photo: photo }));
       kickNotify(sb);
     },
     async replyRefund(refundId, action) {

@@ -13,14 +13,26 @@ export const REFUND_RULES = {
   askMonths: 3,
   /** 가게가 답할 기한 (일) */
   replyDays: 3,
-  /** 무엇이 달랐는지 최소 글자 */
-  detailMin: 10,
+  /** 가게가 기한 안에 답하지 않으면 이 금액까지는 요청대로 자동 환불, 넘으면 맡김 조정 */
+  autoMax: 100000,
+  /** 가게 답(다시 작업·거절)에 손님이 이 날 수 동안 답하지 않으면 그 답대로 끝 */
+  closeDays: 7,
   /** 가게 답(다시 작업·거절) 최소 글자 */
   answerMin: 5,
 } as const;
 
 /** 손님이 고르는 환불 이유 */
 export const REFUND_REASONS = ['작업이 약속과 달라요', '작업이 덜 됐어요', '맡긴 것이 상했어요', '결제가 잘못됐어요', '기타'] as const;
+/** 사장님이 한 번에 고르는 답 (손님에게 그대로 가요. 고쳐 쓸 수 있어요) */
+export const REFUND_ANSWERS = {
+  redo: '불편 드려 죄송해요. 편한 때 오시면 무료로 다시 해 드릴게요.',
+  decline: '맡기실 때 이미 있던 부분이에요. 맡긴 일 화면의 맡을 때 사진을 확인해 주세요.',
+  refund: '불편 드려 죄송해요. 요청하신 금액을 환불해 드려요.',
+} as const;
+
+/** 가게가 답하지 않으면 어떻게 되는지 */
+export const ifNoReply = (asked: number) => (asked <= REFUND_RULES.autoMax ? '요청대로 환불돼요' : '맡김이 사진과 기록을 보고 정해요');
+
 /** 사장님이 먼저 환불할 때 이유 */
 export const OWNER_REFUND_REASONS = ['금액을 잘못 받았어요', '작업을 다 못 했어요', '손님과 합의했어요', '기타'] as const;
 
@@ -125,15 +137,15 @@ export function refundLabel(r: Refund, side: 'customer' | 'owner'): { title: str
   switch (r.status) {
     case 'requested':
       return side === 'customer'
-        ? { title: '가게 답을 기다려요', body: `${REFUND_RULES.replyDays}일 안에 답이 없으면 맡김이 직접 살펴봐요.`, tone: 'acc' }
-        : { title: '손님이 환불을 요청했어요', body: `${REFUND_RULES.replyDays}일 안에 답해 주세요. 답이 없으면 맡김이 살펴봐요.`, tone: 'warn' };
+        ? { title: '가게 답을 기다려요', body: `${REFUND_RULES.replyDays}일 안에 가게 답이 없으면 ${ifNoReply(r.asked)}.`, tone: 'acc' }
+        : { title: '손님이 환불을 요청했어요', body: `${REFUND_RULES.replyDays}일 안에 답해 주세요. 답이 없으면 ${ifNoReply(r.asked)}.`, tone: 'warn' };
     case 'redo':
       return side === 'customer'
-        ? { title: '가게가 다시 작업을 제안했어요', body: '받아들이거나, 동의하지 않으면 맡김에 조정을 요청할 수 있어요.', tone: 'acc' }
+        ? { title: '가게가 다시 작업을 제안했어요', body: `동의하지 않으면 맡김에 조정을 요청할 수 있어요. ${REFUND_RULES.closeDays}일 동안 답이 없으면 가게 제안대로 끝나요.`, tone: 'acc' }
         : { title: '다시 작업을 제안했어요', body: '손님 답을 기다려요.', tone: 'mut' };
     case 'declined':
       return side === 'customer'
-        ? { title: '가게가 환불을 거절했어요', body: '동의하지 않으면 맡김에 조정을 요청할 수 있어요.', tone: 'acc' }
+        ? { title: '가게가 환불을 거절했어요', body: `동의하지 않으면 맡김에 조정을 요청할 수 있어요. ${REFUND_RULES.closeDays}일 동안 답이 없으면 그대로 끝나요.`, tone: 'acc' }
         : { title: '환불을 거절했어요', body: '손님 답을 기다려요. 손님이 조정을 요청하면 맡김이 사진과 기록을 살펴봐요.', tone: 'mut' };
     case 'review':
       return { title: '맡김이 살펴보고 있어요', body: '맡기기 전·후 사진, 추가 작업 동의, 결제 기록을 보고 연락드릴게요.', tone: 'acc' };

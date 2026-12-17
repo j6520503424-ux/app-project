@@ -72,6 +72,8 @@ export type Refund = {
   openedBy: 'customer' | 'owner' | 'admin';
   reason: string;
   detail: string;
+  /** 손님이 찍은 사진 */
+  photoUri?: string;
   /** 손님이 원한 금액 · 정해진 금액 (모두 합계 기준) */
   asked: number;
   amount?: number;

@@ -66,7 +66,7 @@ type Market = {
   pay: (jobId: string, opt: { points: number; method: string }) => Promise<void>;
   writeReview: (jobId: string, x: { rating: Review['rating']; text: string; photos: string[] }) => Promise<Review>;
   /** 환불 요청 (결제 3개월 안, 진행 중인 요청이 없을 때) */
-  requestRefund: (jobId: string, x: { reason: string; detail: string; amount: number }) => Promise<void>;
+  requestRefund: (jobId: string, x: { reason: string; detail: string; amount: number; photoUri?: string }) => Promise<void>;
   /** 가게 답에: 받아들임 · 맡김 조정 요청 · (가게가 답하기 전) 요청 거두기 */
   replyRefund: (jobId: string, action: 'accept' | 'escalate' | 'withdraw') => Promise<void>;
   /** 내 초대 코드 */
@@ -417,13 +417,13 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         if (block) throw new Error(block);
         const left = refundLeft(j.payment!);
         if (!x.reason) throw new Error('환불 이유를 골라 주세요.');
-        if (x.detail.trim().length < REFUND_RULES.detailMin) throw new Error(`무엇이 달랐는지 ${REFUND_RULES.detailMin}자 이상 적어 주세요.`);
+        if (x.reason === '기타' && x.detail.trim().length < 2) throw new Error('어떤 문제인지 짧게 적어 주세요.');
         if (!Number.isInteger(x.amount) || x.amount <= 0 || x.amount > left) throw new Error(`환불받을 금액은 1원부터 ${won(left)}까지예요.`);
         if (srv) {
           await srv.requestRefund(jobId, x);
           return refresh();
         }
-        const r: Refund = { id: uid(), openedBy: 'customer', reason: x.reason, detail: x.detail.trim(), asked: x.amount, status: 'requested', requestedAt: now() };
+        const r: Refund = { id: uid(), openedBy: 'customer', reason: x.reason, detail: x.detail.trim(), photoUri: x.photoUri, asked: x.amount, status: 'requested', requestedAt: now() };
         await putJ(ev({ ...j, refunds: [...(j.refunds ?? []), r] }, `손님 환불 요청 ${won(x.amount)} · ${x.reason}`));
       },
       async replyRefund(jobId, action) {

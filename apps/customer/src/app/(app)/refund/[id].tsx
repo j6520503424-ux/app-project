@@ -1,20 +1,24 @@
-import { Btn, Chips, colors as C, commas, Field, parseWon, REFUND_REASONS, REFUND_RULES, refundBlock, refundLeft, Screen, splitRefund, useMarket, won } from '@matgim/core';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Btn, Chips, colors as C, commas, Field, ifNoReply, parseWon, REFUND_REASONS, REFUND_RULES, refundBlock, refundLeft, Screen, splitRefund, useMarket, won } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { notify, run } from '@/features/notify';
 import { Empty } from '@/features/parts';
+import { pickPhotos } from '@/features/photos';
 
 type Reason = (typeof REFUND_REASONS)[number];
+type Part = 'all' | 'half' | 'part';
 
-/** 환불 요청: 이유 · 무엇이 달랐는지 · 전부/일부. 가게가 3일 안에 답하고, 아니면 맡김이 살펴본다. */
+/** 환불 요청: 이유 고르기 → (사진·한마디) → 금액 버튼. 10초면 끝나게. */
 export default function RefundAsk() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { jobs, shopOf, requestRefund } = useMarket();
   const [reason, setReason] = useState<Reason | undefined>();
   const [detail, setDetail] = useState('');
-  const [part, setPart] = useState<'all' | 'part'>('all');
+  const [photo, setPhoto] = useState<string | undefined>();
+  const [part, setPart] = useState<Part>('all');
   const [amountText, setAmountText] = useState('');
   const [busy, setBusy] = useState(false);
   const j = jobs.find((x) => x.id === id);
@@ -27,17 +31,22 @@ export default function RefundAsk() {
       </Screen>
     );
   const left = refundLeft(j.payment);
-  const amount = part === 'all' ? left : parseWon(amountText);
+  const half = Math.round(left / 2 / 100) * 100;
+  const amount = part === 'all' ? left : part === 'half' ? half : parseWon(amountText);
   const split = amount > 0 && amount <= left ? splitRefund(j.payment, amount) : null;
-  const len = detail.trim().length;
-  const ok = !!reason && len >= REFUND_RULES.detailMin && !!split;
+  const needText = reason === '기타' && detail.trim().length < 2;
+  const ok = !!reason && !needText && !!split;
+  const addPhoto = async () => {
+    const got = await pickPhotos('library', false);
+    if (got[0]) setPhoto(got[0]);
+  };
   const send = () =>
     run(async () => {
       if (!reason) return;
       setBusy(true);
       try {
-        await requestRefund(j.id, { reason, detail, amount });
-        notify('환불 요청을 보냈어요', `${m.shop.name}에서 ${REFUND_RULES.replyDays}일 안에 답해요. 답이 없으면 맡김이 직접 살펴봐요.`);
+        await requestRefund(j.id, { reason, detail, amount, photoUri: photo });
+        notify('환불 요청을 보냈어요', `${m.shop.name}에서 ${REFUND_RULES.replyDays}일 안에 답해요. 답이 없으면 ${ifNoReply(amount)}.`);
         router.back();
       } finally {
         setBusy(false);
@@ -50,7 +59,7 @@ export default function RefundAsk() {
       title="환불 요청"
       footer={
         <Btn
-          label={ok ? `${won(amount)} 환불 요청하기` : !reason ? '이유를 골라 주세요' : len < REFUND_RULES.detailMin ? `${REFUND_RULES.detailMin}자 이상 적어 주세요` : '금액을 확인해 주세요'}
+          label={ok ? `${won(amount)} 환불 요청하기` : !reason ? '어떤 문제인지 골라 주세요' : needText ? '어떤 문제인지 짧게 적어 주세요' : '금액을 확인해 주세요'}
           onPress={send}
           disabled={!ok}
           busy={busy}
@@ -63,31 +72,39 @@ export default function RefundAsk() {
         </Text>
       </View>
 
-      <View style={s.box}>
-        <Text style={s.boxT}>이럴 때 환불받을 수 있어요</Text>
-        <Text style={s.boxB}>· 작업이 가게 안내나 예약 때 정한 내용과 다르게 됐을 때</Text>
-        <Text style={s.boxB}>· 결제가 잘못됐을 때 (두 번 결제, 동의하지 않은 금액)</Text>
-        <Text style={s.boxB}>이미 끝난 작업은 단순히 마음이 바뀌었다는 이유로는 환불이 어려워요.</Text>
-      </View>
-
       <Chips label="어떤 문제인가요?" options={REFUND_REASONS.map((r) => ({ value: r, label: r }))} value={reason} onChange={setReason} />
 
+      <View style={{ gap: 8 }}>
+        <Text style={s.sec}>사진 한 장 (있으면 빨리 끝나요)</Text>
+        {photo ? (
+          <View style={s.phRow}>
+            <Image source={{ uri: photo }} style={s.ph} accessibilityLabel="환불 요청 사진" />
+            <Pressable onPress={() => setPhoto(undefined)} hitSlop={8} accessibilityRole="button" accessibilityLabel="사진 빼기">
+              <Text style={s.link}>빼기</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable onPress={addPhoto} style={[s.ph, s.addPh]} accessibilityRole="button" accessibilityLabel="사진 넣기">
+            <Ionicons name="camera-outline" size={24} color={C.mut} />
+            <Text style={s.addT}>사진 넣기</Text>
+          </Pressable>
+        )}
+      </View>
+
       <Field
-        label="무엇이 달랐는지 알려 주세요"
+        label={reason === '기타' ? '어떤 문제인지 적어 주세요' : '한마디 (선택)'}
         value={detail}
         onChangeText={setDetail}
-        placeholder="예: 소매 얼룩을 빼 주기로 했는데 그대로 남아 있어요"
-        multiline
+        placeholder="예: 소매 얼룩이 그대로예요"
         maxLength={500}
-        hint={`${len}/500 · 가게와 맡김이 맡기 전·후 사진과 함께 봐요`}
-        style={{ minHeight: 96, textAlignVertical: 'top' }}
       />
 
       <Chips
         label="얼마를 돌려받을까요?"
         options={[
           { value: 'all', label: `전부 ${won(left)}` },
-          { value: 'part', label: '일부만' },
+          ...(half > 0 && half < left ? [{ value: 'half' as const, label: `절반 ${won(half)}` }] : []),
+          { value: 'part', label: '직접 입력' },
         ]}
         value={part}
         onChange={setPart}
@@ -113,7 +130,7 @@ export default function RefundAsk() {
       ) : null}
 
       <Text style={s.small}>
-        가게가 {REFUND_RULES.replyDays}일 안에 환불·다시 작업·거절 중에서 답해요. 가게 답에 동의하지 않거나 답이 없으면 맡김이 사진과 기록을 보고 조정을 도와요. 해결되지 않으면 한국소비자원(1372)에 조정을 신청할 수 있어요.
+        가게가 {REFUND_RULES.replyDays}일 안에 답해요. 답이 없으면 {commas(REFUND_RULES.autoMax)}원까지는 요청대로 환불되고, 그보다 크면 맡김이 사진과 기록을 보고 정해요. 이미 끝난 작업은 단순히 마음이 바뀌었다는 이유로는 환불이 어려워요. 해결되지 않으면 한국소비자원(1372)에 조정을 신청할 수 있어요.
       </Text>
     </Screen>
   );
@@ -122,9 +139,12 @@ export default function RefundAsk() {
 const s = StyleSheet.create({
   shop: { fontSize: 14, color: C.mut },
   h: { fontSize: 20, fontWeight: '800', color: C.ink, letterSpacing: -0.4 },
-  box: { backgroundColor: C.soft, borderRadius: 14, padding: 14, gap: 4 },
-  boxT: { fontSize: 15, fontWeight: '800', color: C.ink, marginBottom: 2 },
-  boxB: { fontSize: 14, color: C.ink, lineHeight: 20 },
+  sec: { fontSize: 14, fontWeight: '700', color: C.ink },
+  phRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  ph: { width: 88, height: 88, borderRadius: 12, backgroundColor: C.soft },
+  addPh: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, borderStyle: 'dashed', gap: 2 },
+  addT: { fontSize: 12, color: C.mut },
+  link: { fontSize: 14, color: C.mut, textDecorationLine: 'underline' },
   split: { borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 14, gap: 4 },
   splitT: { fontSize: 14, fontWeight: '800', color: C.ink },
   splitB: { fontSize: 14, color: C.ink, lineHeight: 20 },

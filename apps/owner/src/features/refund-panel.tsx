@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, Chips, colors as C, commas, Field, openRefund, OWNER_REFUND_REASONS, parseWon, REFUND_RULES, refundLabel, refundLeft, replyDue, splitRefund, useBiz, won,
+  Btn, Chips, colors as C, commas, Field, openRefund, OWNER_REFUND_REASONS, parseWon, REFUND_ANSWERS, REFUND_RULES, refundLabel, refundLeft, replyDue, splitRefund, useBiz, won,
   type Job, type Refund,
 } from '@matgim/core';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { confirmAsk, notify, run } from '@/features/notify';
 
@@ -53,6 +53,7 @@ function Head({ r }: { r: Refund }) {
         </Text>
         {r.status === 'requested' ? <Text style={[s.fact, s.due]}>답할 기한 {md(replyDue(r))}</Text> : null}
         {r.detail ? <Text style={s.quote}>“{r.detail}”</Text> : null}
+        {r.photoUri ? <Image source={{ uri: r.photoUri }} style={s.photo} accessibilityLabel="손님이 넣은 사진" /> : null}
         {r.answer ? <Text style={s.fact}>보낸 답: {r.answer}</Text> : null}
         {r.status === 'refunded' && r.payoutOn ? <Text style={s.fact}>{md(r.payoutOn)} 입금에서 빼요</Text> : null}
       </View>
@@ -69,85 +70,97 @@ function StatusCard({ r }: { r: Refund }) {
   );
 }
 
-/** 손님 환불 요청에 답하기: 환불 · 다시 작업 · 거절 */
+/** 손님 환불 요청에 답하기: 버튼 하나로 (요청대로 환불 · 다시 해 드림 · 원래 있던 상태). 금액·문구를 바꾸고 싶을 때만 펼친다. */
 function AnswerCard({ job, r }: { job: Job; r: Refund }) {
   const { answerRefund } = useBiz();
   const p = job.payment!;
   const left = refundLeft(p);
-  const [mode, setMode] = useState<Mode | undefined>();
-  const [amountText, setAmountText] = useState(String(Math.min(r.asked, left)));
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
+  const asked = Math.min(r.asked, left);
+  const [custom, setCustom] = useState(false);
+  const [mode, setMode] = useState<Mode>('refund');
+  const [amountText, setAmountText] = useState(String(asked));
+  const [note, setNote] = useState<string>(REFUND_ANSWERS.refund);
+  const [busy, setBusy] = useState<Mode | null>(null);
   const amount = parseWon(amountText);
   const amountOk = amount > 0 && amount <= left;
-  const noteOk = note.trim().length >= REFUND_RULES.answerMin;
-  const ok = mode === 'refund' ? amountOk : !!mode && noteOk;
+  const noteOk = mode === 'refund' || note.trim().length >= REFUND_RULES.answerMin;
   const split = amountOk ? splitRefund(p, amount) : null;
   const t = TONE.warn;
 
-  const send = () =>
+  const answer = (m: Mode, amt: number, text: string) =>
     run(async () => {
-      if (!mode) return;
-      if (mode === 'refund' && !(await confirmAsk(`${won(amount)} 환불할까요?`, '손님 결제가 바로 취소되고, 되돌릴 수 없어요.', '환불하기'))) return;
-      setBusy(true);
+      if (m === 'refund' && !(await confirmAsk(`${won(amt)} 환불할까요?`, '손님 결제가 바로 취소되고, 되돌릴 수 없어요.', '환불하기'))) return;
+      setBusy(m);
       try {
-        await answerRefund(job.id, mode === 'refund' ? { type: 'refund', amount, note } : { type: mode, note });
-        notify(mode === 'refund' ? '환불했어요' : '손님에게 답을 보냈어요', mode === 'refund' ? '결제 취소가 끝나면 정산에 반영돼요.' : '손님이 받아들이지 않으면 맡김이 사진과 기록을 보고 조정해요.');
+        await answerRefund(job.id, m === 'refund' ? { type: 'refund', amount: amt, note: text } : { type: m, note: text });
+        notify(
+          m === 'refund' ? '환불했어요' : '손님에게 답을 보냈어요',
+          m === 'refund' ? '결제 취소가 끝나면 정산에 반영돼요.' : `손님이 ${REFUND_RULES.closeDays}일 안에 조정을 요청하지 않으면 이대로 끝나요.`,
+        );
       } finally {
-        setBusy(false);
+        setBusy(null);
       }
     });
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    setNote(REFUND_ANSWERS[m]);
+  };
 
   return (
     <View style={[s.card, { backgroundColor: t.bg, borderColor: t.bd }]}>
       <Head r={r} />
-      <Chips
-        label="어떻게 할까요?"
-        options={[
-          { value: 'refund', label: '환불하기' },
-          { value: 'redo', label: '다시 작업 제안' },
-          { value: 'decline', label: '거절' },
-        ]}
-        value={mode}
-        onChange={setMode}
-      />
-      {mode === 'refund' ? (
+      {!custom ? (
+        <View style={s.quick}>
+          <Btn label={`요청대로 ${won(asked)} 환불`} onPress={() => answer('refund', asked, REFUND_ANSWERS.refund)} busy={busy === 'refund'} disabled={!!busy} />
+          <Btn label="무료로 다시 해 드릴게요" kind="line" onPress={() => answer('redo', 0, REFUND_ANSWERS.redo)} busy={busy === 'redo'} disabled={!!busy} />
+          <Btn label="원래 있던 상태예요 (맡을 때 사진)" kind="line" onPress={() => answer('decline', 0, REFUND_ANSWERS.decline)} busy={busy === 'decline'} disabled={!!busy} />
+          <Pressable onPress={() => setCustom(true)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+            <Text style={s.link}>금액이나 문구를 바꿔서 답하기</Text>
+          </Pressable>
+        </View>
+      ) : (
         <>
-          <Field
-            label="환불 금액"
-            value={amountText}
-            onChangeText={(v) => setAmountText(v.replace(/[^0-9]/g, ''))}
-            keyboardType="number-pad"
-            suffix="원"
-            error={amountText && !amountOk ? `1원부터 ${won(left)}까지 돌려줄 수 있어요.` : undefined}
-            hint={`손님 요청 ${won(r.asked)} · 최대 ${won(left)}`}
+          <Chips
+            label="어떻게 할까요?"
+            options={[
+              { value: 'refund', label: '환불' },
+              { value: 'redo', label: '다시 작업' },
+              { value: 'decline', label: '거절' },
+            ]}
+            value={mode}
+            onChange={pickMode}
           />
-          {split ? (
-            <Text style={s.fact}>
-              손님에게: 결제 취소 {won(split.cash)}{split.points ? ` + 포인트 ${commas(split.points)}P` : ''} · 수수료는 남은 금액으로 다시 계산해요
-            </Text>
+          {mode === 'refund' ? (
+            <>
+              <Field
+                label="환불 금액"
+                value={amountText}
+                onChangeText={(v) => setAmountText(v.replace(/[^0-9]/g, ''))}
+                keyboardType="number-pad"
+                suffix="원"
+                error={amountText && !amountOk ? `1원부터 ${won(left)}까지 돌려줄 수 있어요.` : undefined}
+                hint={`손님 요청 ${won(r.asked)} · 최대 ${won(left)}`}
+              />
+              {split ? (
+                <Text style={s.fact}>
+                  손님에게: 결제 취소 {won(split.cash)}{split.points ? ` + 포인트 ${commas(split.points)}P` : ''} · 수수료는 남은 금액으로 다시 계산해요
+                </Text>
+              ) : null}
+            </>
           ) : null}
-          <Field label="손님에게 한마디 (선택)" value={note} onChangeText={setNote} placeholder="예: 불편 드려 죄송해요" maxLength={200} />
+          <Field label="손님에게 보낼 말" value={note} onChangeText={setNote} multiline maxLength={300} />
+          <View style={s.btns}>
+            <Btn label="닫기" kind="line" onPress={() => setCustom(false)} style={{ flex: 0.6 }} />
+            <Btn
+              label={mode === 'refund' ? (amountOk ? `${won(amount)} 환불하기` : '금액을 확인해 주세요') : noteOk ? '손님에게 보내기' : `${REFUND_RULES.answerMin}자 이상 적어 주세요`}
+              onPress={() => answer(mode, amount, note)}
+              disabled={(mode === 'refund' ? !amountOk : !noteOk) || !!busy}
+              busy={!!busy}
+              style={{ flex: 1 }}
+            />
+          </View>
         </>
-      ) : mode ? (
-        <Field
-          label={mode === 'redo' ? '언제, 어떻게 다시 해 드릴지' : '거절하는 까닭'}
-          value={note}
-          onChangeText={setNote}
-          placeholder={mode === 'redo' ? '예: 내일 오후에 가져오시면 무료로 다시 해 드릴게요' : '예: 맡기실 때 사진처럼 원래 있던 얼룩이에요'}
-          multiline
-          maxLength={300}
-          hint={`${REFUND_RULES.answerMin}자 이상 · 손님이 동의하지 않으면 맡김이 사진과 기록을 보고 정해요`}
-        />
-      ) : null}
-      {mode ? (
-        <Btn
-          label={mode === 'refund' ? (amountOk ? `${won(amount)} 환불하기` : '금액을 확인해 주세요') : noteOk ? '손님에게 보내기' : `${REFUND_RULES.answerMin}자 이상 적어 주세요`}
-          onPress={send}
-          disabled={!ok}
-          busy={busy}
-        />
-      ) : null}
+      )}
     </View>
   );
 }
@@ -212,4 +225,7 @@ const s = StyleSheet.create({
   due: { color: '#b35c00', fontWeight: '700' },
   quote: { fontSize: 14, color: C.ink, lineHeight: 20, fontStyle: 'italic' },
   btns: { flexDirection: 'row', gap: 8 },
+  quick: { gap: 8 },
+  link: { fontSize: 13, color: C.mut, textDecorationLine: 'underline', paddingVertical: 4 },
+  photo: { width: 96, height: 96, borderRadius: 10, marginTop: 4, backgroundColor: C.soft },
 });
