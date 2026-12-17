@@ -308,34 +308,20 @@
     nav = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': '메뉴' });
     main = h('main');
     app.appendChild(h('div', { class: 'layout' },
-      h('aside', { class: 'side' },
-        h('div', { class: 'brand' }, h('img', { src: '/img/favicon-180.png', alt: '' }), '맡김 ', h('small', { text: '운영' })),
-        nav,
-        h('div', { class: 'foot' },
-          h('span', { class: 'who', text: (sess && sess.email) || '' }),
-          h('div', { class: 'row' },
-            h('button', { class: 'btn sm', type: 'button', text: '새로고침', onclick: () => go(current) }),
-            h('button', { class: 'btn sm', type: 'button', text: '로그아웃', onclick: () => logout('로그아웃했어요.') })))),
-      h('div', { class: 'content' }, main)));
+      h('header', { class: 'top' },
+        h('div', { class: 'bar' },
+          h('div', { class: 'brand' }, h('img', { src: '/img/favicon-180.png', alt: '' }), '맡김', h('span', { class: 'role', text: '관리자' })),
+          nav,
+          h('div', { class: 'me' },
+            h('span', { class: 'who', text: (sess && sess.email) || '' }),
+            h('button', { class: 'link', type: 'button', text: '로그아웃', onclick: () => logout('로그아웃했어요.') })))),
+      main));
     go(current);
   }
 
-  // 메뉴 그림 (선 아이콘)
-  const ICON = {
-    home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
-    stats: 'M3 17l6-6 4 4 8-8M15 7h6v6',
-    traffic: 'M5 20V11M12 20V5M19 20v-6',
-    refunds: 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5',
-    reports: 'M5 21V4h11l-2 4 2 4H5',
-    preregs: 'M9 4h6v3H9zM6 6h12v15H6zM9 12h6M9 16h4',
-    shops: 'M4 10h16M5 10l1-5h12l1 5M5 10v10h14V10M10 20v-5h4v5',
-    payouts: 'M3 7h18v11H3zM3 11h18M7 15h3',
-    member: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
-    log: 'M7 3h10v18H7zM10 8h4M10 12h4M10 16h2',
-  };
-  const icon = (id) => {
+  const refreshIcon = () => {
     const g = s('svg', { viewBox: '0 0 24 24', class: 'ic', 'aria-hidden': 'true' });
-    g.appendChild(s('path', { d: ICON[id] || '' }));
+    g.appendChild(s('path', { d: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5' }));
     return g;
   };
 
@@ -344,7 +330,7 @@
     const badge = { refunds: summary && summary.refunds, reports: summary && summary.reports, preregs: summary && summary.preregs, shops: summary && summary.accounts, payouts: summary && summary.payoutsReady };
     for (const [id, label] of TABS) {
       nav.appendChild(h('button', { type: 'button', role: 'tab', class: id === current ? 'on' : '', 'aria-selected': id === current ? 'true' : 'false', onclick: () => go(id) },
-        icon(id), h('span', { class: 'l', text: label }), badge[id] ? h('span', { class: 'n', text: badge[id] }) : null));
+        label, badge[id] ? h('span', { class: 'n', text: badge[id] }) : null));
     }
   }
 
@@ -380,7 +366,10 @@
   }
 
   const empty = (text) => h('div', { class: 'empty', text });
-  const head = (title, sub) => [h('h2', { text: title }), h('p', { class: 'sub', text: sub })];
+  const head = (title, sub, ...right) => h('div', { class: 'phead' },
+    h('div', null, h('h2', { text: title }), h('p', { class: 'sub', text: sub })),
+    h('div', { class: 'pact' }, right,
+      h('button', { class: 'btn iconbtn', type: 'button', title: '새로고침', 'aria-label': '새로고침', onclick: () => go(current) }, refreshIcon())));
 
   // 통장 사본·환불 사진: 로그인 토큰으로 받아 이 화면에서만 보여 준다
   async function loadFile(bucket, path) {
@@ -452,14 +441,14 @@
         todo('보낼 정산', s.payoutsReady, '건', s.payoutsReady ? won(s.payoutsReadyAmount) : null, 'payouts'),
         todo('멈춘·실패한 정산', s.payoutsHeld, '건', s.payoutsHeld ? won(s.payoutsHeldAmount) : null, 'payouts')),
       h('h3', { text: '최근 30일' }),
-      h('div', { class: 'kpis' },
+      h('div', { class: 'kpis five' },
         kpi('결제 (환불 뺀 금액)', won(s.paid30), (s.count30 || 0) + '건'),
         kpi('맡김 수수료', won(s.fee30), '카드 수수료 포함 금액'),
         kpi('영업 중인 가게', (s.shops || 0) + '곳', '최근 7일 새 가게 ' + (s.shopsNew7 || 0) + '곳'),
         kpi('오늘 접수', (s.jobsToday || 0) + '건'),
         kpi('보냄 · 입금 확인 전 정산', (s.payoutsRequested || 0) + '건')),
       st ? h('div', { class: 'cols wide' },
-        barChart('하루 결제 금액 (14일)', st.daily, 'total', won, false, 0.6),
+        barChart('하루 결제 금액 (14일)', st.daily, 'total', { fmt: won, unit: '원', part: 0.6 }),
         h('div', { class: 'panel' },
           h('div', { class: 'ph' }, h('b', { text: '결제 많은 가게 (14일)' }), h('button', { class: 'btn sm', type: 'button', text: '현황 보기', onclick: () => go('stats') })),
           st.topShops.length ? table(['가게', '건수', '결제'], st.topShops.slice(0, 6).map((x) => [x.name, num(x.count), won(x.total)]), [1, 2]) : empty('아직 결제가 없어요.'))) : null);
@@ -726,7 +715,7 @@
     h('tbody', null, rows.map((r) => h('tr', null, r.map((v, i) => h('td', { class: numCols && numCols.includes(i) ? 'num' : null, text: v })))))));
   let statDays = 30;
   const periodPicker = (tab) => {
-    const sel = h('select', { class: 't', 'aria-label': '기간', onchange: (e) => { statDays = Number(e.target.value); go(tab); } },
+    const sel = h('select', { class: 't period', 'aria-label': '기간', onchange: (e) => { statDays = Number(e.target.value); go(tab); } },
       [[7, '최근 7일'], [30, '최근 30일'], [90, '최근 90일'], [365, '최근 1년']].map(([v, t]) => h('option', { value: String(v), text: t })));
     sel.value = String(statDays);
     return sel;
@@ -747,23 +736,28 @@
     return 40 * p;
   }
   const compact = (v) => (v >= 100000000 ? (v / 100000000).toFixed(v % 100000000 ? 1 : 0) + '억' : v >= 10000 ? (v / 10000).toFixed(v % 10000 ? 1 : 0) + '만' : num(v));
-  function barChart(title, rows, key, fmt, whole, part) {
-    // 화면 폭에 맞춰 그려서 글자가 작아지지 않게
-    const W = Math.round(Math.max(300, Math.min(1240, ((main && main.clientWidth) || 960) * (part && window.innerWidth > 860 ? part : 1) - 34))), H = W < 600 ? 180 : 220, L = 48, R = 8, T = 12, B = 28;
+  function barChart(title, rows, key, o) {
+    const fmt = o.fmt, unit = o.unit || '';
+    // 화면 폭에 맞춰 그려서 글자가 작아지지 않게 (두 개 나란히면 part 0.5)
+    const wide = window.innerWidth > 980;
+    const W = Math.round(Math.max(300, Math.min(1300, ((main && main.clientWidth) || 960) * (o.part && wide ? o.part : 1) - (o.part && wide ? 50 : 34)))), H = 230, L = 52, R = 6, T = 16, B = 26;
     const vals = rows.map((r) => Number(r[key]) || 0);
-    if (!vals.some((v) => v > 0)) {
-      return h('div', { class: 'panel' }, h('div', { class: 'ph' }, h('b', { text: title }), h('span', { class: 'm', text: '합계 ' + fmt(0) })),
-        h('div', { class: 'nochart', text: '이 기간에는 아직 없어요. 생기면 날짜별 막대로 보여요.' }));
-    }
-    const max = niceMax(Math.max(...vals, 0), whole);
-    const pw = W - L - R, ph = H - T - B, slot = pw / Math.max(rows.length, 1), bw = Math.max(2, Math.min(24, slot - 2));
-    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': title });
+    const total = vals.reduce((a, b) => a + b, 0);
+    const top = h('div', { class: 'ph' }, h('b', { text: title }), h('span', { class: 'm', text: '합계 ' + fmt(total) }));
+    if (!total) return h('div', { class: 'panel' }, top, h('div', { class: 'nochart', text: '이 기간에는 아직 없어요. 생기면 날짜별 막대로 보여요.' }));
+    const max = niceMax(Math.max(...vals), o.whole);
+    const pw = W - L - R, ph = H - T - B, slot = pw / rows.length, bw = Math.max(3, Math.min(22, slot * 0.6));
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': title + ', 합계 ' + fmt(total) });
     for (let i = 0; i <= 4; i++) {
       const v = (max / 4) * i, y = T + ph - (ph * i) / 4;
       svg.appendChild(s('line', { x1: L, x2: W - R, y1: y, y2: y, class: i === 0 ? 'base' : 'grid' }));
-      const t = s('text', { x: L - 8, y: y + 4, class: 'ax', 'text-anchor': 'end' }); t.textContent = compact(v); svg.appendChild(t);
+      const t = s('text', { x: L - 8, y: y + 4, class: 'ax', 'text-anchor': 'end' });
+      t.textContent = v === 0 ? '0' : compact(v) + (unit === '원' ? ' 원' : unit);
+      svg.appendChild(t);
     }
     const tip = h('div', { class: 'tip hidden', role: 'status' });
+    const every = Math.max(1, Math.ceil(30 / slot));
+    const md = (d) => Number(String(d).slice(5, 7)) + '월 ' + Number(String(d).slice(8, 10)) + '일';
     rows.forEach((r, i) => {
       const v = vals[i], bh = (ph * v) / max, x = L + slot * i + (slot - bw) / 2, y = T + ph - bh;
       if (v > 0) {
@@ -772,63 +766,74 @@
       }
       const hit = s('rect', { x: L + slot * i, y: T, width: slot, height: ph, class: 'hit' });
       hit.addEventListener('mouseenter', () => {
-        tip.textContent = r.day + ' · ' + fmt(v);
+        tip.textContent = md(r.day) + ': ' + fmt(v);
         tip.classList.remove('hidden');
         tip.style.left = ((L + slot * (i + 0.5)) / W) * 100 + '%';
+        tip.style.top = (Math.max(y, T + 8) / H) * 100 + '%';
       });
       hit.addEventListener('mouseleave', () => tip.classList.add('hidden'));
       svg.appendChild(hit);
+      if ((rows.length - 1 - i) % every === 0) {
+        const t = s('text', { x: L + slot * (i + 0.5), y: H - 7, class: 'ax', 'text-anchor': 'middle' });
+        t.textContent = Number(String(r.day).slice(8, 10)) + '일';
+        svg.appendChild(t);
+      }
     });
-    [0, Math.floor((rows.length - 1) / 2), rows.length - 1].filter((v, i, a) => a.indexOf(v) === i && rows[v]).forEach((i) => {
-      const t = s('text', { x: L + slot * (i + 0.5), y: H - 8, class: 'ax', 'text-anchor': 'middle' }); t.textContent = ymd(rows[i].day); svg.appendChild(t);
-    });
-    const total = vals.reduce((a, b) => a + b, 0);
-    return h('div', { class: 'panel' },
-      h('div', { class: 'ph' }, h('b', { text: title }), h('span', { class: 'm', text: '합계 ' + fmt(total) })),
+    return h('div', { class: 'panel' }, top,
       h('div', { class: 'chartbox' }, svg, tip),
       h('details', null, h('summary', { text: '표로 보기' }),
         table(['날짜', title], rows.slice().reverse().map((r) => [r.day, fmt(Number(r[key]) || 0)]), [1])));
   }
+  // 제목 있는 흰 칸 안의 표
+  const panelTable = (title, heads, rows, numCols, none) => h('div', { class: 'panel' },
+    h('div', { class: 'ph' }, h('b', { text: title })),
+    rows.length ? table(heads, rows, numCols) : h('div', { class: 'nochart', text: none }));
 
   // ── 현황 (플랫폼 전체) ──────────────────────────────────
   const BOOK = { requested: '요청', confirmed: '확정', proposed: '시간 제안', declined: '거절', canceled: '취소', done: '방문함', noshow: '노쇼', expired: '답 없음' };
   VIEWS.stats = async () => {
     const d = await rpc('admin_stats', { p_days: statDays });
+    let ind = null;
+    try { ind = await rpc('admin_industry_stats', { p_days: statDays }); } catch { ind = null; }
     const u = d.users, sh = d.shops, p = d.pay, pt = d.points, jb = d.jobs;
     const net = p.total - p.refunded;
     const books = Object.entries(d.bookings || {});
     const issued = Object.entries(pt.issued || {});
     const KIND = { review: '후기', invite: '초대한 사람', invited: '초대받은 친구', signup: '가입', admin: '운영' };
+    const indTotal = ind ? ind.reduce((a, x) => a + x.total, 0) : 0;
     return h('div', null,
-      head('현황', '맡김 전체 숫자예요. 기간을 바꾸면 그 기간만 세요. (운영자 계정은 회원 수에서 빠져요)'),
-      h('div', { class: 'tools' }, periodPicker('stats')),
+      head('현황', '맡김 전체 숫자예요. 기간을 바꾸면 그 기간만 세요.', periodPicker('stats')),
       !u.total && !p.allTotal ? h('div', { class: 'note', text: '아직 앱 출시 전이라 실제 회원·결제가 없어서 모두 0이에요. 출시 후 가입과 결제가 생기면 여기에 쌓여요.' }) : null,
-      h('h3', { text: '회원·가게' }),
-      h('div', { class: 'kpis' },
-        kpi('회원', num(u.total) + '명', '손님 앱 ' + num(u.customers) + ' · 사장님 앱 ' + num(u.owners)),
+      h('h3', null, '회원·가게 ', h('small', { text: '운영자 계정은 빼고 세요' })),
+      h('div', { class: 'kpis four' },
+        kpi('회원', num(u.total) + '명', '손님 ' + num(u.customers) + ' · 사장님 ' + num(u.owners)),
         kpi('새로 가입', num(u.new) + '명', '탈퇴 ' + num(u.deleted) + '명'),
         kpi('영업 중인 가게', num(sh.open) + '곳', '새 가게 ' + num(sh.new) + '곳'),
-        kpi('결제가 있었던 가게', num(sh.withPay) + '곳', sh.open ? '영업 중 가게의 ' + pct(sh.withPay, sh.open) : null)),
+        kpi('결제가 있었던 가게', num(sh.withPay) + '곳', sh.open ? '영업 중 가게의 ' + pct(sh.withPay, sh.open) : '이 기간 기준')),
       h('h3', { text: '돈' }),
-      h('div', { class: 'kpis' },
-        kpi('결제 (환불 뺀 금액)', won(net), num(p.count) + '건 · 결제한 손님 ' + num(p.payers) + '명', true),
-        kpi('맡김 수수료', won(p.fee), net ? '결제의 ' + pct(p.fee, net) + ' (카드 수수료 비용 빼기 전)' : '카드 수수료 비용 빼기 전 금액'),
-        kpi('환불', won(p.refunded)),
-        kpi('결제에 쓴 포인트 (맡김 부담)', won(p.points)),
-        kpi('손님이 가진 포인트', won(pt.balance), '7일 뒤 들어올 포인트 ' + won(pt.pending)),
-        kpi('지금까지 전체', won(p.allTotal), '수수료 ' + won(p.allFee))),
-      h('h3', { text: '일' }),
-      h('div', { class: 'kpis' },
+      h('div', { class: 'kpis four' },
+        kpi('결제', won(net), '총 ' + num(p.count) + '건 · 환불 뺀 금액', true),
+        kpi('맡김 수수료', won(p.fee), '카드 수수료 비용 빼기 전'),
+        kpi('환불', won(p.refunded), p.refunded ? '이 기간 결제에서 돌려준 금액' : null),
+        kpi('포인트 사용', won(p.points), '맡김이 부담하는 금액')),
+      h('div', { class: 'cols two' },
+        barChart('하루 결제 금액', d.daily, 'total', { fmt: won, unit: '원', part: 0.5 }),
+        barChart('하루 새 가입', d.daily, 'signups', { fmt: (v) => num(v) + '명', whole: true, unit: '명', part: 0.5 })),
+      h('div', { class: 'cols two' },
+        panelTable('결제 많은 가게', ['순위', '가게명', '업종', '결제 건수', '결제 금액'],
+          d.topShops.map((x, i) => [String(i + 1), x.name, INDUSTRY[x.industry] || x.industry, num(x.count) + '건', won(x.total)]), [3, 4], '이 기간 결제가 없어요.'),
+        ind
+          ? panelTable('업종별 가게', ['업종', '가게 수', '결제 건수', '결제 금액', '비중'],
+              ind.map((x) => [INDUSTRY[x.industry] || x.industry, num(x.shops) + '곳', num(x.count) + '건', won(x.total), indTotal ? pct(x.total, indTotal) : '-']), [1, 2, 3, 4], '가게가 없어요.')
+          : panelTable('업종별 가게', ['업종', '가게 수'],
+              Object.entries(sh.byIndustry).sort((a, b) => b[1] - a[1]).map(([k, c]) => [INDUSTRY[k] || k, num(c) + '곳']), [1], '가게가 없어요.')),
+      h('h3', { text: '일·포인트' }),
+      h('div', { class: 'kpis four' },
         kpi('맡은 일', num(jb.total) + '건', '완료 ' + num(jb.done) + ' · QR 현장 접수 ' + num(jb.walkIn)),
-        kpi('예약', num(books.reduce((a, [, c]) => a + Number(c), 0)) + '건', books.map(([k, c]) => (BOOK[k] || k) + ' ' + c).join(' · ') || '없음')),
-      barChart('하루 결제 금액', d.daily, 'total', won),
-      barChart('하루 새 가입', d.daily, 'signups', (v) => num(v) + '명', true),
-      h('div', { class: 'cols' },
-        h('div', null, h('h3', { text: '결제 많은 가게' }),
-          d.topShops.length ? table(['가게', '업종', '건수', '결제', '수수료'], d.topShops.map((x) => [x.name, INDUSTRY[x.industry] || x.industry, num(x.count), won(x.total), won(x.fee)]), [2, 3, 4]) : empty('이 기간 결제가 없어요.')),
-        h('div', null, h('h3', { text: '업종별 가게' }),
-          Object.keys(sh.byIndustry).length ? table(['업종', '가게'], Object.entries(sh.byIndustry).sort((a, b) => b[1] - a[1]).map(([k, c]) => [INDUSTRY[k] || k, num(c)]), [1]) : empty('가게가 없어요.'),
-          issued.length ? [h('h3', { text: '이 기간 준 포인트' }), table(['이유', '포인트'], issued.map(([k, v]) => [KIND[k] || k, won(v)]), [1])] : null)));
+        kpi('예약', num(books.reduce((a, [, c]) => a + Number(c), 0)) + '건', books.map(([k, c]) => (BOOK[k] || k) + ' ' + c).join(' · ') || null),
+        kpi('손님이 가진 포인트', won(pt.balance), '7일 뒤 들어올 포인트 ' + won(pt.pending)),
+        kpi('지금까지 전체 결제', won(p.allTotal), '수수료 ' + won(p.allFee))),
+      issued.length ? h('div', { class: 'cols two' }, panelTable('이 기간 준 포인트', ['이유', '포인트'], issued.map(([k, v]) => [KIND[k] || k, won(v)]), [1], '')) : null);
   };
 
   // ── 방문·신청 (matgim.app) ──────────────────────────────
@@ -847,25 +852,23 @@
     const sum = (k) => d.daily.reduce((a, r) => a + (Number(r[k]) || 0), 0);
     const views = sum('views'), forms = sum('forms'), applies = sum('applies'), qr = sum('qr');
     return h('div', null,
-      head('방문·신청', 'matgim.app 에 들어온 사람과 사전 입점 신청이에요. 같은 사람이 새로고침하면 한 번으로 세요. 이름·번호·IP 는 남기지 않아요.'),
+      head('방문·신청', 'matgim.app 에 들어온 사람과 사전 입점 신청이에요. 같은 사람이 새로고침하면 한 번으로 세요. 이름·번호·IP 는 남기지 않아요.', periodPicker('traffic')),
       !views && !qr ? h('div', { class: 'note', text: '아직 기록된 방문이 없어요. 7-현황.sql 실행과 새 사이트 파일 업로드가 끝난 때부터 세기 시작해요. (그 전 방문과 신청 경로는 남지 않아요. 신청 자체는 ‘입점 신청’ 탭에 있어요.)' }) : null,
-      h('div', { class: 'tools' }, periodPicker('traffic'),
+      h('div', { class: 'tools' },
         h('button', { class: 'btn', type: 'button', text: '입점 신청 전체 내려받기 (엑셀)', onclick: (e) => preregCsv(e.currentTarget) })),
-      h('div', { class: 'kpis' },
+      h('div', { class: 'kpis four' },
         kpi('방문', num(views) + '명', '폰 ' + num(d.mobile) + ' · PC ' + num(d.desktop)),
         kpi('신청서 쓰기 시작', num(forms) + '명', views ? '방문의 ' + pct(forms, views) : null),
         kpi('새 입점 신청', num(applies) + '건', views ? '방문의 ' + pct(applies, views) : null, applies > 0),
         kpi('가게 QR 열림', num(qr) + '번', '손님이 가게 QR 을 찍어 연 횟수')),
-      barChart('하루 방문', d.daily, 'views', (v) => num(v) + '명', true),
-      barChart('하루 새 입점 신청', d.daily, 'applies', (v) => num(v) + '건', true),
-      h('h3', { text: '광고별 (주소 끝 ?src=)' }),
-      d.bySrc.length ? table(['광고 표시', '방문', '신청서 시작', '신청', '신청률'],
-        d.bySrc.map((x) => [x.src, num(x.views), num(x.forms), num(x.applies), pct(x.applies, x.views)]), [1, 2, 3, 4]) : empty('아직 기록이 없어요.'),
-      h('div', { class: 'cols' },
-        h('div', null, h('h3', { text: '들어오기 전 사이트' }),
-          d.byRef.length ? table(['사이트', '방문'], d.byRef.map((x) => [x.ref, num(x.views)]), [1]) : empty('아직 기록이 없어요.')),
-        h('div', null, h('h3', { text: '페이지' }),
-          d.pages.length ? table(['페이지', '방문'], d.pages.map((x) => [x.page === '/' ? '첫 화면 (/)' : x.page === '/s' ? '가게 QR (/s)' : x.page, num(x.views)]), [1]) : empty('아직 기록이 없어요.'))));
+      h('div', { class: 'cols two' },
+        barChart('하루 방문', d.daily, 'views', { fmt: (v) => num(v) + '명', whole: true, unit: '명', part: 0.5 }),
+        barChart('하루 새 입점 신청', d.daily, 'applies', { fmt: (v) => num(v) + '건', whole: true, unit: '건', part: 0.5 })),
+      panelTable('광고별 (주소 끝 ?src=)', ['광고 표시', '방문', '신청서 시작', '신청', '신청률'],
+        d.bySrc.map((x) => [x.src, num(x.views), num(x.forms), num(x.applies), pct(x.applies, x.views)]), [1, 2, 3, 4], '아직 기록이 없어요.'),
+      h('div', { class: 'cols two' },
+        panelTable('들어오기 전 사이트', ['사이트', '방문'], d.byRef.map((x) => [x.ref, num(x.views)]), [1], '아직 기록이 없어요.'),
+        panelTable('페이지', ['페이지', '방문'], d.pages.map((x) => [x.page === '/' ? '첫 화면 (/)' : x.page === '/s' ? '가게 QR (/s)' : x.page, num(x.views)]), [1], '아직 기록이 없어요.')));
   };
 
   // ── 회원 찾기 (전화번호 전체로만, 찾을 때마다 기록) ───────────
