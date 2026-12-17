@@ -1,0 +1,73 @@
+// 토스페이먼츠 결제창이 끝나면 돌아오는 곳 (successUrl · failUrl).
+// 성공: ?paymentKey=…&orderId=…&amount=… → 주문 금액과 같은지 보고 승인 API → DB에 결제 기록(finish_payment) → 앱으로 돌려보냄
+// 실패: ?code=…&message=…&orderId=… → 주문을 실패로 → 앱으로 돌려보냄
+//
+// Edge Functions → Secrets: TOSS_SECRET_KEY (pay-start 와 같은 값), APP_WEB_URLS (선택)
+// SUPABASE_URL · SUPABASE_SERVICE_ROLE_KEY 는 Supabase가 알아서 넣어 준다.
+// 배포: Verify JWT 끔 (토스가 손님 브라우저를 이리로 보낸다. 대신 금액·주문을 DB와 맞춰 본다)
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+function returnOk(url: string) {
+  if (url.startsWith('matgim://') || url.startsWith('exp://')) return true;
+  const web = (Deno.env.get('APP_WEB_URLS') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return web.some((w) => url === w || url.startsWith(w.replace(/\/$/, '') + '/'));
+}
+
+const back = (r: string, q: Record<string, string>) => {
+  const to = returnOk(r) ? r : 'matgim://pay/done';
+  const sep = to.includes('?') ? '&' : '?';
+  return new Response(null, { status: 302, headers: { Location: to + sep + new URLSearchParams(q).toString() } });
+};
+
+Deno.serve(async (req) => {
+  const u = new URL(req.url);
+  const p = u.searchParams;
+  const r = p.get('r') ?? '';
+  const orderId = p.get('orderId') ?? '';
+  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+
+  if (p.get('fail') === '1') {
+    if (orderId) await sb.rpc('fail_payment', { p_order: orderId, p_code: p.get('code') ?? '', p_message: p.get('message') ?? '' });
+    const msg = p.get('code') === 'PAY_PROCESS_CANCELED' ? '결제를 취소했어요.' : p.get('message') ?? '결제하지 못했어요.';
+    return back(r, { ok: '0', orderId, msg });
+  }
+
+  const paymentKey = p.get('paymentKey') ?? '';
+  const amount = Number(p.get('amount'));
+  if (!paymentKey || !orderId || !Number.isFinite(amount)) return back(r, { ok: '0', orderId, msg: '결제 정보가 맞지 않아요.' });
+
+  const { data: o } = await sb.from('payment_orders').select('id, amount, status').eq('id', orderId).maybeSingle();
+  if (!o) return back(r, { ok: '0', orderId, msg: '주문을 찾지 못했어요.' });
+  if (o.status === 'paid') return back(r, { ok: '1', orderId });
+  // 결제 전에 서버가 정한 금액과 다르면 승인하지 않는다
+  if (o.status !== 'ready' || o.amount !== amount) return back(r, { ok: '0', orderId, msg: '주문 금액이 맞지 않아요.' });
+
+  const auth = 'Basic ' + btoa(Deno.env.get('TOSS_SECRET_KEY')! + ':');
+  const res = await fetch('https://api.tosspayments.com/v1/payments/confirm', {
+    method: 'POST',
+    headers: { Authorization: auth, 'Content-Type': 'application/json', 'Idempotency-Key': orderId },
+    body: JSON.stringify({ paymentKey, orderId, amount }),
+  });
+  const pay = await res.json().catch(() => ({}));
+  if (!res.ok || pay?.status !== 'DONE') {
+    console.error('toss confirm', res.status, JSON.stringify(pay));
+    await sb.rpc('fail_payment', { p_order: orderId, p_code: pay?.code ?? String(res.status), p_message: pay?.message ?? '' });
+    return back(r, { ok: '0', orderId, msg: pay?.message ?? '결제 승인에 실패했어요.' });
+  }
+
+  const { error } = await sb.rpc('finish_payment', {
+    p_order: orderId, p_payment_key: paymentKey, p_amount: amount, p_method: pay.method ?? '카드', p_approved_at: pay.approvedAt ?? new Date().toISOString(),
+  });
+  if (error) {
+    // 돈은 나갔는데 기록을 못 남겼으면 바로 취소한다 (손님 돈이 묶이지 않게)
+    console.error('finish_payment', error.message);
+    await fetch(`https://api.tosspayments.com/v1/payments/${encodeURIComponent(paymentKey)}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: auth, 'Content-Type': 'application/json', 'Idempotency-Key': 'cancel-' + orderId },
+      body: JSON.stringify({ cancelReason: '주문 처리 실패로 자동 취소' }),
+    }).catch((e) => console.error('toss cancel', e));
+    await sb.rpc('fail_payment', { p_order: orderId, p_code: 'FINISH_FAILED', p_message: error.message });
+    return back(r, { ok: '0', orderId, msg: '결제를 마무리하지 못해 바로 취소했어요. 다시 해 주세요.' });
+  }
+  return back(r, { ok: '1', orderId });
+});
