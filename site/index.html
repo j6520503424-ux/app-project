@@ -27,6 +27,9 @@
 
   header.top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
   header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+  header.top .topR { display: flex; align-items: center; gap: 14px; }
+  header.top .pc { font-size: 14px; font-weight: 700; color: var(--ink, #17191c); text-decoration: none; white-space: nowrap; }
+  header.top .pc:hover { text-decoration: underline; }
   .logo { display: flex; align-items: center; text-decoration: none; }
   .logo img { display: block; height: 30px; width: auto; }
   .logo i { width: 26px; height: 26px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; color: #fff; font-style: normal; font-size: 15px; }
@@ -206,7 +209,10 @@
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#"><img src="img/logo-owner.svg" alt="맡김 사장님" height="30"></a>
-    <a class="btn sm" href="#apply" data-go>사전 입점 신청</a>
+    <div class="topR">
+      <a class="pc" href="/owner/">사장님 PC 접속</a>
+      <a class="btn sm" href="#apply" data-go>사전 입점 신청</a>
+    </div>
   </div>
 </header>
 
@@ -306,7 +312,7 @@
     </div>
     <ul class="more">
       <li><b>단골·후기</b> 가게 QR로 손님을 연결하고, 결제한 손님만 후기를 남겨요</li>
-      <li><b>폰으로도, PC로도</b> 카운터에서는 PC 화면으로 오늘 예약을 한눈에</li>
+      <li><b>폰으로도, PC로도</b> 카운터에서는 PC로 <a href="/owner/">matgim.app/owner</a>에 접속해 오늘 예약을 한눈에</li>
       <li><b>노쇼 걱정</b> 노쇼가 잦은 손님은 사장님이 확인한 뒤 받아요</li>
     </ul>
   </div>

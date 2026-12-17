@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, formatBizNo, formatTel, hoursSummary, industryOf, maskKrPhone, nextTierOf, Note, openSiteDoc, pct, Screen, SUPPORT, TIERS, useAuth, useBiz } from '@matgim/core';
+import { colors as C, formatBizNo, formatTel, hoursSummary, industryOf, maskKrPhone, nextTierOf, Note, openSiteDoc, pct, Screen, SITE_URL, SUPPORT, TIERS, useAuth, useBiz } from '@matgim/core';
 import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -115,6 +115,7 @@ export default function MyShop() {
         <Item icon="document-text-outline" title="사장님 이용약관" onPress={() => openSiteDoc('owner-terms')} />
         <Item icon="shield-checkmark-outline" title="개인정보 처리방침" onPress={() => openSiteDoc('privacy-policy')} />
         <Item icon="return-down-back-outline" title="취소·환불 규정" onPress={() => openSiteDoc('refund')} />
+        <Item icon="desktop-outline" title="PC로 쓰기" value={`${SITE_URL.replace(/^https?:\/\//, '')}/owner`} onPress={() => Linking.openURL(`${SITE_URL}/owner/`)} />
         <Item icon="call-outline" title="고객센터" value={SUPPORT.phone} onPress={() => Linking.openURL(`tel:${SUPPORT.phone.replace(/\D/g, '')}`)} last />
       </Group>
 

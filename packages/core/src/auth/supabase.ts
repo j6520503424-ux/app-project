@@ -67,7 +67,8 @@ export function createSupabaseAuth(sb: SupabaseClient, role: AppRole): AuthServi
       return { ok: true };
     },
     async signInWithKakao() {
-      const redirectTo = Linking.createURL('auth/callback');
+      // 웹(matgim.app/owner 등)은 지금 페이지로 돌아와 주소의 code 로 로그인을 마친다 (detectSessionInUrl)
+      const redirectTo = Platform.OS === 'web' && globalThis.location ? globalThis.location.origin + globalThis.location.pathname : Linking.createURL('auth/callback');
       const { data, error } = await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo, skipBrowserRedirect: Platform.OS !== 'web' } });
       if (error || !data?.url) return say(error);
       if (Platform.OS === 'web') return { ok: true };
