@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const R = process.argv[2], F = process.argv[3];
 const ads = [
-  { id: 'A', img: 'a-45.png', pos: '30% 50%', h1: '매달 나가는 앱 사용료,<br>맡김은 <em>0원</em>이에요', sub: '입점비 0원 · 결제된 건만 수수료 2.5%부터' },
+  { id: 'A', img: 'a-45.png', pos: '30% 50%', h1: '매달 나가는 앱 사용료,<br>맡김은 <em>0원</em>이에요', sub: '입점비 0원 · 수수료 5% (카드 수수료 포함)' },
   { id: 'B', img: 'b-45.png', img916: 'b-916.png', drop916: 300, pos: '40% 50%', h1: '추가금은 손님이<br><em>문자로 직접 동의</em>해요', sub: '맡을 때 사진, 동의 기록이 다 남아요' },
   { id: 'C', img: 'c-45.png', img916: 'c-916.png', pos: '45% 50%', h1: '작업 중 예약 전화 대신<br><em>바로 확정</em>되는 예약', sub: '손님이 가격표에서 고르고 빈 시간에 예약해요' },
   { id: 'P1', img: 'a-45.png', pos: '30% 50%', h1: '사장님, 아직도<br><em>전화로 예약</em> 받으세요?', sub: '빈 시간만 열어 두면 손님이 골라서 예약해요' },

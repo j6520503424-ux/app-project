@@ -189,7 +189,7 @@ export default function JobDetail() {
             </Text>
           ) : null}
           <Text style={s.payS}>
-            결제 {won(job.payment.total)} − 맡김 수수료 {pct(job.payment.rate)} {won(job.payment.fee)} → {shop.bankAccount.bank} {shop.bankAccount.account.slice(-4).padStart(8, '*')}
+            결제 {won(job.payment.total)} − 수수료 {pct(job.payment.rate)} (카드 포함) {won(job.payment.fee)} → {shop.bankAccount.bank} {shop.bankAccount.account.slice(-4).padStart(8, '*')}
           </Text>
           {job.payment.usedPoints ? (
             <View style={s.ptNote}>

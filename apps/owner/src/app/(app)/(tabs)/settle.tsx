@@ -73,11 +73,11 @@ export default function Settle() {
         <Row k={`맡김 결제 ${pays.length}건`} v={won(total)} />
         {ptSum ? <Row k="└ 그중 손님 포인트 (맡김 부담)" v={won(ptSum)} tone="mut" /> : null}
         {refunds.length ? <Row k={`환불 ${refunds.length}건`} v={`− ${won(refundSum)}`} tone="mut" /> : null}
-        <Row k={off === 0 ? `맡김 수수료 (${tier.name} ${pct(tier.rate)})` : '맡김 수수료'} v={`− ${won(fee)}`} tone="mut" />
+        <Row k={off === 0 ? `수수료 (${tier.name} ${pct(tier.rate)}, 카드 포함)` : '수수료 (카드 포함)'} v={`− ${won(fee)}`} tone="mut" />
         <View style={s.hr} />
         <Row k="입금액" v={won(payout)} strong />
         {refunds.length ? <Note>환불한 금액만큼은 수수료도 돌려드려서, 정산에서는 환불 금액에서 그 수수료를 뺀 만큼만 빠져요.</Note> : null}
-        <Note>카드 결제 수수료(결제대행사)는 계약이 끝나면 이 표에 따로 나와요. 입점비·월 사용료는 없어요.</Note>
+        <Note>수수료에는 카드 결제 수수료(결제대행사)가 포함돼 있어요. 따로 빠지는 돈은 없어요. 입점비·월 사용료도 없어요.</Note>
       </Card>
 
       {off === 0 && tier.id !== 'gold' && total > 0 ? (

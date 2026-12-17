@@ -43,7 +43,7 @@ export default function MyShop() {
             <Text style={s.tierN}>{tier.name}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={s.tierK}>맡김 수수료</Text>
+            <Text style={s.tierK}>수수료 (카드 포함)</Text>
             <Text style={s.tierR}>{pct(tier.rate)}</Text>
           </View>
         </View>
@@ -124,7 +124,7 @@ export default function MyShop() {
       <Pressable onPress={() => router.push('/account-delete')} style={s.del} accessibilityRole="button" accessibilityLabel="회원 탈퇴">
         <Text style={s.delT}>회원 탈퇴</Text>
       </Pressable>
-      <Note>입점비·월 사용료는 없어요. 수수료는 손님이 맡김으로 결제할 때만 붙어요.</Note>
+      <Note>입점비·월 사용료는 없어요. 수수료는 카드 결제 수수료까지 포함한 금액이고, 손님이 맡김으로 결제할 때만 붙어요.</Note>
     </Screen>
   );
 }

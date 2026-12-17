@@ -29,7 +29,7 @@ export default function ShopBiz() {
       footer={
         <>
           <Btn label="등록 마치기" onPress={save} busy={busy} />
-          <Note>입점비·월 사용료는 없어요. 맡김으로 결제된 금액에서만 수수료(기본 2.5%)를 받아요.</Note>
+          <Note>입점비·월 사용료는 없어요. 맡김으로 결제된 금액에서만 수수료(기본 5%, 카드 수수료 포함)를 받아요.</Note>
         </>
       }>
       <Steps now={2} />

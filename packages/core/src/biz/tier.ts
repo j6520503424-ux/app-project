@@ -1,5 +1,6 @@
 /**
- * 사장님 등급. 처음엔 2.5%, 단골을 모을수록 내려간다.
+ * 사장님 등급. 수수료는 카드 결제 수수료(결제대행사)까지 포함한 값이다. 처음엔 5%, 단골을 모을수록 내려간다.
+ * 카드 수수료는 맡김이 이 안에서 낸다 (카드 요율이 낮을 때 남는 차액은 맡김 몫).
  * 단골 = 가게 QR이나 맡김 링크로 연결된 손님 수, 후기 = 맡김 결제 뒤 남긴 후기 수.
  */
 export type TierId = 'basic' | 'silver' | 'gold';
@@ -18,9 +19,9 @@ export type Tier = {
 export const PAYOUT_TEXT = '2주에 한 번 정산 (격주 수요일)';
 
 export const TIERS: Tier[] = [
-  { id: 'basic', name: '기본', rate: 0.025, regulars: 0, reviews: 0, payoutText: PAYOUT_TEXT, perk: '입점비·월 사용료 없음' },
-  { id: 'silver', name: '실버', rate: 0.02, regulars: 10, reviews: 0, payoutText: PAYOUT_TEXT, perk: '수수료 2.0%' },
-  { id: 'gold', name: '골드', rate: 0.015, regulars: 30, reviews: 20, payoutText: PAYOUT_TEXT, perk: '수수료 1.5% · 동네 목록 위쪽 노출 · 맡김 인증 배지' },
+  { id: 'basic', name: '기본', rate: 0.05, regulars: 0, reviews: 0, payoutText: PAYOUT_TEXT, perk: '입점비·월 사용료 없음 · 카드 수수료 포함' },
+  { id: 'silver', name: '실버', rate: 0.045, regulars: 10, reviews: 0, payoutText: PAYOUT_TEXT, perk: '수수료 4.5% (카드 수수료 포함)' },
+  { id: 'gold', name: '골드', rate: 0.04, regulars: 30, reviews: 20, payoutText: PAYOUT_TEXT, perk: '수수료 4.0% (카드 수수료 포함) · 동네 목록 위쪽 노출 · 맡김 인증 배지' },
 ];
 
 export type ShopStats = { regulars: number; reviews: number };
