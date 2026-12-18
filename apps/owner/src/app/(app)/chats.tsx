@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { chatUnread, clock, colors as C, dateLabel, Note, Screen, useChat, useWide, ymd } from '@matgim/core';
+import { chatUnread, chatUnreadCount, clock, colors as C, dateLabel, Note, Screen, useChat, useWide, ymd } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -31,13 +31,14 @@ export default function Chats() {
         <View>
           {list.map((t) => {
             const fresh = chatUnread(t, 'owner');
+            const n = chatUnreadCount(t, 'owner');
             return (
               <Pressable
                 key={t.id}
                 onPress={() => router.push({ pathname: '/chat/[id]', params: { id: t.id } })}
                 style={({ pressed }) => [s.row, fresh && s.rowNew, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
-                accessibilityLabel={`${t.who}${fresh ? ' 답할 문의' : ''}: ${t.lastText}`}>
+                accessibilityLabel={`${t.who}${fresh ? ` 답할 문의, 안 읽은 글 ${n}개` : ''}: ${t.lastText}`}>
                 <View style={s.av}>
                   <Ionicons name="person" size={20} color={C.accText} />
                 </View>
@@ -56,6 +57,11 @@ export default function Chats() {
                     {fresh ? (
                       <View style={s.tag}>
                         <Text style={s.tagT}>답하기</Text>
+                      </View>
+                    ) : null}
+                    {n ? (
+                      <View style={s.badge}>
+                        <Text style={s.badgeT}>{n > 99 ? '99+' : n}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -87,6 +93,8 @@ const s = StyleSheet.create({
   tabTOn: { color: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 10, borderRadius: 14 },
   rowNew: { backgroundColor: '#fff8f3' },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: '#e03131', alignItems: 'center', justifyContent: 'center' },
+  badgeT: { color: '#fff', fontSize: 12, fontWeight: '800' },
   av: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.accSoft, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, fontSize: 15, fontWeight: '800', color: C.ink },

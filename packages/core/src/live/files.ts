@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  *  - 공개 버킷(shop-public, review-photos): 공개 주소
  *  - 비공개 버킷(job-photos, owner-docs): 하루짜리 서명 주소 (만료 전에 다시 받는다)
  */
-export type Bucket = 'shop-public' | 'review-photos' | 'job-photos' | 'owner-docs' | 'quote-photos';
+export type Bucket = 'shop-public' | 'review-photos' | 'job-photos' | 'owner-docs' | 'quote-photos' | 'chat-photos';
 const PUBLIC: Bucket[] = ['shop-public', 'review-photos'];
 const DAY = 86400;
 

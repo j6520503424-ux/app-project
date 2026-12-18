@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ChatRoom, colors as C, formatTel, useChat, useMarket } from '@matgim/core';
+import { ChatRoom, colors as C, formatTel, useChat, useMarket, withDefaults } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { callShop } from '@/features/notify';
+import { pickPhotos } from '@/features/photos';
 
 /** 가게에 문의: 가게와 나의 1:1 대화. 처음 보내면 대화가 생긴다. */
 export default function ShopChat() {
@@ -20,7 +21,9 @@ export default function ShopChat() {
       title={name}
       sub="가게가 답하면 알림으로 알려 드려요"
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/chats'))}
-      send={(body) => (t ? chat.ask(t.shopId, name, body) : chat.ask(shopId, name, body))}
+      other={{ name, logo: m ? withDefaults(m.shop.profile).logoUri : undefined }}
+      send={(body, photo) => chat.ask(t?.shopId ?? shopId, name, body, photo)}
+      pickPhoto={async () => (await pickPhotos('library', false))[0]}
       placeholder={`${name}에 물어보기`}
       right={
         m?.shop.phone ? (

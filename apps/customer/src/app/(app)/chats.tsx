@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { chatUnread, clock, colors as C, dateLabel, Screen, useChat, useMarket, withDefaults, ymd } from '@matgim/core';
+import { chatUnreadCount, clock, colors as C, dateLabel, Screen, useChat, useMarket, withDefaults, ymd } from '@matgim/core';
 import { router } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -18,14 +18,14 @@ export default function Chats() {
           {chat.threads.map((t) => {
             const m = shopOf(t.shopId);
             const logo = m ? withDefaults(m.shop.profile).logoUri : undefined;
-            const fresh = chatUnread(t, 'customer');
+            const fresh = chatUnreadCount(t, 'customer');
             return (
               <Pressable
                 key={t.id}
                 onPress={() => router.push({ pathname: '/chat/[shop]', params: { shop: t.shopId } })}
                 style={({ pressed }) => [s.row, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
-                accessibilityLabel={`${t.shopName}${fresh ? ' 새 답 있음' : ''}: ${t.lastText}`}>
+                accessibilityLabel={`${t.shopName}${fresh ? ` 안 읽은 글 ${fresh}개` : ''}: ${t.lastText}`}>
                 <View style={s.logo}>{logo ? <Image source={{ uri: logo }} style={s.logoImg} /> : <Text style={s.logoT}>{t.shopName.slice(0, 1)}</Text>}</View>
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                   <View style={s.top}>
@@ -35,11 +35,15 @@ export default function Chats() {
                     <Text style={s.at}>{when(t.lastAt)}</Text>
                   </View>
                   <View style={s.top}>
-                    <Text style={[s.last, fresh && s.lastNew]} numberOfLines={1}>
+                    <Text style={[s.last, fresh > 0 && s.lastNew]} numberOfLines={1}>
                       {t.lastFrom === 'customer' ? '나: ' : ''}
                       {t.blockedBy ? '대화가 막혀 있어요' : t.lastText}
                     </Text>
-                    {fresh ? <View style={s.dot} /> : null}
+                    {fresh ? (
+                      <View style={s.badge}>
+                        <Text style={s.badgeT}>{fresh > 99 ? '99+' : fresh}</Text>
+                      </View>
+                    ) : null}
                   </View>
                 </View>
               </Pressable>
@@ -67,7 +71,8 @@ const s = StyleSheet.create({
   at: { fontSize: 12, color: C.mut },
   last: { flex: 1, fontSize: 14, color: C.mut },
   lastNew: { color: C.ink, fontWeight: '600' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#e03131' },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: '#e03131', alignItems: 'center', justifyContent: 'center' },
+  badgeT: { color: '#fff', fontSize: 12, fontWeight: '800' },
   note: { flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   noteT: { fontSize: 12, color: C.mut },
 });
