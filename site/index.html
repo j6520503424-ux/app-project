@@ -122,6 +122,45 @@
   .bar .btn { width: 100%; }
   .bar.hide { transform: translateY(110%); }
 
+  /* 짧은 신청 (첫 화면·아래 창) */
+  .quick { background: #fff; border: 1px solid #ffd6c4; border-radius: 18px; padding: 18px; box-shadow: 0 10px 30px rgba(255,90,31,.08); max-width: 520px; }
+  .quick .qh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 800; margin: 0 0 10px; }
+  .quick .qh span { font-size: 13px; font-weight: 600; color: var(--ink3); }
+  .perks { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+  .perks li { position: relative; padding-left: 24px; font-size: 14.5px; color: var(--ink2); }
+  .perks li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-d); font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+  .perks b { color: var(--ink); }
+  .quick .qrow { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; }
+  .quick .agree { margin-top: 10px; padding: 10px 12px; font-size: 13px; }
+  .quick .agree input { width: 18px; height: 18px; }
+  .quick .btn { width: 100%; margin-top: 10px; height: 52px; font-size: 17px; }
+  .quick .msg { margin-top: 8px; min-height: 0; }
+  .quick .qmore { display: block; text-align: center; margin-top: 8px; font-size: 13.5px; color: var(--ink3); }
+  .quick .qdone { text-align: center; padding: 6px 0 2px; }
+  .quick .qdone .ok { width: 48px; height: 48px; border-radius: 50%; background: #e7f6ee; color: var(--ok); display: grid; place-items: center; font-size: 24px; margin: 0 auto 10px; }
+  .quick .qdone b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .quick .qdone p { margin: 0; color: var(--ink2); font-size: 14.5px; }
+  .apply .perks { margin: -12px 0 24px; }
+  .bar { display: flex; align-items: center; gap: 12px; }
+  .bar .bt { flex: none; font-size: 13px; line-height: 1.35; color: var(--ink2); }
+  .bar .bt b { display: block; color: var(--ink); font-size: 14px; }
+  .bar .btn { flex: 1; width: auto; }
+  @media (max-width: 759px) {
+    .hero { padding: 20px 0 32px; }
+    h1 { font-size: 30px; margin: 10px 0 8px; }
+    .lead { font-size: 15.5px; margin-bottom: 14px; }
+    .chips { gap: 6px; margin-bottom: 16px; }
+    .chips li { font-size: 13px; padding: 6px 10px; }
+  }
+  .sheet { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; }
+  .sheet[hidden] { display: none; }
+  .sheet .bg { position: absolute; inset: 0; background: rgba(23,25,28,.45); }
+  .sheet .box { position: relative; width: 100%; background: #fff; border-radius: 20px 20px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); animation: up .22s ease-out; }
+  .sheet .quick { border: 0; box-shadow: none; padding: 0; max-width: none; }
+  .sheet .x { position: absolute; right: 10px; top: 8px; width: 40px; height: 40px; border: 0; background: none; font-size: 26px; color: var(--ink3); cursor: pointer; }
+  .sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: #dfe2e6; margin: 0 auto 12px; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
   mark { background: none; color: var(--brand); box-shadow: inset 0 -0.36em 0 #ffe1d3; padding: 0 2px; }
   h1 mark { background: var(--brand); color: #fff; box-shadow: none; border-radius: 8px; padding: 0 8px; }
   .shot { position: relative; width: 100%; max-width: 400px; margin: 0 auto; }
@@ -212,7 +251,7 @@
     <a class="logo" href="#"><img src="img/logo-owner.svg" alt="맡김 사장님" height="30"></a>
     <div class="topR">
       <a class="pc" href="/owner/">사장님 PC 접속</a>
-      <a class="btn sm" href="#apply" data-go>사전 입점 신청</a>
+      <a class="btn sm" href="#apply" data-go data-quick>사전 입점 신청</a>
     </div>
   </div>
 </header>
@@ -230,10 +269,22 @@
         <li>결제된 건만 수수료 <b>5%</b> (카드 수수료 포함)</li>
         <li><b>격주 수요일</b> 정산</li>
       </ul>
-      <div class="cta">
-        <a class="btn" href="#apply" data-go>사전 입점 신청하기</a>
-        <span>1분이면 돼요 · 신청은 무료예요</span>
-      </div>
+      <form class="quick" id="qf1" novalidate>
+        <p class="qh">무료 사전 신청 <span>30초 · 계약 아님</span></p>
+        <ul class="perks">
+          <li><b>가게 등록·가격표 정리</b>는 맡김이 대신 해 드려요</li>
+          <li>손님 앱이 열리는 날부터 <b>가게가 바로 보여요</b></li>
+          <li>신청만으로는 비용도 계약도 생기지 않아요</li>
+        </ul>
+        <div class="qrow">
+          <select class="qi" aria-label="업종" required><option value="">업종 고르기</option></select>
+          <input class="qp" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="휴대폰 번호" aria-label="휴대폰 번호" required>
+        </div>
+        <label class="agree"><input class="qa" type="checkbox" required><span>입점 안내 연락을 위한 <a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의해요. (업종·휴대폰 번호, 안내가 끝나면 지워요)</span></label>
+        <button class="btn" type="submit">신청하기</button>
+        <p class="msg" role="status" aria-live="polite"></p>
+        <a class="qmore" href="#apply" data-go>가게 이름·궁금한 점까지 남기기</a>
+      </form>
     </div>
     <div class="shot" aria-label="세차장, 애견미용, 휴대폰 수리 가게에 새 예약 알림이 오는 모습">
       <div class="pics">
@@ -363,7 +414,12 @@
   <div class="wrap apply">
     <div>
       <h2>사전 입점 신청</h2>
-      <p class="sub">남겨 주시면 출시 전에 먼저 연락드려 가게 등록을 도와드릴게요. 신청만으로 비용이 생기거나 계약이 되지 않아요.</p>
+      <p class="sub">남겨 주시면 출시 전에 먼저 연락드릴게요.</p>
+      <ul class="perks">
+        <li><b>가게 등록·가격표 정리</b>는 맡김이 대신 해 드려요. 메뉴와 사진만 보내 주세요</li>
+        <li>손님 앱이 열리는 날부터 <b>가게가 바로 보여요</b></li>
+        <li>신청만으로는 비용도 계약도 생기지 않아요</li>
+      </ul>
       <div class="faq">
         <details><summary>언제부터 쓸 수 있나요?</summary><p>결제·문자 연결을 마치는 대로 신청하신 순서대로 연락드려요.</p></details>
         <details><summary>손님도 앱을 깔아야 하나요?</summary><p>손님은 맡김 앱이나 웹에서 예약·동의·결제를 해요. 예약 없이 온 손님은 가게 QR을 찍어 바로 접수돼요. 폰이 없는 손님만 사장님이 번호를 넣어요.</p></details>
@@ -440,7 +496,7 @@
   <div class="wrap">
     <h2>작업은 사장님이,<br>예약·동의·결제는 <mark>맡김이</mark></h2>
     <p>입점비 0원 · 월 사용료 0원 · 결제된 건만 수수료 5% (카드 수수료 포함)</p>
-    <a class="btn" href="#apply" data-go>사전 입점 신청하기</a>
+    <a class="btn" href="#apply" data-go data-quick>사전 입점 신청하기</a>
   </div>
 </section>
 </main>
@@ -452,7 +508,30 @@
   </div>
 </footer>
 
-<div class="bar" id="bar"><a class="btn" href="#apply" data-go>사전 입점 신청하기</a></div>
+<div class="bar hide" id="bar"><span class="bt"><b>무료 사전 신청</b>등록은 맡김이 대신</span><button class="btn" type="button" id="barBtn">30초 신청하기</button></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="bg" data-close></div>
+  <div class="box" role="dialog" aria-modal="true" aria-label="사전 입점 신청">
+    <div class="grab"></div>
+    <button class="x" type="button" data-close aria-label="닫기">×</button>
+    <form class="quick" id="qf2" novalidate>
+        <p class="qh">무료 사전 신청 <span>30초 · 계약 아님</span></p>
+        <ul class="perks">
+          <li><b>가게 등록·가격표 정리</b>는 맡김이 대신 해 드려요</li>
+          <li>손님 앱이 열리는 날부터 <b>가게가 바로 보여요</b></li>
+          <li>신청만으로는 비용도 계약도 생기지 않아요</li>
+        </ul>
+        <div class="qrow">
+          <select class="qi" aria-label="업종" required><option value="">업종 고르기</option></select>
+          <input class="qp" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="휴대폰 번호" aria-label="휴대폰 번호" required>
+        </div>
+        <label class="agree"><input class="qa" type="checkbox" required><span>입점 안내 연락을 위한 <a href="privacy.html" target="_blank" rel="noopener">개인정보 수집·이용</a>에 동의해요. (업종·휴대폰 번호, 안내가 끝나면 지워요)</span></label>
+        <button class="btn" type="submit">신청하기</button>
+        <p class="msg" role="status" aria-live="polite"></p>
+        <a class="qmore" href="#apply" data-go>가게 이름·궁금한 점까지 남기기</a>
+      </form>
+  </div>
+</div>
 
 <script>
   // ── 설정: 여기만 고치면 돼요 ────────────────────────────────
@@ -472,23 +551,89 @@
     // 방문 집계 (개인정보 없이: track.js 참고)
     if (window.matgimTrack) matgimTrack('view', '/', src);
 
-    // 아래쪽 고정 버튼: 신청서가 보이면 숨김
-    var bar = document.getElementById('bar'), apply = document.getElementById('apply');
+    // 아래쪽 고정 버튼: 첫 화면 신청서나 자세한 신청서가 보이면 숨김
+    var bar = document.getElementById('bar'), apply = document.getElementById('apply'), qf1 = document.getElementById('qf1');
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) { bar.classList.toggle('hide', es[0].isIntersecting); }, { threshold: 0.05 }).observe(apply);
-    }
+      var seen = new Map();
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (x) { seen.set(x.target, x.isIntersecting); });
+        bar.classList.toggle('hide', Array.from(seen.values()).some(Boolean));
+      }, { threshold: 0.05 });
+      io.observe(apply); io.observe(qf1);
+    } else bar.classList.remove('hide');
+
+    // 아래 신청 창
+    var sheet = document.getElementById('sheet');
+    function openSheet() { sheet.hidden = false; document.body.style.overflow = 'hidden'; var s = sheet.querySelector('.qi'); if (s && !s.value) s.focus({ preventScroll: true }); }
+    function closeSheet() { sheet.hidden = true; document.body.style.overflow = ''; }
+    document.getElementById('barBtn').addEventListener('click', openSheet);
+    sheet.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', closeSheet); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
     document.querySelectorAll('[data-go]').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();
+        if (a.hasAttribute('data-quick') && window.innerWidth < 760 && !document.querySelector('.qdone')) return openSheet();
+        if (!sheet.hidden) closeSheet();
         apply.scrollIntoView({ behavior: 'smooth' });
         setTimeout(function () { document.getElementById('shop').focus({ preventScroll: true }); }, 450);
       });
     });
 
+    function dashes(el) {
+      el.addEventListener('input', function () {
+        var d = el.value.replace(/\D/g, '').slice(0, 11);
+        el.value = d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + '-' + d.slice(3) : d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4);
+      });
+    }
     var phone = document.getElementById('phone');
-    phone.addEventListener('input', function () {
-      var d = phone.value.replace(/\D/g, '').slice(0, 11);
-      phone.value = d.length < 4 ? d : d.length < 8 ? d.slice(0, 3) + '-' + d.slice(3) : d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(-4);
+    dashes(phone);
+
+    function preRegister(body) {
+      return fetch(CONFIG.supabaseUrl + '/rest/v1/rpc/pre_register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: CONFIG.publishableKey, Authorization: 'Bearer ' + CONFIG.publishableKey },
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (b) {
+          if (!r.ok) throw new Error((b && b.message) || '');
+          return b;
+        });
+      });
+    }
+    function leadDone() {
+      if (window.gtag) gtag('event', 'generate_lead', { source: src });
+      if (window.fbq) fbq('track', 'Lead');
+    }
+
+    // 짧은 신청: 업종 + 휴대폰 번호만. 가게 이름·지역은 연락드릴 때 여쭤봐요.
+    var opts = document.getElementById('industry').innerHTML.replace('<option value="">고르기</option>', '');
+    var quicks = document.querySelectorAll('form.quick');
+    quicks.forEach(function (q) {
+      var ind = q.querySelector('.qi'), ph = q.querySelector('.qp'), ag = q.querySelector('.qa'), bt = q.querySelector('button[type=submit]'), m = q.querySelector('.msg');
+      ind.insertAdjacentHTML('beforeend', opts);
+      dashes(ph);
+      q.addEventListener('focusin', function () { if (window.matgimTrack) matgimTrack('form', '/', src); });
+      function bad(t, el) { m.className = 'msg err'; m.textContent = t; if (el) el.focus(); }
+      q.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var digits = ph.value.replace(/\D/g, '');
+        if (!ind.value) return bad('업종을 골라 주세요.', ind);
+        if (!/^01[016789]\d{7,8}$/.test(digits)) return bad('휴대폰 번호를 확인해 주세요.', ph);
+        if (!ag.checked) return bad('개인정보 수집·이용에 동의해 주세요.', ag);
+        bt.disabled = true; bt.textContent = '보내는 중…'; m.className = 'msg'; m.textContent = '';
+        preRegister({
+          p_shop: '(짧은 신청)', p_industry: ind.value, p_region: '(연락 때 확인)',
+          p_phone: digits, p_name: '', p_memo: '짧은 신청: 가게 이름·지역은 연락 때 확인', p_source: src, p_agree: true
+        }).then(function () {
+          quicks.forEach(function (x) {
+            x.innerHTML = '<div class="qdone"><div class="ok">✓</div><b>신청됐어요</b><p>남겨 주신 번호로 먼저 연락드릴게요.<br>가게 이름과 지역은 그때 여쭤볼게요.</p></div>';
+          });
+          leadDone();
+        }).catch(function (x) {
+          var t = x && x.message;
+          bad(/[가-힣]/.test(t || '') ? t : '보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+        }).finally(function () { bt.disabled = false; bt.textContent = '신청하기'; });
+      });
     });
 
     var f = document.getElementById('f'), msg = document.getElementById('msg'), send = document.getElementById('send');
@@ -506,24 +651,14 @@
       if (!document.getElementById('agree').checked) return err('개인정보 수집·이용에 동의해 주세요.', document.getElementById('agree'));
 
       send.disabled = true; send.textContent = '보내는 중…'; msg.className = 'msg'; msg.textContent = '';
-      fetch(CONFIG.supabaseUrl + '/rest/v1/rpc/pre_register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: CONFIG.publishableKey, Authorization: 'Bearer ' + CONFIG.publishableKey },
-        body: JSON.stringify({
-          p_shop: v('shop'), p_industry: v('industry'), p_region: (v('sido') + ' ' + v('gu')).trim(),
-          p_phone: digits, p_name: v('name'), p_memo: v('memo'), p_source: src, p_agree: true
-        })
-      }).then(function (r) {
-        return r.json().catch(function () { return null; }).then(function (b) {
-          if (!r.ok) throw new Error((b && b.message) || '');
-          return b;
-        });
+      preRegister({
+        p_shop: v('shop'), p_industry: v('industry'), p_region: (v('sido') + ' ' + v('gu')).trim(),
+        p_phone: digits, p_name: v('name'), p_memo: v('memo'), p_source: src, p_agree: true
       }).then(function (b) {
         f.hidden = true;
         document.getElementById('done').hidden = false;
         if (b === 'updated') document.getElementById('doneT').textContent = '신청 내용을 고쳤어요';
-        if (window.gtag) gtag('event', 'generate_lead', { source: src });
-        if (window.fbq) fbq('track', 'Lead');
+        leadDone();
       }).catch(function (x) {
         var m = x && x.message;
         err(/[가-힣]/.test(m || '') ? m : '보내지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
