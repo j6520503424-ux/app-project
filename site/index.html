@@ -144,6 +144,20 @@
   .perks li.fd b { color: var(--brand-d); }
   .fleft { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--brand-d); background: var(--brand-soft); border-radius: 20px; padding: 1px 8px; }
   .fleft:empty { display: none; }
+  /* 신청 완료: 창립 가게 번호표 (번호는 확인 전화 때 알려 드림) */
+  .tkt-wrap { width: 236px; height: 214px; margin: 2px auto 14px; overflow: hidden; position: relative; }
+  .tkt-wrap::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12px; border-radius: 8px; background: var(--ink); z-index: 2; }
+  .tkt { position: absolute; left: 14px; right: 14px; top: 6px; background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 16px 16px; box-shadow: 0 10px 24px rgba(23,25,28,.10); padding: 18px 14px 14px; text-align: center; animation: tktOut .9s cubic-bezier(.2,.8,.2,1) both .15s; }
+  .tkt::before, .tkt::after { content: ''; position: absolute; top: 118px; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid var(--line); }
+  .tkt::before { left: -10px; } .tkt::after { right: -10px; }
+  .tkt .k { font-size: 12.5px; font-weight: 700; color: var(--ink3); }
+  .tkt .no { font-size: 50px; font-weight: 800; letter-spacing: -2px; line-height: 1.05; margin-top: 2px; color: var(--ink); }
+  .tkt .no small { font-size: 20px; letter-spacing: 0; margin-left: 2px; }
+  .tkt .in { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 800; color: #fff; background: var(--brand); border-radius: 20px; padding: 3px 12px; }
+  .tkt .cut { border-top: 2px dashed #dcdfe3; margin: 14px -14px 10px; }
+  .tkt .ft { font-size: 14px; font-weight: 800; color: var(--brand-d); }
+  @keyframes tktOut { from { transform: translateY(-100%); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .tkt { animation: none; } }
   .bar { display: flex; align-items: center; gap: 12px; }
   .bar .bt { flex: none; font-size: 13px; line-height: 1.35; color: var(--ink2); }
   .bar .bt b { display: block; color: var(--ink); font-size: 14px; }
@@ -493,9 +507,9 @@
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
       </form>
       <div class="done" id="done" hidden>
-        <div class="ok">✓</div>
+        <div id="doneTk"></div>
         <h3 id="doneT">신청됐어요</h3>
-        <p>출시 전에 남겨 주신 번호로 먼저 연락드릴게요.<br>창립 가게 자리는 연락드릴 때 알려 드려요.</p>
+        <p id="doneP">출시 전에 남겨 주신 번호로 먼저 연락드릴게요.<br>창립 가게 자리는 연락드릴 때 알려 드려요.</p>
       </div>
     </div>
   </div>
@@ -634,6 +648,24 @@
       all.forEach(function (x) { x.textContent = t; });
       return el;
     }
+    // 신청 완료 모양: 창립 자리가 남은 업종이면 번호표(번호는 ??). 몇 호인지는 확인 전화 때 알려 드린다.
+    // (신청 결과는 누가 어떤 번호를 넣어도 똑같이 'ok' 라서, 화면에 번호를 보여 주지 않는다)
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    function doneLook(ind) {
+      var left = founding && ind && ind !== '그 밖의 업종' ? founding.cap - ((founding.taken || {})[ind] || 0) : null;
+      if (ind && ind !== '그 밖의 업종' && left !== 0) {
+        return {
+          tk: '<div class="tkt-wrap" aria-hidden="true"><div class="tkt"><div class="k">맡김 창립 가게</div><div class="no">??<small>호</small></div><div class="in">' + esc(ind) + '</div><div class="cut"></div><div class="ft">번호표 접수됐어요</div></div></div>',
+          title: '번호표 접수됐어요 🎫',
+          text: '신청한 순서대로 번호가 정해져요.<br>남은 자리 안에 들었는지, 몇 호인지는<br>확인 전화 때 알려 드릴게요.'
+        };
+      }
+      return {
+        tk: '<div class="ok">✓</div>', title: '신청됐어요',
+        text: ind === '그 밖의 업종' ? '남겨 주신 번호로 먼저 연락드릴게요.<br>업종이 정해지면 창립 가게 자리도 따로 알려 드려요.'
+          : '남겨 주신 번호로 먼저 연락드릴게요.<br>이 업종 창립 자리는 다 찼지만, 다른 혜택은 연락드릴 때 안내할게요.'
+      };
+    }
     // 짧은 신청: 업종 + 휴대폰 번호만. 가게 이름·지역은 연락드릴 때 여쭤봐요.
     var opts = document.getElementById('industry').innerHTML.replace('<option value="">고르기</option>', '');
     var quicks = document.querySelectorAll('form.quick');
@@ -655,8 +687,9 @@
           p_shop: '(짧은 신청)', p_industry: ind.value, p_region: '(연락 때 확인)',
           p_phone: digits, p_name: '', p_memo: '짧은 신청: 가게 이름·지역은 연락 때 확인', p_source: src, p_agree: true
         }).then(function () {
+          var d = doneLook(ind.value);
           quicks.forEach(function (x) {
-            x.innerHTML = '<div class="qdone"><div class="ok">✓</div><b>신청됐어요</b><p>남겨 주신 번호로 먼저 연락드릴게요.<br>가게 이름과 지역은 그때 여쭤볼게요.<br>창립 가게 자리는 연락드릴 때 알려 드려요.</p></div>';
+            x.innerHTML = '<div class="qdone">' + d.tk + '<b>' + d.title + '</b><p>' + d.text + '<br>가게 이름과 지역은 그때 여쭤볼게요.</p></div>';
           });
           leadDone();
         }).catch(function (x) {
@@ -687,6 +720,10 @@
         p_phone: digits, p_name: v('name'), p_memo: v('memo'), p_source: src, p_agree: true
       }).then(function (b) {
         f.hidden = true;
+        var d = doneLook(v('industry'));
+        document.getElementById('doneTk').innerHTML = d.tk;
+        document.getElementById('doneT').textContent = d.title;
+        document.getElementById('doneP').innerHTML = d.text;
         document.getElementById('done').hidden = false;
         if (b === 'updated') document.getElementById('doneT').textContent = '신청 내용을 고쳤어요';
         leadDone();
