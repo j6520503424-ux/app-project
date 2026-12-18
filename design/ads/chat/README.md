@@ -1,0 +1,7 @@
+# 메신저 대화 광고 (matgim-chat-9x16.mp4 / matgim-chat-4x5.mp4)
+
+- 9:16 은 키보드가 올라온 화면, 4:5 는 키보드 없이 입력창만.
+- 다시 만들기: 이 폴더에 Pretendard-Medium/Bold/ExtraBold.otf 를 두고
+  `node render.js <프레임폴더> 1920` (또는 1350) → ffmpeg 로 30fps 인코딩.
+- 1월 18일 마감이 지나면 이 영상은 내려야 함 (사전 신청 혜택 문구).
+- 메신저 회사 로고·이름은 넣지 않음.
