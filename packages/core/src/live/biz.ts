@@ -273,10 +273,10 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
     async stats(shopId) {
       const rows = check(await sb.rpc('shop_stats', { p_shop: shopId })) as { regulars: number; reviews: number }[];
       const st: ShopStats = rows?.[0] ?? { regulars: 0, reviews: 0 };
-      // 사전 신청 혜택 (15-사전신청혜택.sql 전이면 함수가 없어 그냥 넘어간다)
+      // 사전 신청 혜택·창립 가게 (15·16번 SQL 전이면 함수가 없거나 칸이 적어 그냥 넘어간다)
       const pr = await sb.rpc('shop_promo', { p_shop: shopId });
-      const p = (pr.data as { rate: number; until: string | null; why: string | null }[] | null)?.[0];
-      return p ? { ...st, promo: { rate: Number(p.rate), until: p.until ?? undefined, why: p.why ?? undefined } } : st;
+      const p = (pr.data as { rate: number; until: string | null; why: string | null; founding_no?: number | null; years?: number | null }[] | null)?.[0];
+      return p ? { ...st, promo: { rate: Number(p.rate), until: p.until ?? undefined, why: p.why ?? undefined, founding: p.founding_no ?? undefined, years: p.years ?? undefined } } : st;
     },
   };
 }

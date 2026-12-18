@@ -193,7 +193,7 @@ export function Dashboard() {
             {np.refunds ? <Text style={s.payS}>환불 {won(np.refunds)}을 뺀 금액</Text> : null}
             <View style={s.payHr} />
             <Text style={s.payS}>
-              {tier.promo ? `${tier.name} · 수수료 ${pct(tier.rate)} · ${promoLeft(tier.promo)}` : `${tier.name} 등급 · 수수료 ${pct(tier.rate)}`}
+              {tier.promo ? (tier.promo.founding ? `창립 가게 ${tier.promo.founding}호 · 맡김 수수료 0원 (카드 ${pct(tier.rate)}만) · ${promoLeft(tier.promo)}` : `${tier.name} · 수수료 ${pct(tier.rate)} · ${promoLeft(tier.promo)}`) : `${tier.name} 등급 · 수수료 ${pct(tier.rate)}`}
             </Text>
             {next && !tier.promo ? (
               <>

@@ -25,15 +25,18 @@ export const TIERS: Tier[] = [
 ];
 
 /** 사전 신청 혜택처럼 가게에 따로 붙은 요율. until: 끝나는 때 (첫 결제 + 1년, 아직 결제 전이면 없음) */
-export type Promo = { rate: number; until?: string; why?: string };
+export type Promo = { rate: number; until?: string; why?: string; founding?: number; years?: number };
 export type ShopStats = { regulars: number; reviews: number; promo?: Promo };
 
 /** 사전 신청 마감 · 혜택 (사이트·약관·DB 와 같은 값) */
 export const PREREG_PROMO = { rate: 0.04, deadline: '2027-01-18', years: 1 } as const;
 
+/** 창립 가게: 업종별 선착순 자리 · 맡김 몫 0원, 카드 수수료만 (DB founding_cap·founding_rate·founding_years 와 같은 값) */
+export const FOUNDING = { cap: 10, rate: 0.032, years: 1 } as const;
+
 /** "2028년 1월 5일까지" · 아직 결제 전이면 "첫 결제부터 1년" */
 export function promoLeft(p: Promo): string {
-  if (!p.until) return `첫 결제부터 ${PREREG_PROMO.years}년`;
+  if (!p.until) return `첫 결제부터 ${p.years ?? PREREG_PROMO.years}년`;
   const d = new Date(p.until);
   return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일까지`;
 }

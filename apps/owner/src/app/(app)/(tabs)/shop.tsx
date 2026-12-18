@@ -50,7 +50,14 @@ export default function MyShop() {
         <Text style={s.tierS}>{tier.payoutText}</Text>
         {tier.promo ? (
           <View style={s.promo}>
-            <Text style={s.promoT}>🎁 사전 신청 혜택 · 수수료 {pct(tier.promo.rate)} · {promoLeft(tier.promo)}</Text>
+            {tier.promo.founding ? (
+              <>
+                <Text style={s.promoT}>🏁 창립 가게 {tier.promo.founding}호 · 맡김 수수료 0원 · {promoLeft(tier.promo)}</Text>
+                <Text style={s.promoS}>카드 수수료 {pct(tier.promo.rate)}만 받아요. 맡김 몫은 받지 않아요.</Text>
+              </>
+            ) : (
+              <Text style={s.promoT}>🎁 사전 신청 혜택 · 수수료 {pct(tier.promo.rate)} · {promoLeft(tier.promo)}</Text>
+            )}
             <Text style={s.promoS}>혜택이 끝나면 아래 등급 요율이 적용돼요. 등급 요율이 더 낮아지면 그때부터 낮은 쪽으로 받아요.</Text>
           </View>
         ) : null}

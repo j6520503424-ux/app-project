@@ -141,6 +141,9 @@
   .quick .qdone b { display: block; font-size: 18px; margin-bottom: 4px; }
   .quick .qdone p { margin: 0; color: var(--ink2); font-size: 14.5px; }
   .apply .perks { margin: -12px 0 24px; }
+  .perks li.fd b { color: var(--brand-d); }
+  .fleft { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--brand-d); background: var(--brand-soft); border-radius: 20px; padding: 1px 8px; }
+  .fleft:empty { display: none; }
   .bar { display: flex; align-items: center; gap: 12px; }
   .bar .bt { flex: none; font-size: 13px; line-height: 1.35; color: var(--ink2); }
   .bar .bt b { display: block; color: var(--ink); font-size: 14px; }
@@ -272,7 +275,8 @@
       <form class="quick" id="qf1" novalidate>
         <p class="qh">무료 사전 신청 <span>30초 · 계약 아님</span></p>
         <ul class="perks">
-          <li><b>1월 18일까지 신청</b>하면 첫 결제부터 1년간 수수료 <b>4.0%</b> (기본 5.0%)</li>
+          <li class="fd"><b>업종별 선착순 10곳</b>은 1년간 <b>맡김 수수료 0원</b> (카드 수수료 3.2%만) <span class="fleft"></span></li>
+          <li>그 밖에도 <b>1월 18일까지 신청</b>하면 첫 결제부터 1년간 수수료 <b>4.0%</b> (기본 5.0%)</li>
           <li><b>가게 등록·가격표 정리</b>는 맡김이 대신 해 드려요</li>
           <li>손님 앱이 열리는 날부터 <b>가게가 바로 보여요</b></li>
           <li>신청만으로는 비용도 계약도 생기지 않아요</li>
@@ -417,7 +421,8 @@
       <h2>사전 입점 신청</h2>
       <p class="sub">남겨 주시면 출시 전에 먼저 연락드릴게요.</p>
       <ul class="perks">
-        <li><b>2027년 1월 18일까지 신청</b>하면 맡김 첫 결제부터 1년 동안 수수료 <b>4.0%</b> (기본 5.0%, 카드 수수료 포함)</li>
+        <li class="fd"><b>업종별 선착순 10곳은 창립 가게</b>: 맡김 첫 결제부터 1년 동안 <b>맡김 수수료 0원</b>, 카드 수수료 3.2%만 받아요 <span class="fleft"></span></li>
+        <li>그 밖에도 <b>2027년 1월 18일까지 신청</b>하면 맡김 첫 결제부터 1년 동안 수수료 <b>4.0%</b> (기본 5.0%, 카드 수수료 포함)</li>
         <li><b>가게 등록·가격표 정리</b>는 맡김이 대신 해 드려요. 메뉴와 사진만 보내 주세요</li>
         <li>손님 앱이 열리는 날부터 <b>가게가 바로 보여요</b></li>
         <li>신청만으로는 비용도 계약도 생기지 않아요</li>
@@ -426,6 +431,7 @@
         <details><summary>언제부터 쓸 수 있나요?</summary><p>결제·문자 연결을 마치는 대로 신청하신 순서대로 연락드려요.</p></details>
         <details><summary>손님도 앱을 깔아야 하나요?</summary><p>손님은 맡김 앱이나 웹에서 예약·동의·결제를 해요. 예약 없이 온 손님은 가게 QR을 찍어 바로 접수돼요. 폰이 없는 손님만 사장님이 번호를 넣어요.</p></details>
         <details><summary>지금 쓰는 예약 방법과 같이 써도 되나요?</summary><p>네. 맡김 예약은 사장님이 막아 둔 시간과 겹치지 않게만 받아요. 다른 곳에서 받은 예약 시간은 앱에서 막아 두시면 돼요.</p></details>
+        <details><summary>창립 가게는 뭔가요?</summary><p>업종마다 먼저 신청한 10곳은 맡김 첫 결제부터 1년 동안 맡김 몫 수수료를 받지 않아요. 카드 결제 수수료(결제대행사) 3.2%만 받아요. 신청한 순서대로 자리가 정해지고, 신청한 휴대폰 번호로 가게를 등록하면 자동으로 붙어요. 사업자 확인이 안 되거나 실제로 영업하지 않는 가게는 자리가 다음 신청으로 넘어가요. 업종을 고르면 남은 자리가 보여요.</p></details>
         <details><summary>사전 신청 혜택은 어떻게 받나요?</summary><p>2027년 1월 18일까지 신청한 휴대폰 번호로 가게를 등록하면 자동으로 붙어요. 맡김에서 첫 결제를 받은 날부터 1년 동안 수수료가 4.0%(카드 수수료 포함)예요. 1년이 지나면 그때 등급 수수료(5.0%·4.5%·4.0%)가 적용돼요.</p></details>
         <details><summary>수수료 말고 다른 비용이 있나요?</summary><p>입점비와 월 사용료는 없어요. 손님이 맡김으로 결제한 건에서 등급별 수수료(5.0%·4.5%·4.0%)만 받아요. 카드 결제 수수료(결제대행사)도 이 안에 들어 있어서 따로 빠지는 돈이 없어요.</p></details>
         <details><summary>손님이 환불을 요청하면요?</summary><p>사장님이 3일 안에 답해요. "무료로 다시 해 드릴게요", "원래 있던 상태예요", "요청대로 환불" 중 하나를 누르면 돼요. 3일 동안 답이 없으면 10만 원 이하는 요청대로 환불되고, 그보다 크면 맡김이 사진과 기록을 보고 정해요. 자세한 건 <a href="refund.html">취소·환불 규정</a>에 있어요.</p></details>
@@ -489,7 +495,7 @@
       <div class="done" id="done" hidden>
         <div class="ok">✓</div>
         <h3 id="doneT">신청됐어요</h3>
-        <p>출시 전에 남겨 주신 번호로 먼저 연락드릴게요.</p>
+        <p>출시 전에 남겨 주신 번호로 먼저 연락드릴게요.<br>창립 가게 자리는 연락드릴 때 알려 드려요.</p>
       </div>
     </div>
   </div>
@@ -520,7 +526,8 @@
     <form class="quick" id="qf2" novalidate>
         <p class="qh">무료 사전 신청 <span>30초 · 계약 아님</span></p>
         <ul class="perks">
-          <li><b>1월 18일까지 신청</b>하면 첫 결제부터 1년간 수수료 <b>4.0%</b> (기본 5.0%)</li>
+          <li class="fd"><b>업종별 선착순 10곳</b>은 1년간 <b>맡김 수수료 0원</b> (카드 수수료 3.2%만) <span class="fleft"></span></li>
+          <li>그 밖에도 <b>1월 18일까지 신청</b>하면 첫 결제부터 1년간 수수료 <b>4.0%</b> (기본 5.0%)</li>
           <li><b>가게 등록·가격표 정리</b>는 맡김이 대신 해 드려요</li>
           <li>손님 앱이 열리는 날부터 <b>가게가 바로 보여요</b></li>
           <li>신청만으로는 비용도 계약도 생기지 않아요</li>
@@ -609,12 +616,31 @@
       if (window.fbq) fbq('track', 'Lead');
     }
 
+    // 창립 가게 남은 자리 (업종별 선착순). 이름·번호는 오지 않고 업종별 찬 자리 수만 온다.
+    var founding = null;
+    fetch(CONFIG.supabaseUrl + '/rest/v1/rpc/founding_left', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CONFIG.publishableKey, Authorization: 'Bearer ' + CONFIG.publishableKey }, body: '{}'
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (b) { founding = b; }).catch(function () {});
+    function showLeft(form, ind) {
+      var el = form && form.querySelector('.fleft'), all = document.querySelectorAll('.fleft');
+      var t = '';
+      if (founding && ind) {
+        if (ind === '그 밖의 업종') t = '업종이 정해지면 따로 알려 드려요';
+        else {
+          var left = Math.max(0, founding.cap - ((founding.taken || {})[ind] || 0));
+          t = left > 0 ? ind + ' 남은 자리 ' + left + '곳' : ind + ' 창립 자리는 다 찼어요';
+        }
+      }
+      all.forEach(function (x) { x.textContent = t; });
+      return el;
+    }
     // 짧은 신청: 업종 + 휴대폰 번호만. 가게 이름·지역은 연락드릴 때 여쭤봐요.
     var opts = document.getElementById('industry').innerHTML.replace('<option value="">고르기</option>', '');
     var quicks = document.querySelectorAll('form.quick');
     quicks.forEach(function (q) {
       var ind = q.querySelector('.qi'), ph = q.querySelector('.qp'), ag = q.querySelector('.qa'), bt = q.querySelector('button[type=submit]'), m = q.querySelector('.msg');
       ind.insertAdjacentHTML('beforeend', opts);
+      ind.addEventListener('change', function () { showLeft(q, ind.value); });
       dashes(ph);
       q.addEventListener('focusin', function () { if (window.matgimTrack) matgimTrack('form', '/', src); });
       function bad(t, el) { m.className = 'msg err'; m.textContent = t; if (el) el.focus(); }
@@ -630,7 +656,7 @@
           p_phone: digits, p_name: '', p_memo: '짧은 신청: 가게 이름·지역은 연락 때 확인', p_source: src, p_agree: true
         }).then(function () {
           quicks.forEach(function (x) {
-            x.innerHTML = '<div class="qdone"><div class="ok">✓</div><b>신청됐어요</b><p>남겨 주신 번호로 먼저 연락드릴게요.<br>가게 이름과 지역은 그때 여쭤볼게요.</p></div>';
+            x.innerHTML = '<div class="qdone"><div class="ok">✓</div><b>신청됐어요</b><p>남겨 주신 번호로 먼저 연락드릴게요.<br>가게 이름과 지역은 그때 여쭤볼게요.<br>창립 가게 자리는 연락드릴 때 알려 드려요.</p></div>';
           });
           leadDone();
         }).catch(function (x) {
@@ -641,6 +667,7 @@
     });
 
     var f = document.getElementById('f'), msg = document.getElementById('msg'), send = document.getElementById('send');
+    document.getElementById('industry').addEventListener('change', function (e) { showLeft(null, e.target.value); });
     f.addEventListener('focusin', function () { if (window.matgimTrack) matgimTrack('form', '/', src); });
     function err(t, el) { msg.className = 'msg err'; msg.textContent = t; if (el) el.focus(); }
 

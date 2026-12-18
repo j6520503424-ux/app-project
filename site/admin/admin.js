@@ -563,7 +563,7 @@
     const sel = h('select', { class: 't', onchange: (e) => { preFilter = e.target.value; go('preregs'); } },
       h('option', { value: '', text: '전체' }), Object.entries(PRE).map(([v, t]) => h('option', { value: v, text: t })));
     sel.value = preFilter;
-    const box = h('div', null, head('입점 신청', 'matgim.app 신청서로 들어온 사장님이에요. 연락한 뒤 상태와 메모를 남겨 두세요. 1월 18일까지 신청한 가게는 같은 번호로 가게를 등록하면 수수료 혜택(첫 결제부터 1년 4.0%)이 자동으로 붙어요.'), h('div', { class: 'tools' }, sel,
+    const box = h('div', null, head('입점 신청', 'matgim.app 신청서로 들어온 사장님이에요. 연락한 뒤 상태와 메모를 남겨 두세요. 업종마다 먼저 신청한 10곳은 창립 가게(첫 결제부터 1년 맡김 수수료 0원, 카드 3.2%만), 그 밖에 1월 18일까지 신청한 가게는 첫 결제부터 1년 4.0%가 같은 번호로 가게를 등록하면 자동으로 붙어요. 가짜 신청이면 창립 자리를 빼세요. 빈 자리는 다음 신청에 넣을 수 있어요.'), h('div', { class: 'tools' }, sel,
       h('button', { class: 'btn', type: 'button', text: '전체 내려받기 (엑셀)', onclick: (e) => preregCsv(e.currentTarget) })));
     if (!rows.length) { box.appendChild(empty('신청이 없어요.')); return box; }
     const tb = h('tbody');
@@ -572,14 +572,15 @@
       st.value = r.status;
       const note = h('input', { class: 't', type: 'text', maxlength: 300, value: r.note || '', placeholder: '메모' });
       tb.appendChild(h('tr', null,
-        h('td', null, h('div', { text: day(r.created_at) }), Date.parse(r.created_at) < PROMO_DEADLINE ? h('div', { class: 'm', text: '1년 4.0% 대상' }) : null),
+        h('td', null, h('div', { text: day(r.created_at) }), r.founding_no ? h('div', { class: 'm', style: 'color:#e8541b;font-weight:700', text: '창립 ' + r.founding_no + '호' }) : Date.parse(r.created_at) < PROMO_DEADLINE ? h('div', { class: 'm', text: '1년 4.0% 대상' }) : null),
         h('td', null, h('b', { text: r.shop_name }), h('div', { class: 'm', text: r.owner_name || '' })),
         h('td', { text: r.industry + ' · ' + r.region }),
         h('td', { class: 'mono', text: r.phone }),
         h('td', { class: 'wrap', text: r.memo || '' }),
         h('td', { class: 'mono', text: r.source || '' }),
         h('td', null, h('div', { class: 'row' }, st, note,
-          h('button', { class: 'btn sm', type: 'button', text: '저장', onclick: (e) => act(e.currentTarget, 'admin_set_prereg', { p_id: r.id, p_status: st.value, p_note: note.value.trim() || null }, '저장했어요.') })))));
+          h('button', { class: 'btn sm', type: 'button', text: '저장', onclick: (e) => act(e.currentTarget, 'admin_set_prereg', { p_id: r.id, p_status: st.value, p_note: note.value.trim() || null }, '저장했어요.') }),
+          h('button', { class: 'btn sm', type: 'button', text: r.founding_no ? '창립 빼기' : '창립 넣기', onclick: (e) => act(e.currentTarget, 'admin_set_founding', { p_id: r.id, p_on: !r.founding_no }, r.founding_no ? '창립 자리를 뺐어요.' : '창립 자리를 넣었어요.') })))));
     }
     box.appendChild(h('div', { class: 'tbwrap' }, h('table', { class: 'tb' },
       h('thead', null, h('tr', null, ['신청일', '가게', '업종·지역', '연락처', '메모', '광고', '상태'].map((t) => h('th', { text: t })))), tb)));
@@ -943,7 +944,7 @@
 
   // 기록
   const ACTION = {
-    refund: '환불 결정', review_hide: '후기 가림', review_keep: '후기 그대로', prereg: '입점 신청 상태', account_ok: '계좌 확인', account_unverify: '계좌 확인 풀기',
+    refund: '환불 결정', review_hide: '후기 가림', review_keep: '후기 그대로', prereg: '입점 신청 상태', founding: '창립 자리', account_ok: '계좌 확인', account_unverify: '계좌 확인 풀기',
     payout_requested: '정산 보냄', payout_paid: '정산 입금됨', payout_failed: '정산 실패', payout_held: '정산 멈춤', payout_refill: '정산 계좌 다시 채움', member_lookup: '회원 조회', shop_locate: '가게 위치 찾기',
   };
   VIEWS.log = async () => {

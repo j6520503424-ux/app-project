@@ -13,7 +13,8 @@ with f(n, file, ok) as (values
   (12, '12-업종별-자리.sql',   exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'shops' and column_name = 'booking_seats')),
   (13, '13-견적.sql',          to_regclass('public.quotes') is not null and exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = 'delete_account_core')),
   (14, '14-완료예정.sql',      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'jobs' and column_name = 'ready_by')),
-  (15, '15-사전신청혜택.sql',  exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'shops' and column_name = 'promo_rate'))
+  (15, '15-사전신청혜택.sql',  exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'shops' and column_name = 'promo_rate')),
+  (16, '16-창립가게.sql',      exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'preregistrations' and column_name = 'founding_no'))
 )
 select n as 순서, file as 파일,
   case when ok then '✅ 됨'
