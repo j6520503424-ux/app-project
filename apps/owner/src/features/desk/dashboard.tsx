@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  BOOKING_LABEL, byTime, colors as C, DemoBadge, industryOf, maskKrPhone, nextPayout, nextTierOf, pct, pendingExtra, Pill, ratingText, replyLeft,
+  BOOKING_LABEL, byTime, colors as C, DemoBadge, industryOf, maskKrPhone, nextPayout, nextTierOf, pct, pendingExtra, promoLeft, Pill, ratingText, replyLeft,
   quoteView, reviewSummary, Screen, totalOf, useAuth, useBiz, visibleReviews, won, ymd, type Booking, type Job,
 } from '@matgim/core';
 import { router, type Href } from 'expo-router';
@@ -193,9 +193,9 @@ export function Dashboard() {
             {np.refunds ? <Text style={s.payS}>환불 {won(np.refunds)}을 뺀 금액</Text> : null}
             <View style={s.payHr} />
             <Text style={s.payS}>
-              {tier.name} 등급 · 수수료 {pct(tier.rate)}
+              {tier.promo ? `${tier.name} · 수수료 ${pct(tier.rate)} · ${promoLeft(tier.promo)}` : `${tier.name} 등급 · 수수료 ${pct(tier.rate)}`}
             </Text>
-            {next ? (
+            {next && !tier.promo ? (
               <>
                 <View style={s.meter}>
                   <View style={[s.meterOn, { width: `${Math.round(next.progress * 100)}%` }]} />

@@ -1,6 +1,7 @@
 import type { Booking } from '../biz/booking';
 import type { Review } from '../biz/reviews';
 import type { BizStore, Notes } from '../biz/store';
+import type { ShopStats } from '../biz/tier';
 import type { AddressHit, Job, Shop } from '../biz/types';
 import { newId, isUuid } from '../id';
 import { createFiles, kickNotify, kickRefund } from './files';
@@ -271,7 +272,11 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
 
     async stats(shopId) {
       const rows = check(await sb.rpc('shop_stats', { p_shop: shopId })) as { regulars: number; reviews: number }[];
-      return rows?.[0] ?? { regulars: 0, reviews: 0 };
+      const st: ShopStats = rows?.[0] ?? { regulars: 0, reviews: 0 };
+      // 사전 신청 혜택 (15-사전신청혜택.sql 전이면 함수가 없어 그냥 넘어간다)
+      const pr = await sb.rpc('shop_promo', { p_shop: shopId });
+      const p = (pr.data as { rate: number; until: string | null; why: string | null }[] | null)?.[0];
+      return p ? { ...st, promo: { rate: Number(p.rate), until: p.until ?? undefined, why: p.why ?? undefined } } : st;
     },
   };
 }

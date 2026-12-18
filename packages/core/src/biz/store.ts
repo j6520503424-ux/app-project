@@ -3,7 +3,7 @@ import { storage as AsyncStorage } from '../storage';
 import type { Booking } from './booking';
 import type { Quote, QuoteDraft } from './quote';
 import type { Review } from './reviews';
-import { statsOf } from './tier';
+import { statsOf, type ShopStats } from './tier';
 import type { IndustryId } from './industries';
 import type { AddressHit, Job, Shop } from './types';
 
@@ -40,7 +40,7 @@ export interface BizStore {
   quoteSend?(quoteId: string, d: QuoteDraft): Promise<number>;
   quoteClose?(quoteId: string, reason: string): Promise<void>;
   /** 가게 QR·링크로 연결된 손님 수, 후기 수 */
-  stats(shopId: string): Promise<{ regulars: number; reviews: number }>;
+  stats(shopId: string): Promise<ShopStats>;
   /** 실제 서버 저장소면 true: 결제·손님 답은 서버가 바꾸고, 앱은 refreshMs 마다 새로 불러온다 */
   live?: boolean;
   refreshMs?: number;

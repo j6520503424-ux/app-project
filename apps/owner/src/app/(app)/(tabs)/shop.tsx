@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, formatBizNo, formatTel, hoursSummary, industryOf, maskKrPhone, nextTierOf, Note, openSiteDoc, pct, Screen, SITE_URL, SUPPORT, TIERS, useAuth, useBiz } from '@matgim/core';
+import { colors as C, formatBizNo, formatTel, hoursSummary, industryOf, maskKrPhone, nextTierOf, Note, openSiteDoc, pct, promoLeft, Screen, SITE_URL, SUPPORT, TIERS, useAuth, useBiz } from '@matgim/core';
 import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -48,6 +48,12 @@ export default function MyShop() {
           </View>
         </View>
         <Text style={s.tierS}>{tier.payoutText}</Text>
+        {tier.promo ? (
+          <View style={s.promo}>
+            <Text style={s.promoT}>🎁 사전 신청 혜택 · 수수료 {pct(tier.promo.rate)} · {promoLeft(tier.promo)}</Text>
+            <Text style={s.promoS}>혜택이 끝나면 아래 등급 요율이 적용돼요. 등급 요율이 더 낮아지면 그때부터 낮은 쪽으로 받아요.</Text>
+          </View>
+        ) : null}
 
         {/* 등급 사다리 */}
         <View style={s.ladder}>
@@ -204,6 +210,9 @@ const s = StyleSheet.create({
   tierN: { fontSize: 26, fontWeight: '800', color: '#fff', letterSpacing: -0.5 },
   tierR: { fontSize: 26, fontWeight: '800', color: '#ffb48a', letterSpacing: -0.5 },
   tierS: { fontSize: 13, color: '#c9cbd1' },
+  promo: { marginTop: 10, padding: 10, borderRadius: 10, backgroundColor: 'rgba(255,180,138,0.14)', gap: 3 },
+  promoT: { fontSize: 13, fontWeight: '800', color: '#ffb48a' },
+  promoS: { fontSize: 12, color: '#c9cbd1', lineHeight: 17 },
   ladder: { flexDirection: 'row', marginTop: 10 },
   step: { flex: 1, alignItems: 'center', gap: 3 },
   stepLineWrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', height: 16 },

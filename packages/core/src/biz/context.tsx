@@ -13,7 +13,7 @@ import { readyText } from '../market/view';
 import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
 import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
-import { payoutDate, tierOf, type ShopStats, type Tier } from './tier';
+import { effectiveTier, payoutDate, type Promo, type ShopStats, type Tier } from './tier';
 import { canDropWalkIn, PAY_REMIND, pendingExtra, remindBlock, totalOf, type AddressHit, type Extra, type Job, type JobInput, type PhotoKind, type Refund, type Shop, type ShopInput, type Stage } from './types';
 import { BANNED_MESSAGE, hasBannedWords } from './words';
 
@@ -25,7 +25,8 @@ type Biz = {
   shop: Shop | null;
   jobs: Job[];
   stats: ShopStats;
-  tier: Tier;
+  /** 지금 쓰는 등급·요율 (사전 신청 혜택이 살아 있으면 그 요율, promo 에 기간) */
+  tier: Tier & { promo?: Promo };
   saveShop: (input: ShopInput) => Promise<Shop>;
   /** 주소 검색 (실제 서버만). 없으면 주소를 직접 적는다. */
   searchAddress?: (q: string) => Promise<AddressHit[]>;
@@ -166,7 +167,7 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
     };
   }, [ownerId, store, reload]);
 
-  const tier = tierOf(stats);
+  const tier = effectiveTier(stats);
 
   const put = useCallback(
     async (job: Job) => {

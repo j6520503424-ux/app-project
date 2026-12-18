@@ -555,13 +555,15 @@
 
   // 입점 신청
   const PRE = { new: '새 신청', called: '연락함', joined: '입점함', no: '안 함' };
+  // 이 시각 전에 신청한 가게는 첫 결제부터 1년 수수료 4.0% (DB: prereg_promo_deadline)
+  const PROMO_DEADLINE = Date.parse('2027-01-19T00:00:00+09:00');
   let preFilter = '';
   VIEWS.preregs = async () => {
     const rows = await rpc('admin_preregs', { p_status: preFilter || null });
     const sel = h('select', { class: 't', onchange: (e) => { preFilter = e.target.value; go('preregs'); } },
       h('option', { value: '', text: '전체' }), Object.entries(PRE).map(([v, t]) => h('option', { value: v, text: t })));
     sel.value = preFilter;
-    const box = h('div', null, head('입점 신청', 'matgim.app 신청서로 들어온 사장님이에요. 연락한 뒤 상태와 메모를 남겨 두세요.'), h('div', { class: 'tools' }, sel,
+    const box = h('div', null, head('입점 신청', 'matgim.app 신청서로 들어온 사장님이에요. 연락한 뒤 상태와 메모를 남겨 두세요. 1월 18일까지 신청한 가게는 같은 번호로 가게를 등록하면 수수료 혜택(첫 결제부터 1년 4.0%)이 자동으로 붙어요.'), h('div', { class: 'tools' }, sel,
       h('button', { class: 'btn', type: 'button', text: '전체 내려받기 (엑셀)', onclick: (e) => preregCsv(e.currentTarget) })));
     if (!rows.length) { box.appendChild(empty('신청이 없어요.')); return box; }
     const tb = h('tbody');
@@ -570,7 +572,7 @@
       st.value = r.status;
       const note = h('input', { class: 't', type: 'text', maxlength: 300, value: r.note || '', placeholder: '메모' });
       tb.appendChild(h('tr', null,
-        h('td', { text: day(r.created_at) }),
+        h('td', null, h('div', { text: day(r.created_at) }), Date.parse(r.created_at) < PROMO_DEADLINE ? h('div', { class: 'm', text: '1년 4.0% 대상' }) : null),
         h('td', null, h('b', { text: r.shop_name }), h('div', { class: 'm', text: r.owner_name || '' })),
         h('td', { text: r.industry + ' · ' + r.region }),
         h('td', { class: 'mono', text: r.phone }),

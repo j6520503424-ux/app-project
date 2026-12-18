@@ -24,7 +24,27 @@ export const TIERS: Tier[] = [
   { id: 'gold', name: '골드', rate: 0.04, regulars: 30, reviews: 20, payoutText: PAYOUT_TEXT, perk: '수수료 4.0% (카드 수수료 포함) · 맡김 인증 배지' },
 ];
 
-export type ShopStats = { regulars: number; reviews: number };
+/** 사전 신청 혜택처럼 가게에 따로 붙은 요율. until: 끝나는 때 (첫 결제 + 1년, 아직 결제 전이면 없음) */
+export type Promo = { rate: number; until?: string; why?: string };
+export type ShopStats = { regulars: number; reviews: number; promo?: Promo };
+
+/** 사전 신청 마감 · 혜택 (사이트·약관·DB 와 같은 값) */
+export const PREREG_PROMO = { rate: 0.04, deadline: '2027-01-18', years: 1 } as const;
+
+/** "2028년 1월 5일까지" · 아직 결제 전이면 "첫 결제부터 1년" */
+export function promoLeft(p: Promo): string {
+  if (!p.until) return `첫 결제부터 ${PREREG_PROMO.years}년`;
+  const d = new Date(p.until);
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일까지`;
+}
+
+/** 지금 실제로 쓰는 등급·요율: 혜택이 살아 있고 등급 요율보다 낮으면 혜택 요율 */
+export function effectiveTier(s: ShopStats, now = new Date()): Tier & { promo?: Promo } {
+  const t = tierOf(s);
+  const p = s.promo;
+  if (p && p.rate < t.rate && (!p.until || new Date(p.until).getTime() > now.getTime())) return { ...t, name: p.why || '사전 신청 혜택', rate: p.rate, promo: p };
+  return t;
+}
 
 /**
  * 등급 숫자 세는 법 (사장님 앱·손님 앱이 같은 식을 쓴다).
