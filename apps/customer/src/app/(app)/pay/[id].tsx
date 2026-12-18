@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { notify, run, toast } from '@/features/notify';
 import { Empty } from '@/features/parts';
 
 const METHODS = [
@@ -54,7 +54,7 @@ export default function Pay() {
       setBusy(true);
       try {
         await pay(j.id, { points: used, method: label });
-        notify('결제했어요', `${m.shop.name} · ${won(due)}${used ? ` (포인트 ${commas(used)}P 사용)` : ''}`);
+        toast('결제했어요', `${m.shop.name} · ${won(due)}${used ? ` (포인트 ${commas(used)}P 사용)` : ''}`);
         router.replace({ pathname: '/job/[id]', params: { id: j.id } });
       } finally {
         setBusy(false);

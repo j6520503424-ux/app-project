@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { C, R } from './theme';
@@ -27,11 +27,28 @@ export function Screen(props: {
   scroll?: boolean;
   tabs?: boolean;
   wide?: boolean;
+  /** 아래로 당기면 새로 불러오기 */
+  onRefresh?: () => Promise<unknown>;
 }) {
   const pc = useWide();
+  const [pulling, setPulling] = useState(false);
+  const pull = props.onRefresh
+    ? async () => {
+        setPulling(true);
+        try {
+          // 너무 빨리 끝나면 돈 줄도 모르게 사라져서, 잠깐은 보여 준다
+          await Promise.all([props.onRefresh!().catch(() => undefined), new Promise((r) => setTimeout(r, 500))]);
+        } finally {
+          setPulling(false);
+        }
+      }
+    : undefined;
   const col = pc ? (props.wide ? k.colWide : k.col) : null;
   const body = props.scroll === false ? <View style={[k.body, k.flex, col, pc && k.bodyPc]}>{props.children}</View> : (
-    <ScrollView contentContainerStyle={[k.body, col, pc && k.bodyPc]} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={[k.body, col, pc && k.bodyPc]}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={pull ? <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={C.accText} colors={[C.acc]} /> : undefined}>
       {props.children}
     </ScrollView>
   );

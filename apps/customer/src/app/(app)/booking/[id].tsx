@@ -7,25 +7,25 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MY_BOOKING, MY_CANCEL_REASONS } from '@/features/booking';
-import { callShop, notify, run } from '@/features/notify';
+import { callShop, run, toast } from '@/features/notify';
 import { Empty } from '@/features/parts';
 
 const left = (min: number) => (min <= 0 ? '곧 자동 취소돼요' : min < 60 ? `${min}분 안에 답이 와요` : `${Math.floor(min / 60)}시간 ${min % 60 ? `${min % 60}분 ` : ''}안에 답이 와요`);
 
 export default function BookingDetail() {
   const p = useLocalSearchParams<{ id: string; fresh?: string }>();
-  const { bookings, shopOf, cancelBooking, answerProposal, demo } = useMarket();
+  const { bookings, shopOf, cancelBooking, answerProposal, demo, refresh } = useMarket();
   const { auth } = useAuth();
   const [canceling, setCanceling] = useState(false);
   const b = bookings.find((x) => x.id === p.id);
   const m = shopOf(b?.shopId);
-  if (!b || !m) return <Screen onBack={() => router.back()} title="예약"><Empty icon="calendar-outline" title="예약을 찾지 못했어요" /></Screen>;
+  if (!b || !m) return <Screen onRefresh={refresh} onBack={() => router.back()} title="예약"><Empty icon="calendar-outline" title="예약을 찾지 못했어요" /></Screen>;
   const prof = withDefaults(m.shop.profile);
   const lab = MY_BOOKING[b.status];
   const wait = replyLeft(b, prof.booking);
 
   return (
-    <Screen onBack={() => (router.canGoBack() ? router.back() : router.replace('/bookings'))} title="예약">
+    <Screen onRefresh={refresh} onBack={() => (router.canGoBack() ? router.back() : router.replace('/bookings'))} title="예약">
       {p.fresh && (b.status === 'requested' || b.status === 'confirmed') ? (
         <View style={s.sent}>
           <Ionicons name={b.status === 'confirmed' ? 'checkmark-circle' : 'paper-plane'} size={22} color={C.accText} />
@@ -131,7 +131,7 @@ export default function BookingDetail() {
               onPress={() =>
                 run(async () => {
                   const j = await demo.arrive(b.id);
-                  notify('접수됐어요', '이제 맡긴 일 화면에서 진행 상황을 볼 수 있어요.');
+                  toast('접수됐어요', '이제 맡긴 일 화면에서 진행 상황을 볼 수 있어요.');
                   router.replace({ pathname: '/job/[id]', params: { id: j.id } });
                 })
               }

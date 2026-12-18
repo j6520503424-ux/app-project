@@ -30,7 +30,7 @@ export type BookingRow = {
 };
 export type JobRow = {
   id: string; shop_id: string; customer_phone: string; item: string; service: string; base_price: number; note: string; stage: number;
-  booking_id: string | null; quote_id?: string | null; created_at: string; updated_at: string; walk_in?: boolean; minutes?: number;
+  booking_id: string | null; quote_id?: string | null; created_at: string; updated_at: string; walk_in?: boolean; minutes?: number; ready_by?: string | null;
   closed_offline_at?: string | null; pay_reminds?: number; pay_reminded_at?: string | null;
   job_photos?: { id: string; kind: Photo['kind']; path: string; created_at: string }[];
   job_extras?: { id: string; title: string; amount: number; reason: string; alt: string; photo_path: string | null; status: Extra['status']; requested_at: string; decided_at: string | null }[];
@@ -187,6 +187,7 @@ export async function toJobs(rows: JobRow[], files: Files, phone?: string): Prom
       ...(r.quote_id ? { quoteId: r.quote_id } : {}),
       walkIn: r.walk_in || undefined,
       minutes: r.minutes || undefined,
+      readyBy: r.ready_by || undefined,
       offlineAt: r.closed_offline_at ?? undefined,
       payReminds: r.pay_reminds || undefined,
       payRemindedAt: r.pay_reminded_at ?? undefined,

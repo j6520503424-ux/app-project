@@ -15,14 +15,14 @@ const CANCEL = ['다른 곳에서 하기로 했어요', '일정이 바뀌었어�
 /** 내 견적: 요청 내용 · 방문 일정 · 받은 견적서. 수락하면 맡긴 일이 된다. */
 export default function QuotePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { quotes, shopOf, acceptQuote, cancelQuote, live, demo } = useMarket();
+  const { quotes, shopOf, acceptQuote, cancelQuote, live, demo, refresh } = useMarket();
   const viewer = useViewer();
   const [closing, setClosing] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const q = quotes.find((x) => x.id === id);
   const m = shopOf(q?.shopId);
-  if (!q) return <Screen onBack={() => router.back()} title="견적"><Empty icon="document-text-outline" title="견적을 찾지 못했어요" /></Screen>;
+  if (!q) return <Screen onRefresh={refresh} onBack={() => router.back()} title="견적"><Empty icon="document-text-outline" title="견적을 찾지 못했어요" /></Screen>;
 
   const v = quoteView(q);
   const name = m?.shop.name ?? '가게';
@@ -55,7 +55,7 @@ export default function QuotePage() {
   else if ((v === 'expired' || v === 'declined' || v === 'cancelled') && m) footer = <Btn label="다시 견적 받기" kind="line" onPress={() => router.replace({ pathname: '/quote/new', params: { id: m.shop.id } })} />;
 
   return (
-    <Screen onBack={() => router.back()} title="견적" footer={footer}>
+    <Screen onRefresh={refresh} onBack={() => router.back()} title="견적" footer={footer}>
       <Card tone={v === 'quoted' ? 'acc' : 'plain'}>
         <View style={s.head}>
           <Pill text={QUOTE_LABEL[v]} tone={QUOTE_TONE[v]} />

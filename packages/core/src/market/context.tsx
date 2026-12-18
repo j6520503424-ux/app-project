@@ -191,7 +191,8 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
 
   /** 서버에서 바로 다시 불러온다 (내가 무언가를 바꾼 뒤) */
   const refresh = useCallback(async () => {
-    if (!backend || !ref.current) return;
+    if (!backend) return setTick((n) => n + 1);
+    if (!ref.current) return;
     const { inviteCode, ...rest } = await backend.load(me);
     const d: MarketData = { ...ref.current, ...rest };
     ref.current = d;

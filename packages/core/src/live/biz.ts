@@ -169,7 +169,7 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
         check(
           await sb.from('jobs').insert({
             id: job.id, shop_id: job.shopId, customer_phone: job.customerPhone, item: job.item, service: job.service,
-            base_price: job.basePrice, note: job.note, stage: Math.min(job.stage, 3),
+            base_price: job.basePrice, note: job.note, stage: Math.min(job.stage, 3), ready_by: job.readyBy ?? null,
           }),
         );
       } else {
@@ -179,7 +179,7 @@ export function createSupabaseBizStore(sb: Sb): BizStore {
           await sb
             .from('jobs')
             .update({
-              item: job.item, service: job.service, note: job.note, updated_at: new Date().toISOString(),
+              item: job.item, service: job.service, note: job.note, updated_at: new Date().toISOString(), ready_by: job.readyBy ?? null,
               ...(was0 ? { base_price: job.basePrice } : {}),
               ...(job.stage <= 3 ? { stage: job.stage } : {}),
             })

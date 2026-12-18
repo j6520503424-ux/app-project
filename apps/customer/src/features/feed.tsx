@@ -37,6 +37,7 @@ export function feedOf(j: Job, m: MarketShop): Msg[] {
     else if (/^손님이 거절했어요/.test(t)) out.push({ kind: 'me', at, text: `그건 안 할게요 · ${t.replace(/^손님이 거절했어요 · /, '')}` });
     else if (/완료 알림과 결제 요청/.test(t)) out.push({ kind: 'done', at, text: `${st[3]}! 결제하시면 바로 ${st[4]}하실 수 있어요.`, photos: after, amount: totalOf(j) });
     else if (/^결제 완료/.test(t)) out.push({ kind: 'me', at, text: `결제했어요 · ${won(j.payment ? paidOf(j.payment) : totalOf(j))}${j.payment?.usedPoints ? ` (포인트 ${commas(j.payment.usedPoints)}P 사용)` : ''}` });
+    else if (/^완료 예정 · /.test(t)) out.push({ kind: 'shop', at, text: `${t.replace(/^완료 예정 · /, '')}쯤 다 될 것 같아요. 다 되면 바로 알려 드릴게요.` });
     else out.push({ kind: 'sys', at, text: t });
   }
   return out;

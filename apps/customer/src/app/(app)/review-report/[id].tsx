@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { Empty, Stars } from '@/features/parts';
 
 type Reason = (typeof CUSTOMER_REPORT_REASONS)[number];
@@ -34,7 +34,7 @@ export default function ReviewReport() {
     const ok = await run(() => reportReview(r, reason));
     setBusy(false);
     if (ok) {
-      notify('신고했어요', '이 후기는 이제 보이지 않아요. 맡김이 확인하고 규칙에 어긋나면 모두에게 가려요.');
+      toast('신고했어요', '이 후기는 이제 보이지 않아요. 맡김이 확인하고 규칙에 어긋나면 모두에게 가려요.');
       router.back();
     }
   };
@@ -43,7 +43,7 @@ export default function ReviewReport() {
     const ok = await run(() => blockAuthor(r));
     setBusy(false);
     if (ok) {
-      notify(`${who}을 차단했어요`, '이 사람의 후기가 이제 보이지 않아요. 내 정보 › 차단한 사용자에서 풀 수 있어요.');
+      toast(`${who}을 차단했어요`, '이 사람의 후기가 이제 보이지 않아요. 내 정보 › 차단한 사용자에서 풀 수 있어요.');
       router.back();
     }
   };

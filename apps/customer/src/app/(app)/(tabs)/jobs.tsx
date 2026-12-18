@@ -16,7 +16,7 @@ const day = (iso?: string) => {
 
 /** 맡긴 일: 진행 중은 가게가 보낸 최근 소식 피드(답할 것 먼저, 위 동그라미로 한 건만 보기) / 끝난 일(후기 안 쓴 것 표시) */
 export default function Jobs() {
-  const { jobs, shopOf, reviews, answerExtra } = useMarket();
+  const { jobs, shopOf, reviews, answerExtra, refresh } = useMarket();
   const [tab, setTab] = useState<'on' | 'done'>('on');
   const [pick, setPick] = useState<string>();
   const on = jobs
@@ -26,7 +26,7 @@ export default function Jobs() {
   const noReview = done.filter((j) => j.payment && !reviews.some((r) => r.jobId === j.id)).length;
 
   return (
-    <Screen tabs>
+    <Screen onRefresh={refresh} tabs>
       <Text style={s.h} accessibilityRole="header">
         맡긴 일
       </Text>

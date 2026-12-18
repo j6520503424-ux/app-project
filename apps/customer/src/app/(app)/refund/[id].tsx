@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { Empty } from '@/features/parts';
 import { pickPhotos } from '@/features/photos';
 
@@ -46,7 +46,7 @@ export default function RefundAsk() {
       setBusy(true);
       try {
         await requestRefund(j.id, { reason, detail, amount, photoUri: photo });
-        notify('환불 요청을 보냈어요', `${m.shop.name}에서 ${REFUND_RULES.replyDays}일 안에 답해요. 답이 없으면 ${ifNoReply(amount)}.`);
+        toast('환불 요청을 보냈어요', `${m.shop.name}에서 ${REFUND_RULES.replyDays}일 안에 답해요. 답이 없으면 ${ifNoReply(amount)}.`);
         router.back();
       } finally {
         setBusy(false);

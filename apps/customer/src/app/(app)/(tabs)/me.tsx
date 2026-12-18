@@ -5,7 +5,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { notify, run, toast } from '@/features/notify';
 import { inboxOf } from '@/features/inbox';
 import type { Icon } from '@/features/parts';
 
@@ -30,13 +30,13 @@ export default function Me() {
       if (!r.ok) return notify('혜택 알림', r.message);
       const at = new Date().toISOString();
       setMkt({ agreed: v, at });
-      notify(v ? '혜택 알림을 받아요' : '혜택 알림을 받지 않아요', `${at.slice(0, 10).replace(/-/g, '.')}에 바꿨어요.`);
+      toast(v ? '혜택 알림을 받아요' : '혜택 알림을 받지 않아요', `${at.slice(0, 10).replace(/-/g, '.')}에 바꿨어요.`);
     });
   };
   const reset = () =>
     run(async () => {
       await demo.reset();
-      notify('시연을 처음 상태로 돌렸어요');
+      toast('시연을 처음 상태로 돌렸어요');
       router.replace('/');
     });
 

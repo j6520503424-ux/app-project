@@ -1,5 +1,6 @@
 import { maskKrPhone } from '../phone';
 import { won } from './money';
+import { readyText } from '../market/view';
 import { payoutDate, TIERS } from './tier';
 import { addDaysYmd, fromYmd, ymd, type Booking } from './booking';
 import { DAYS, type ShopProfile } from './profile';
@@ -57,6 +58,8 @@ type Spec = {
   start: Date;
   note?: string;
   extra?: Omit<Extra, 'id' | 'requestedAt' | 'decidedAt'>;
+  /** 맡은 뒤 몇 분에 끝난다고 손님에게 알렸는지 */
+  readyIn?: number;
 };
 
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -102,9 +105,9 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: Industr
   const specs: Spec[] = [
     // 진행 중
     job('01023457788', 0, 0, 0, minsAgo(4)),
-    job('01055550123', 1, 1, 1, minsAgo(25), { note: car ? '조수석 문 아래 긁힘 있음' : `${ind.checks[1]} 사진으로 남겨 둠` }),
+    job('01055550123', 1, 1, 1, minsAgo(25), { readyIn: 120, note: car ? '조수석 문 아래 긁힘 있음' : `${ind.checks[1]} 사진으로 남겨 둠` }),
     job('01098761234', 2, 2, 2, minsAgo(70), { extra: extra(0, 'pending', true) }),
-    job('01033334444', 3, 1, 2, minsAgo(110), { extra: extra(1, 'approved', true) }),
+    job('01033334444', 3, 1, 2, minsAgo(110), { extra: extra(1, 'approved', true), readyIn: 150 }),
     job('01066667777', 4, 0, 3, minsAgo(150)),
     // 결제 끝난 일 (이번 달)
     job('01055550123', 1, 0, 4, minsAgo(260)),
@@ -130,6 +133,8 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: Industr
       events.push({ at: t(4), text: `${st[1]} 기록을 손님에게 보냈어요 (사진 ${photos.length}장)` });
     }
     if (sp.stage >= 2) events.push({ at: t(6), text: `${st[2]} · 시작 알림을 보냈어요` });
+    const readyBy = sp.readyIn && sp.stage < 3 ? iso(new Date(Math.ceil((sp.start.getTime() + sp.readyIn * 60000) / 600000) * 600000)) : undefined;
+    if (readyBy) events.push({ at: t(7), text: `완료 예정 · ${readyText(readyBy, null)}` });
     if (sp.extra) {
       const e: Extra = { ...sp.extra, id: id + '-x', requestedAt: t(20), decidedAt: sp.extra.status === 'pending' ? undefined : t(26) };
       extras.push(e);
@@ -153,7 +158,7 @@ export function demoSeed(ownerId: string, photos?: DemoPhotos, industry: Industr
       events.push({ at: iso(paidAt), text: `결제 완료 ${won(total)} · ${st[4]}` });
     }
     const last = events[events.length - 1].at;
-    return { id, shopId, customerPhone: sp.phone, item: sp.item, service: sp.service, basePrice: sp.price, note: sp.note ?? '', stage: sp.stage, photos, extras, events, payment, createdAt: iso(sp.start), updatedAt: last };
+    return { id, shopId, customerPhone: sp.phone, item: sp.item, service: sp.service, basePrice: sp.price, note: sp.note ?? '', stage: sp.stage, photos, extras, events, payment, readyBy, createdAt: iso(sp.start), updatedAt: last };
   });
 
   const bookings = demoBookings(shopId, jobs, kit, shop.profile!);

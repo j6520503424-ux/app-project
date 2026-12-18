@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { Empty } from '@/features/parts';
 import { pickPhotos } from '@/features/photos';
 
@@ -45,7 +45,7 @@ export default function WriteReview() {
         await writeReview(j.id, { rating: rating as 1 | 2 | 3 | 4 | 5, text, photos });
         const when = vestAt(j.payment?.paidAt ?? new Date().toISOString(), new Date().toISOString());
         const later = new Date(when).getTime() > Date.now() + 60000;
-        notify(
+        toast(
           pts ? (later ? `후기 고마워요 · ${commas(pts)}P는 ${md(when)}에 들어와요` : `후기 고마워요 · ${commas(pts)}P 받았어요`) : '후기 고마워요',
           `${m.shop.name} 사장님께 후기가 전해졌어요.`,
         );

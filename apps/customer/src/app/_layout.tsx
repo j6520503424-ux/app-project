@@ -8,6 +8,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ToastHost } from '@/features/toast';
+
 SplashScreen.preventAutoHideAsync().catch(() => {});
 // 손님 앱은 PC에서도 폰 화면 그대로 쓴다.
 setWideLayout(false);
@@ -65,6 +67,7 @@ export default function RootLayout() {
       <AuthProvider role="customer" auth={auth} consentItems={CUSTOMER_CONSENTS}>
         <StatusBar style="dark" />
         <Routes />
+        <ToastHost />
       </AuthProvider>
     </SafeAreaProvider>
   );

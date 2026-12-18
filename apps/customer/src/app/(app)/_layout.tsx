@@ -1,16 +1,14 @@
 import { colors, createSupabaseMarket, digitsOnly, MarketProvider, useAuth, useMarket } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+
+import { Skeleton } from '@/features/skeleton';
+import { useJobWatch } from '@/features/watch';
 
 function Routes() {
   const { ready } = useMarket();
-  if (!ready)
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.accText} />
-      </View>
-    );
+  useJobWatch();
+  if (!ready) return <Skeleton />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="(tabs)" />

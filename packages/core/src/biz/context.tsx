@@ -9,6 +9,7 @@ import { addDaysYmd, isActive, isPast, NOSHOW_LIMIT, replyLeft, seatFields, slot
 import { withDefaults, type MenuItem, type ShopProfile } from './profile';
 import { acceptEvent, applyDraft, checkDraft, QUOTE_RULES, type Quote, type QuoteDraft } from './quote';
 import { won } from './money';
+import { readyText } from '../market/view';
 import { REVIEW_MAX, type Review } from './reviews';
 import type { BizStore, Notes } from './store';
 import { openRefund, REFUND_REASONS, REFUND_RULES, refundLeft, settleRefund } from './refund';
@@ -83,6 +84,8 @@ type Biz = {
   remindPay: (jobId: string) => Promise<void>;
   /** 손님이 맡김 밖에서 냈을 때 닫는다. 수수료·단골·후기·포인트에 들어가지 않는다. */
   closeOffline: (jobId: string) => Promise<void>;
+  /** 손님에게 알려 줄 완료 예정 시각 (null이면 지움). 완료 알림 전까지만. */
+  setReady: (jobId: string, iso: string | null) => Promise<void>;
   /** 손님이 답하기 전에 추가 작업 요청을 거둔다 */
   withdrawExtra: (jobId: string, extraId: string) => Promise<void>;
   /** 예약 손님이 왔을 때. 맡은 일을 만들고 그 id를 돌려준다. */
@@ -474,6 +477,16 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           return reloadJobs();
         }
         await edit(jobId, (k) => ev({ ...k, stage: 4, offlineAt: now() }, '가게가 맡김 밖에서 결제받고 닫았어요'));
+      },
+      async setReady(jobId, iso) {
+        const j = latest.current.find((x) => x.id === jobId);
+        if (!j || j.stage >= 3) throw new Error('완료 알림을 보내기 전에만 정할 수 있어요.');
+        if (iso) {
+          const t = new Date(iso).getTime();
+          if (isNaN(t) || t < Date.now() - 3600000 || t > Date.now() + 90 * 86400000) throw new Error('완료 예정 시간은 지금부터 90일 안으로 정해 주세요.');
+        }
+        if ((j.readyBy ?? null) === iso) return;
+        await edit(jobId, (k) => ev({ ...k, readyBy: iso ?? undefined }, iso ? `완료 예정 · ${readyText(iso, null)}` : '완료 예정 시간을 지웠어요'));
       },
       async withdrawExtra(jobId, extraId) {
         const j = latest.current.find((x) => x.id === jobId);

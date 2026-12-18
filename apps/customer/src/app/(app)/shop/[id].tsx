@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { hereOf, useHere } from '@/features/here';
-import { callShop, notify, run } from '@/features/notify';
+import { callShop, notify, run, toast } from '@/features/notify';
 import { useViewer } from '@/features/viewer';
 import { Empty, IND_ICON, Stars } from '@/features/parts';
 
@@ -58,7 +58,7 @@ export default function ShopPage() {
           ? `https://map.kakao.com/link/to/${encodeURIComponent(name.replace(/,/g, ' '))},${lat},${lng}`
           : `https://map.kakao.com/link/search/${encodeURIComponent(address)}`
         : `https://map.naver.com/p/search/${encodeURIComponent(address)}`;
-    Linking.openURL(url).catch(() => notify('지도를 열지 못했어요.'));
+    Linking.openURL(url).catch(() => toast('지도를 열지 못했어요.', undefined, 'err'));
   };
 
   return (
@@ -71,7 +71,7 @@ export default function ShopPage() {
             <Ionicons name="share-outline" size={21} color={C.ink} />
           </Pressable>
           <Pressable
-            onPress={() => run(async () => notify((await toggleLike(m.shop.id)) ? '찜했어요' : '찜을 풀었어요', '내 정보 › 찜한 가게에서 볼 수 있어요'))}
+            onPress={() => run(async () => toast((await toggleLike(m.shop.id)) ? '찜했어요' : '찜을 풀었어요', '내 정보 › 찜한 가게에서 볼 수 있어요'))}
             hitSlop={6}
             style={s.act}
             accessibilityRole="button"

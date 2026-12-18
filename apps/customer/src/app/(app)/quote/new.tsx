@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { Empty } from '@/features/parts';
 import { pickPhotos } from '@/features/photos';
 
@@ -34,7 +34,7 @@ export default function NewQuote() {
       setBusy(true);
       try {
         const q = await requestQuote(m.shop.id, x);
-        notify('견적을 요청했어요', `${m.shop.name}에서 보고 견적을 보내면 알려 드려요.`);
+        toast('견적을 요청했어요', `${m.shop.name}에서 보고 견적을 보내면 알려 드려요.`);
         router.replace({ pathname: '/quote/[id]', params: { id: q.id } });
       } finally {
         setBusy(false);

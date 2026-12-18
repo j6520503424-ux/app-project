@@ -13,7 +13,7 @@ const POPULAR: IndustryId[] = ['carwash', 'pet', 'wash', 'phone', 'car', 'shoe',
 /** 가게 찾기: 검색어 · 업종 동그라미 · 지역 → 가게 가로 카드 */
 export default function Find() {
   const p = useLocalSearchParams<{ ind?: IndustryId }>();
-  const { me, shops, region, searches, addSearch, clearSearches, recent, shopOf } = useMarket();
+  const { me, shops, region, searches, addSearch, clearSearches, recent, shopOf, refresh } = useMarket();
   const H = useHere();
   const here = hereOf(H);
   const [sortPick, setSort] = useState<SortKey>('rec');
@@ -59,7 +59,7 @@ export default function Find() {
   const seenShops = recent.map((id) => shopOf(id)).filter((m) => !!m).slice(0, 8);
 
   return (
-    <Screen tabs>
+    <Screen onRefresh={refresh} tabs>
       <View style={s.head}>
         <Text style={s.h} accessibilityRole="header">
           가게 찾기

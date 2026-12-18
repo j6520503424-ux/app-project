@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { Empty } from '@/features/parts';
 
 /** 추가 작업 동의: 사진 · 이유 · 안 하면 어떻게 되는지 · 바뀌는 금액 → 문자 인증 후 동의 */
@@ -30,7 +30,7 @@ export default function ExtraConsent() {
       setBusy(true);
       try {
         await answerExtra(j.id, x.id, ok);
-        notify(ok ? '동의했어요' : '안 하기로 했어요', ok ? `${m.shop.name}에 바로 알렸어요. 합계 ${won(now + x.amount)}` : `사장님께 알렸어요. ${x.alt || '추가 작업 없이 진행해요.'}`);
+        toast(ok ? '동의했어요' : '안 하기로 했어요', ok ? `${m.shop.name}에 바로 알렸어요. 합계 ${won(now + x.amount)}` : `사장님께 알렸어요. ${x.alt || '추가 작업 없이 진행해요.'}`);
         router.back();
       } finally {
         setBusy(false);
@@ -77,7 +77,7 @@ export default function ExtraConsent() {
             <Btn label="안 할게요" kind="line" onPress={() => answer(false)} busy={busy} />
           </View>
         ) : (
-          <Btn label={`인증하고 +${won(x.amount)} 동의`} onPress={() => (code.length === 6 ? confirm() : notify('문자로 받은 6자리를 넣어 주세요'))} busy={busy} disabled={code.length !== 6} />
+          <Btn label={`인증하고 +${won(x.amount)} 동의`} onPress={() => (code.length === 6 ? confirm() : toast('문자로 받은 6자리를 넣어 주세요', undefined, 'info'))} busy={busy} disabled={code.length !== 6} />
         )
       }>
       {step === 'ask' ? (

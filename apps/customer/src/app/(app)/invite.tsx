@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { notify, run, toast } from '@/features/notify';
 
 const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 const plus7 = (iso: string) => new Date(new Date(iso).getTime() + POINT_RULES.vestDays * 86400000).toISOString();
@@ -17,7 +17,7 @@ async function send(message: string) {
   } catch {
     // 웹 일부는 공유 창이 없다
   }
-  if (await copy(message)) notify('초대 메시지를 복사했어요', '카카오톡이나 문자에 붙여 넣어 보내 주세요.');
+  if (await copy(message)) toast('초대 메시지를 복사했어요', '카카오톡이나 문자에 붙여 넣어 보내 주세요.');
   else notify('이렇게 보내 보세요', message);
 }
 
@@ -51,7 +51,7 @@ export default function InvitePage() {
       try {
         await enterInvite(code);
         setCode('');
-        notify('초대 코드를 넣었어요', `첫 결제(${commas(INVITE_RULES.minPay)}원 이상)를 하면 ${commas(INVITE_RULES.friendReward)}P를 드려요.`);
+        toast('초대 코드를 넣었어요', `첫 결제(${commas(INVITE_RULES.minPay)}원 이상)를 하면 ${commas(INVITE_RULES.friendReward)}P를 드려요.`);
       } finally {
         setBusy(false);
       }
@@ -77,7 +77,7 @@ export default function InvitePage() {
             <Btn label="초대 메시지 보내기" onPress={() => send(inviteMessage(inviteCode))} />
           </View>
           <Pressable
-            onPress={async () => notify((await copy(inviteCode)) ? '코드를 복사했어요' : `코드는 ${inviteCode} 예요`)}
+            onPress={async () => toast((await copy(inviteCode)) ? '코드를 복사했어요' : `코드는 ${inviteCode} 예요`)}
             style={s.copy}
             accessibilityRole="button"
             accessibilityLabel="초대 코드 복사"

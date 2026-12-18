@@ -23,7 +23,7 @@ type Todo = { key: string; icon: Icon; tone: 'warn' | 'ok' | 'acc'; title: strin
 
 /** 홈: 내 현황만. 답할 것 · 진행 중인 맡긴 일 · 다가오는 예약 · 다시 맡기기. 가게 찾기·예약은 '가게 찾기' 탭에서. */
 export default function Home() {
-  const { jobs, bookings, reviews, points, shopOf, seenAt, quotes } = useMarket();
+  const { jobs, bookings, reviews, points, shopOf, seenAt, quotes, refresh } = useMarket();
   const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
   const { auth } = useAuth();
   const [w, setW] = useState(390);
@@ -70,7 +70,7 @@ export default function Home() {
   const thumb = (m: MarketShop | undefined) => (m ? withDefaults(m.shop.profile).coverUri : undefined);
 
   return (
-    <Screen tabs>
+    <Screen onRefresh={refresh} tabs>
       <View style={s.top} onLayout={(e) => setW(e.nativeEvent.layout.width + 40)}>
         <View style={s.logo}>
           <Image source={require('../../../../assets/images/mark-white.png')} style={s.logoImg} accessibilityLabel="맡김" />

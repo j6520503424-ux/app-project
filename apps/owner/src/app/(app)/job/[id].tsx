@@ -10,6 +10,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dots, stageText, stageTone } from '@/features/job-card';
 import { confirmAsk, run } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
+import { ReadyPicker } from '@/features/ready-picker';
 import { RefundPanel } from '@/features/refund-panel';
 import { useViewer } from '@/features/viewer';
 import { pickPhotos } from '@/features/photos';
@@ -23,7 +24,7 @@ const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: '
 export default function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useJob(id);
-  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn, remindPay, closeOffline, withdrawExtra } = useBiz();
+  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn, remindPay, closeOffline, withdrawExtra, setReady } = useBiz();
   const { auth } = useAuth();
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -160,6 +161,7 @@ export default function JobDetail() {
         <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
         {job.note ? <Prop icon="alert-circle-outline" k={noteLabel(job)} v={job.note} last /> : null}
       </View>
+      {job.stage <= 2 ? <ReadyPicker job={job} onSet={(iso) => setReady(job.id, iso)} /> : null}
       {canDropWalkIn(job) ? (
         <Btn
           label="잘못 들어온 접수 지우기"

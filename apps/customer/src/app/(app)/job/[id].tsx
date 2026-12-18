@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  approvedExtras, Btn, canDropWalkIn, clock, colors as C, commas, dateLabel, DemoBadge, etaOf, formatTel, headline, industryOf, openRefund, paidOf, pendingExtra, refundBlock, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
+  approvedExtras, Btn, canDropWalkIn, clock, colors as C, commas, dateLabel, DemoBadge, formatTel, headline, industryOf, openRefund, paidOf, pendingExtra, readyInfo, refundBlock, reviewPointsFor, Screen, useAuth, useMarket, withDefaults, won, ymd,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,16 +13,16 @@ import { RefundCards } from '@/features/refund';
 /** 맡긴 일: 가게와 주고받은 대화처럼. 위에 지금 단계 · 끝나는 시간, 아래로 사진과 소식, 추가 작업 답 · 결제는 대화 안에서 */
 export default function JobPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { jobs, shopOf, reviews, demo, answerExtra, dropWalkIn } = useMarket();
+  const { jobs, shopOf, reviews, demo, answerExtra, dropWalkIn, refresh } = useMarket();
   const { auth } = useAuth();
   const j = jobs.find((x) => x.id === id);
   const m = shopOf(j?.shopId);
-  if (!j || !m) return <Screen onBack={() => router.back()} title="맡긴 일"><Empty icon="receipt-outline" title="맡긴 일을 찾지 못했어요" /></Screen>;
+  if (!j || !m) return <Screen onRefresh={refresh} onBack={() => router.back()} title="맡긴 일"><Empty icon="receipt-outline" title="맡긴 일을 찾지 못했어요" /></Screen>;
   const prof = withDefaults(m.shop.profile);
   const st = industryOf(m.shop.industry).stages;
   const h = headline(j, st);
   const x = pendingExtra(j);
-  const eta = etaOf(j, prof);
+  const rd = x ? null : readyInfo(j, prof);
   const mine = reviews.find((r) => r.jobId === j.id);
   const decided = j.extras.filter((e) => e.status !== 'pending');
   const feed = feedOf(j, m);
@@ -33,7 +33,7 @@ export default function JobPage() {
   const refunded = j.payment?.refunded ?? 0;
 
   return (
-    <Screen
+    <Screen onRefresh={refresh}
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/jobs'))}
       title={m.shop.name}
       footer={
@@ -54,14 +54,23 @@ export default function JobPage() {
               {j.item} · {j.service}
             </Text>
           </View>
-          {eta && !x && j.stage < 3 ? (
-            <View style={s.eta}>
-              <Ionicons name="time-outline" size={14} color={C.accText} />
-              <Text style={s.etaT}>{eta}</Text>
-            </View>
-          ) : null}
         </View>
         <StageTrack stage={j.stage} names={st} />
+        {rd ? (
+          <View style={s.rd} accessibilityLabel={`완료 예정 ${rd.text}, ${rd.left}`}>
+            <View style={s.rdTop}>
+              <Ionicons name={rd.late ? 'hourglass-outline' : 'time-outline'} size={16} color={rd.late ? '#b35c00' : C.accText} />
+              <Text style={s.rdK}>{rd.from === 'shop' ? '완료 예정' : '보통 이때쯤 끝나요'}</Text>
+              <Text style={[s.rdV, rd.late && { color: '#b35c00' }]}>{rd.from === 'shop' ? rd.text : `${rd.text}쯤`}</Text>
+            </View>
+            <View style={s.bar}>
+              <View style={[s.barIn, { width: `${Math.round(Math.max(rd.progress, 0.04) * 100)}%` }, rd.late && { backgroundColor: '#f08c00' }]} />
+            </View>
+            <Text style={s.rdSub}>
+              {rd.late ? (rd.from === 'shop' ? '예정 시간이 지났어요. 궁금하면 가게에 전화해 보세요.' : '가격표 시간보다 길어지고 있어요. 곧 소식이 올 거예요.') : `${rd.left}${rd.from === 'shop' ? ' · 가게가 알려 준 시간' : ' · 가격표 기준 어림'}`}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={{ gap: 12 }}>
@@ -250,6 +259,13 @@ export default function JobPage() {
 }
 
 const s = StyleSheet.create({
+  rd: { marginTop: 12, backgroundColor: '#fff', borderRadius: 14, padding: 12, gap: 8, borderWidth: 1, borderColor: C.line },
+  rdTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rdK: { fontSize: 13, color: C.mut, fontWeight: '600' },
+  rdV: { marginLeft: 'auto', fontSize: 15, fontWeight: '800', color: C.ink },
+  bar: { height: 6, borderRadius: 3, backgroundColor: '#eef0f3', overflow: 'hidden' },
+  barIn: { height: 6, borderRadius: 3, backgroundColor: C.acc },
+  rdSub: { fontSize: 12.5, color: C.mut },
   wk: { backgroundColor: C.soft, borderRadius: 14, padding: 14, gap: 4 },
   wkT: { fontSize: 13, color: C.mut, lineHeight: 19 },
   sum: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 12, gap: 12 },
@@ -270,8 +286,6 @@ const s = StyleSheet.create({
   sys: { alignSelf: 'center', fontSize: 12, color: C.mut },
   meta: { fontSize: 13, color: C.mut },
   h: { fontSize: 17, fontWeight: '800', color: C.accText, letterSpacing: -0.3 },
-  eta: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.accSoft, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 6 },
-  etaT: { fontSize: 13, fontWeight: '800', color: C.accText },
   small: { fontSize: 12, color: C.mut, lineHeight: 18 },
   myRv: { backgroundColor: C.soft, borderRadius: 16, padding: 14, gap: 6 },
   rvT: { fontSize: 14, color: C.ink, lineHeight: 20 },

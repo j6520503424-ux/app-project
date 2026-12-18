@@ -16,7 +16,7 @@ const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 예약: 주간 날짜 줄(또는 월 달력)에서 날을 고르면 그날 예약을 시간 순 타임라인으로. 지난 예약은 아래에 접어 둔다. */
 export default function Bookings() {
-  const { bookings, shopOf, answerProposal, quotes } = useMarket();
+  const { bookings, shopOf, answerProposal, quotes, refresh } = useMarket();
   const openQ = quotes.filter((q) => quoteOpen(q));
   const [showQ, setShowQ] = useState(false);
   const doneQ = quotes.filter((q) => !quoteOpen(q));
@@ -43,7 +43,7 @@ export default function Bookings() {
   const after = next.find((b) => b.date > day);
 
   return (
-    <Screen tabs>
+    <Screen onRefresh={refresh} tabs>
       <View style={s.head}>
         <Text style={s.h} accessibilityRole="header">
           예약

@@ -11,7 +11,7 @@ const TONE = { acc: C.accText, ok: '#2b8a3e', mut: C.mut };
 
 /** 알림함: 카카오 알림톡으로 간 소식을 앱 안에도 모아 둔다 */
 export default function Inbox() {
-  const { jobs, bookings, shopOf, seenAt, markSeen } = useMarket();
+  const { jobs, bookings, shopOf, seenAt, markSeen, refresh } = useMarket();
   // 들어올 때 읽음 처리. 새 알림 표시는 들어오기 전 기준으로 이 화면에서는 남긴다.
   const [since] = useState(seenAt);
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function Inbox() {
   const days = list.map((n) => dateLabel(ymd(new Date(n.at))));
 
   return (
-    <Screen onBack={() => router.back()} title="알림">
+    <Screen onRefresh={refresh} onBack={() => router.back()} title="알림">
       {list.length ? (
         <View>
           {list.map((n, i) => {
