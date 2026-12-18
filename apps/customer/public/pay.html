@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<!-- 결제창만 띄우는 페이지. 금액·주문번호는 서버(pay-start)가 정해서 넘긴다. 결제가 끝나면 토스가 서버(pay-confirm)로 보낸다. -->
+<!-- 결제창만 띄우는 페이지. 금액·주문번호는 서버(pay-start)가 정해서 넘긴다. 손님이 인증을 마치면 나이스페이가 서버(pay-confirm)로 결과를 보낸다. -->
 <div class="box">
   <div class="ring" id="ring"></div>
   <h1 id="title">결제창을 여는 중이에요</h1>
@@ -25,34 +25,38 @@
   <p id="msg"></p>
   <button id="go" hidden>결제하기</button>
 </div>
-<script src="https://js.tosspayments.com/v2/standard"></script>
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
-  var v = { m: q.get('m') || 'CARD', ck: q.get('ck'), ckey: q.get('ckey'), o: q.get('o'), a: Number(q.get('a')), n: q.get('n'), s: q.get('s'), f: q.get('f') };
+  var v = { m: q.get('m') || 'card', ck: q.get('ck'), o: q.get('o'), a: Number(q.get('a')), n: q.get('n'), s: q.get('s'), sb: q.get('sb') === '1' };
   var $ = function (id) { return document.getElementById(id); };
   function fail(text) { $('ring').hidden = true; $('title').textContent = '결제창을 열지 못했어요'; $('msg').textContent = text; $('msg').className = 'err'; }
-  // 결제가 끝나면 돌아갈 곳은 맡김 서버 함수만 (다른 사이트로 보내지 못하게)
-  var back = /^https:\/\/thjlhkjsagusfcfhauon\.supabase\.co\/functions\/v1\/pay-confirm\?r=[^&]*(&fail=1)?$/;
-  if (['CARD', 'TRANSFER', 'MOBILE_PHONE'].indexOf(v.m) < 0) v.m = 'CARD';
-  if (!v.ck || !v.ckey || !v.o || !(v.a > 0) || !v.n || !back.test(v.s || '') || !back.test(v.f || '')) return fail('결제 정보가 맞지 않아요. 앱에서 다시 눌러 주세요.');
+  // 결제가 끝나면 결과를 보낼 곳은 맡김 서버 함수만 (다른 사이트로 보내지 못하게)
+  var back = /^https:\/\/thjlhkjsagusfcfhauon\.supabase\.co\/functions\/v1\/pay-confirm\?r=[^&]*$/;
+  if (['card', 'bank', 'cellphone'].indexOf(v.m) < 0) v.m = 'card';
+  if (!v.ck || !/^[\w-]+$/.test(v.ck) || !v.o || !(v.a > 0) || !v.n || !back.test(v.s || '')) return fail('결제 정보가 맞지 않아요. 앱에서 다시 눌러 주세요.');
   $('what').textContent = v.n + ' · ' + v.a.toLocaleString('ko-KR') + '원';
-  if (typeof TossPayments !== 'function') return fail('결제 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
-  var payment = TossPayments(v.ck).payment({ customerKey: v.ckey });
-  function open() {
-    var req = { method: v.m, amount: { currency: 'KRW', value: v.a }, orderId: v.o, orderName: v.n, successUrl: v.s, failUrl: v.f };
-    if (v.m === 'CARD') req.card = { useEscrow: false, flowMode: 'DEFAULT', useCardPoint: false, useAppCardOnly: false };
-    if (v.m === 'TRANSFER') req.transfer = { cashReceipt: { type: '소득공제' }, useEscrow: false };
-    payment.requestPayment(req).catch(function (e) {
-      // 창을 닫은 경우 등: 다시 누를 수 있게
-      $('ring').hidden = true;
-      $('title').textContent = '결제를 마치지 않았어요';
-      $('msg').textContent = (e && e.message) || '';
-      $('go').hidden = false;
-    });
+
+  function stopped(text) {
+    // 창을 닫은 경우 등: 다시 누를 수 있게
+    $('ring').hidden = true;
+    $('title').textContent = '결제를 마치지 않았어요';
+    $('msg').textContent = text || '';
+    $('go').hidden = false;
   }
+  function open() {
+    if (!window.AUTHNICE) return fail('결제 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+    $('go').hidden = true;
+    var req = { clientId: v.ck, method: v.m, orderId: v.o, amount: v.a, goodsName: v.n, returnUrl: v.s, fnError: function (r) { stopped(r && r.msg); } };
+    AUTHNICE.requestPay(req);
+  }
+  // 시험(샌드박스)과 실제 결제창 주소가 다르다
+  var s = document.createElement('script');
+  s.src = v.sb ? 'https://sandbox-pay.nicepay.co.kr/v1/js/' : 'https://pay.nicepay.co.kr/v1/js/';
+  s.onload = open;
+  s.onerror = function () { fail('결제 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); };
+  document.head.appendChild(s);
   $('go').onclick = open;
-  open();
 })();
 </script>
 </body>

@@ -422,7 +422,7 @@ export function MarketProvider(props: { me: string; backend?: MarketBackend; chi
         if (j.stage !== 3) throw new Error('지금은 결제할 수 없어요.');
         if (pendingExtra(j)) throw new Error('추가 작업에 먼저 답해 주세요.');
         if (srv) {
-          // 결제창(토스페이먼츠) → 서버가 승인·기록. 금액·포인트 한도는 서버가 다시 정한다.
+          // 결제창(나이스페이먼츠) → 서버가 승인·기록. 금액·포인트 한도는 서버가 다시 정한다.
           const r = await srv.pay(j.id, Math.max(0, Math.floor(opt.points)), METHOD_ID[opt.method] ?? 'card');
           if (r.redirected) return new Promise<void>(() => undefined);
           if (!r.ok) throw new Error(r.message ?? '결제하지 못했어요.');
