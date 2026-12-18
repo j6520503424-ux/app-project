@@ -1,4 +1,4 @@
-import { BizProvider, colors, createLocalBizStore, createSupabaseBizStore, demoPhotoSet, demoSeed, Skeleton, useAuth, useBiz, useWide, type BizStore } from '@matgim/core';
+import { BizProvider, ChatProvider, colors, createLocalBizStore, createLocalChat, createSupabaseChat, createSupabaseBizStore, demoPhotoSet, demoSeed, Skeleton, useAuth, useBiz, useWide, type BizStore } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -16,8 +16,18 @@ const localStore = createLocalBizStore({
 
 function Routes() {
   const { ready, shop } = useBiz();
+  const { auth } = useAuth();
   const wide = useWide();
   useShopWatch();
+  // 가게에 문의(문의함): 서버가 있으면 서버, 시연이면 폰 안 (예시 손님 문의 세 개)
+  const shopId = shop?.id;
+  const shopName = shop?.name ?? '';
+  const chat = useMemo(
+    () => (auth.client ? createSupabaseChat(auth.client, 'owner') : createLocalChat({ side: 'owner', key: shopId ?? 'none', shop: shopId ? { id: shopId, name: shopName } : undefined })),
+    // 가게 이름이 바뀌어도 시연 대화를 새로 만들지 않는다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [auth.client, shopId],
+  );
   if (!ready) return <Skeleton />;
   const has = !!shop;
   const stack = (
@@ -49,18 +59,25 @@ function Routes() {
         <Stack.Screen name="demo-industry" />
         <Stack.Screen name="quotes" />
         <Stack.Screen name="quote/[id]" />
+        <Stack.Screen name="chats" />
+        <Stack.Screen name="chat/[id]" />
       </Stack.Protected>
     </Stack>
   );
   // PC: 왼쪽 메뉴 + 오른쪽 화면. 상세 화면으로 들어가도 메뉴는 그대로 있다.
-  if (wide && has)
-    return (
-      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
-        <Sidebar />
-        <View style={{ flex: 1 }}>{stack}</View>
-      </View>
-    );
-  return stack;
+  if (!has) return stack;
+  return (
+    <ChatProvider side="owner" backend={chat}>
+      {wide ? (
+        <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
+          <Sidebar />
+          <View style={{ flex: 1 }}>{stack}</View>
+        </View>
+      ) : (
+        stack
+      )}
+    </ChatProvider>
+  );
 }
 
 export default function AppLayout() {

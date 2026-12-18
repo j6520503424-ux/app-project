@@ -41,9 +41,9 @@ header.top { position: sticky; top: 0; z-index: 5; background: #fff; border-bott
 .bar { display: flex; align-items: center; gap: 28px; padding: 0 28px; min-height: 60px; max-width: 1440px; margin: 0 auto; }
 .bar .brand { margin: 0; font-size: 19px; gap: 8px; flex: none; }
 .bar .brand .role { font-size: 11px; font-weight: 800; color: var(--brand-d); background: var(--brand-soft); border-radius: 6px; padding: 2px 7px; }
-nav.tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; align-self: stretch; scrollbar-width: none; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; flex: 1; align-self: stretch; scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 24px; }
 nav.tabs::-webkit-scrollbar { display: none; }
-nav.tabs button { border: 0; background: none; padding: 0 12px; font-weight: 600; color: var(--ink2); border-bottom: 2px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+nav.tabs button { border: 0; background: none; padding: 0 9px; font-weight: 600; color: var(--ink2); border-bottom: 2px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
 nav.tabs button:hover { color: var(--ink); }
 nav.tabs button.on { color: var(--brand-d); border-bottom-color: var(--brand); font-weight: 800; }
 nav.tabs .n { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--brand); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }

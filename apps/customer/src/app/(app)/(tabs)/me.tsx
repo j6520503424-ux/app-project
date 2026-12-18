@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, commas, INVITE_RULES, maskKrPhone, Note, openSiteDoc, Screen, SUPPORT, useAuth, useMarket } from '@matgim/core';
+import { colors as C, commas, INVITE_RULES, maskKrPhone, Note, openSiteDoc, Screen, SUPPORT, useAuth, useChat, useMarket } from '@matgim/core';
 import * as Linking from 'expo-linking';
 import { router, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -13,6 +13,7 @@ import type { Icon } from '@/features/parts';
 export default function Me() {
   const { user, auth } = useAuth();
   const { me, region, points, reviews, jobs, bookings, demo, likes, recent, seenAt, shopOf, blocked } = useMarket();
+  const chat = useChat();
   const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
   const paid = jobs.filter((j) => j.payment).sort((a, b) => (b.payment?.paidAt ?? '').localeCompare(a.payment?.paidAt ?? ''));
   const phone = user?.phone || me;
@@ -73,6 +74,7 @@ export default function Me() {
       <Group title="이용">
         <Item icon="gift-outline" title="친구 초대" value={`둘 다 ${commas(INVITE_RULES.reward)}P`} href="/invite" />
         <Item icon="location-outline" title="지역" value={region} href="/region" />
+        <Item icon="chatbubble-ellipses-outline" title="가게에 문의한 것" value={chat.unread ? `새 답 ${chat.unread}` : chat.threads.length ? `${chat.threads.length}곳` : undefined} href="/chats" />
         <Item icon="receipt-outline" title="맡긴 일" href="/jobs" />
         <Item icon="calendar-outline" title="예약" href="/bookings" />
         <Item icon="document-outline" title="최근 영수증" value={paid[0] ? shopOf(paid[0].shopId)?.shop.name : '아직 없어요'} href={paid[0] ? { pathname: '/receipt/[id]', params: { id: paid[0].id } } : undefined} />

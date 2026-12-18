@@ -16,3 +16,5 @@ export { storage } from './storage';
 export { newId, isUuid } from './id';
 export { createSupabaseBizStore } from './live/biz';
 export { createSupabaseMarket, type MarketBackend } from './live/market';
+export { ChatProvider, useChat, useChatRoom, createSupabaseChat, createLocalChat, chatProblem, chatUnread, chatSeen, CHAT_RULES, CHAT_REPORT_REASONS, type ChatBackend, type ChatThread, type ChatMsg, type ChatSide } from './chat';
+export { ChatRoom } from './ui/chat-room';

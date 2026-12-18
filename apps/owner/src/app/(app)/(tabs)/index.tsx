@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  Btn, byTime, Card, colors as C, DemoBadge, openRefund, pendingExtra, Pill, quoteView, replyLeft, Screen, toMin, useAuth, useBiz, useWide, won, ymd,
+  Btn, byTime, Card, chatUnread, colors as C, DemoBadge, openRefund, pendingExtra, Pill, quoteView, replyLeft, Screen, toMin, useAuth, useBiz, useChat, useWide, won, ymd,
 } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -21,6 +21,7 @@ export default function Home() {
 function Today() {
   const { shop, jobs, tier, bookings, profile, reviews, checkIn, quotes, refresh } = useBiz();
   const { auth } = useAuth();
+  const chat = useChat();
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const seenAt = useSeenAt(shop?.id);
   if (!shop) return null;
@@ -49,6 +50,14 @@ function Today() {
         <Text style={s.brandT}>맡김 사장님</Text>
         <View style={{ flex: 1 }} />
         <Pill text={`${tier.name} ${Math.round(tier.rate * 1000) / 10}%`} tone="dark" />
+        <Pressable onPress={() => router.push('/chats')} hitSlop={6} style={s.bell} accessibilityRole="button" accessibilityLabel={chat.unread ? `답할 문의 ${chat.unread}개` : '손님 문의'}>
+          <Ionicons name="chatbubbles-outline" size={22} color={C.ink} />
+          {chat.unread ? (
+            <View style={s.badge}>
+              <Text style={s.badgeT}>{chat.unread > 9 ? '9+' : chat.unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
         <Pressable onPress={() => router.push('/customers')} hitSlop={6} style={s.bell} accessibilityRole="button" accessibilityLabel="손님 장부">
           <Ionicons name="people-outline" size={22} color={C.ink} />
         </Pressable>
@@ -81,6 +90,17 @@ function Today() {
           <Text style={s.askT}>
             답할 요청 {asks.length}
             {soonest < 1e9 ? <Text style={s.askS}> · {soonest <= 0 ? '곧 자동 취소' : soonest < 60 ? `${soonest}분 남음` : `${Math.floor(soonest / 60)}시간 남음`}</Text> : null}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={C.mut} />
+        </Pressable>
+      ) : null}
+
+      {chat.unread ? (
+        <Pressable onPress={() => router.push('/chats')} style={s.ask} accessibilityRole="button" accessibilityLabel={`답할 손님 문의 ${chat.unread}건`}>
+          <Ionicons name="chatbubbles" size={18} color={C.acc} />
+          <Text style={s.askT} numberOfLines={1}>
+            답할 문의 {chat.unread}
+            <Text style={s.askS}> · {chat.threads.find((t) => chatUnread(t, 'owner'))?.lastText}</Text>
           </Text>
           <Ionicons name="chevron-forward" size={18} color={C.mut} />
         </Pressable>

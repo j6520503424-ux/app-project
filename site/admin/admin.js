@@ -314,6 +314,7 @@
     ['traffic', '방문·신청'],
     ['refunds', '환불 조정'],
     ['reports', '후기 신고'],
+    ['chatreports', '문의 신고'],
     ['preregs', '입점 신청'],
     ['shops', '가게·계좌'],
     ['payouts', '정산'],
@@ -349,7 +350,7 @@
 
   function drawNav() {
     clear(nav);
-    const badge = { refunds: summary && summary.refunds, reports: summary && summary.reports, preregs: summary && summary.preregs, shops: summary && summary.accounts, payouts: summary && summary.payoutsReady };
+    const badge = { refunds: summary && summary.refunds, reports: summary && summary.reports, chatreports: summary && summary.chatReports, preregs: summary && summary.preregs, shops: summary && summary.accounts, payouts: summary && summary.payoutsReady };
     for (const [id, label] of TABS) {
       nav.appendChild(h('button', { type: 'button', role: 'tab', class: id === current ? 'on' : '', 'aria-selected': id === current ? 'true' : 'false', onclick: () => go(id) },
         label, badge[id] ? h('span', { class: 'n', text: badge[id] }) : null));
@@ -362,6 +363,7 @@
     main.appendChild(h('p', { class: 'sub', text: '불러오는 중…' }));
     try {
       summary = await rpc('admin_summary');
+      try { summary.chatReports = await rpc('admin_chat_report_count'); } catch { summary.chatReports = 0; }
       drawNav();
       const view = await VIEWS[id]();
       clear(main);
@@ -458,6 +460,7 @@
       h('div', { class: 'todos' },
         todo('맡김 조정이 필요한 환불', s.refunds, '건', null, 'refunds'),
         todo('처리할 후기 신고', s.reports, '건', null, 'reports'),
+        todo('처리할 문의 신고', s.chatReports, '건', null, 'chatreports'),
         todo('새 입점 신청', s.preregs, '건', null, 'preregs'),
         todo('확인 전 정산 계좌', s.accounts, '곳', null, 'shops'),
         todo('보낼 정산', s.payoutsReady, '건', s.payoutsReady ? won(s.payoutsReadyAmount) : null, 'payouts'),
@@ -548,6 +551,25 @@
         h('div', { class: 'act' },
           h('button', { class: 'btn sm d', type: 'button', text: '모두에게 가리기', onclick: (e) => { if (confirm('이 후기를 가릴까요?')) act(e.currentTarget, 'admin_decide_report', { p_review: r.review_id, p_hide: true }, '후기를 가렸어요.'); } }),
           h('button', { class: 'btn sm', type: 'button', text: '그대로 두기', onclick: (e) => act(e.currentTarget, 'admin_decide_report', { p_review: r.review_id, p_hide: false }, '그대로 두기로 했어요.') }))));
+    }
+    box.appendChild(list);
+    return box;
+  };
+
+  // 문의(손님↔가게 대화) 신고
+  VIEWS.chatreports = async () => {
+    const rows = await rpc('admin_chat_reports');
+    const box = h('div', null, head('문의 신고', '손님·가게가 신고한 "가게에 문의" 대화예요. 최근 글 30개까지 보여요. 규칙(욕설·사기·개인정보 요구·광고)에 어긋나면 대화를 막으세요.'));
+    if (!rows.length) { box.appendChild(empty('처리할 신고가 없어요.')); return box; }
+    const list = h('div', { class: 'list' });
+    for (const r of rows) {
+      list.appendChild(h('div', { class: 'item' },
+        h('div', { class: 'h' }, h('b', { text: r.shop }), tag(r.who), r.blocked_by ? tag(r.blocked_by === 'owner' ? '가게가 막음' : '손님이 막음') : null, h('span', { class: 'm', text: '첫 신고 ' + when(r.first_at) })),
+        h('div', { class: 'grid2' }, h('div', null, h('span', { text: '신고 까닭' }), r.reasons || '')),
+        (r.messages || []).map((m) => h('div', { class: 'quote', text: (m.from === 'owner' ? '가게: ' : '손님: ') + m.body + '  · ' + when(m.at) })),
+        h('div', { class: 'act' },
+          h('button', { class: 'btn sm d', type: 'button', text: '대화 막기', onclick: (e) => { if (confirm('이 대화를 막을까요? 손님이 더 보낼 수 없어요.')) act(e.currentTarget, 'admin_close_chat_report', { p_chat: r.chat_id, p_block: true }, '대화를 막았어요.'); } }),
+          h('button', { class: 'btn sm', type: 'button', text: '그대로 두기', onclick: (e) => act(e.currentTarget, 'admin_close_chat_report', { p_chat: r.chat_id, p_block: false }, '그대로 두기로 했어요.') }))));
     }
     box.appendChild(list);
     return box;

@@ -1,4 +1,4 @@
-import { colors, createSupabaseMarket, digitsOnly, MarketProvider, Skeleton, useAuth, useMarket } from '@matgim/core';
+import { ChatProvider, colors, createLocalChat, createSupabaseChat, createSupabaseMarket, digitsOnly, MarketProvider, Skeleton, useAuth, useMarket } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 
@@ -31,6 +31,8 @@ function Routes() {
       <Stack.Screen name="blocked" />
       <Stack.Screen name="quote/new" />
       <Stack.Screen name="quote/[id]" />
+      <Stack.Screen name="chats" />
+      <Stack.Screen name="chat/[shop]" />
     </Stack>
   );
 }
@@ -41,9 +43,13 @@ export default function AppLayout() {
   const me = digitsOnly(user?.phone ?? '').replace(/^82/, '0') || '01000000000';
   // 실제 서버(Supabase)에 붙었으면 서버 데이터, 시연 모드면 시연 데이터
   const backend = useMemo(() => (auth.client ? createSupabaseMarket(auth.client) : undefined), [auth.client]);
+  // 가게에 문의: 서버가 있으면 서버, 시연이면 폰 안
+  const chat = useMemo(() => (auth.client ? createSupabaseChat(auth.client, 'customer') : createLocalChat({ side: 'customer', key: me })), [auth.client, me]);
   return (
     <MarketProvider me={me} backend={backend}>
-      <Routes />
+      <ChatProvider side="customer" backend={chat}>
+        <Routes />
+      </ChatProvider>
     </MarketProvider>
   );
 }

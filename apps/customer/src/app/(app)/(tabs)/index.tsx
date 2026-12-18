@@ -3,7 +3,7 @@ import {
   openRefund,
   reviewPointsFor,
   refundLabel,
-  byTime, colors as C, commas, dateLabel, DemoBadge, INVITE_RULES, md, pendingExtra, Pill, quoteView, Screen, totalOf, useAuth, useMarket, withDefaults, won,
+  byTime, colors as C, commas, dateLabel, DemoBadge, INVITE_RULES, md, pendingExtra, Pill, quoteView, Screen, totalOf, useAuth, useChat, useMarket, withDefaults, won,
   type Booking, type Job, type MarketShop,
 } from '@matgim/core';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,6 +26,7 @@ export default function Home() {
   const { jobs, bookings, reviews, points, shopOf, seenAt, quotes, refresh } = useMarket();
   const unread = inboxOf(jobs, bookings, shopOf).filter((n) => n.at > seenAt).length;
   const { auth } = useAuth();
+  const chat = useChat();
   const [w, setW] = useState(390);
   const active = jobs
     .filter((j) => j.stage < 4)
@@ -77,6 +78,16 @@ export default function Home() {
         </View>
         <Text style={s.hello}>내 맡김</Text>
         <View style={{ flex: 1 }} />
+        {chat.threads.length ? (
+          <Pressable onPress={() => router.push('/chats')} hitSlop={6} style={s.bell} accessibilityRole="button" accessibilityLabel={chat.unread ? `가게 답 ${chat.unread}개 새로 옴` : '가게에 문의한 것'}>
+            <Ionicons name="chatbubble-ellipses-outline" size={22} color={C.ink} />
+            {chat.unread ? (
+              <View style={s.bellN}>
+                <Text style={s.bellNT}>{chat.unread > 9 ? '9+' : chat.unread}</Text>
+              </View>
+            ) : null}
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => router.push('/inbox')} hitSlop={6} style={s.bell} accessibilityRole="button" accessibilityLabel={unread ? `알림 ${unread}개 새로 옴` : '알림'}>
           <Ionicons name="notifications-outline" size={22} color={C.ink} />
           {unread ? (

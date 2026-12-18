@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors as C, industryOf, pendingExtra, quoteOn, quoteView, useAuth, useBiz } from '@matgim/core';
+import { colors as C, industryOf, pendingExtra, quoteOn, quoteView, useAuth, useBiz, useChat } from '@matgim/core';
 import { router, usePathname, type Href } from 'expo-router';
 import type { Hov } from './bars';
 import { ownerInbox, useSeenAt } from '@/features/inbox';
@@ -13,6 +13,7 @@ export function Sidebar() {
   const { shop, jobs, bookings, reviews, tier, profile, demoSwitch, quotes } = useBiz();
   const { auth } = useAuth();
   const path = usePathname();
+  const chat = useChat();
   const seenAt = useSeenAt(shop?.id);
   if (!shop) return null;
   const fresh = ownerInbox(jobs, bookings, reviews).filter((n) => n.at > seenAt).length;
@@ -29,6 +30,7 @@ export function Sidebar() {
     ...(quoteOn(shop) || quotes.length
       ? [{ href: '/quotes' as Href, title: '견적', icon: 'document-text-outline' as Icon, on: (p: string) => p.startsWith('/quote'), badge: quoteAsks, warn: quoteAsks > 0 }]
       : []),
+    { href: '/chats', title: '문의', icon: 'chatbubbles-outline', on: (p) => p.startsWith('/chat'), badge: chat.unread, warn: chat.unread > 0 },
     { href: '/settle', title: '정산', icon: 'wallet-outline', on: (p) => p.startsWith('/settle') },
     { href: '/profile', title: '가게 꾸미기', icon: 'color-palette-outline', on: (p) => p.startsWith('/profile') || p.startsWith('/review'), badge: unreplied, warn: unreplied > 0 },
     { href: '/customers', title: '손님 장부', icon: 'people-outline', on: (p) => p.startsWith('/customer') },

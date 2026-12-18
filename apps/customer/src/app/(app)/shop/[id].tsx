@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  authorLabel, Btn, colors as C, distText, formatTel, kmTo, hoursSummary, industryOf, openState, priceText, quoteOn, quoteOpen, ratingText, reviewSummary, Screen, useMarket, visibleReviews, withDefaults,
+  authorLabel, Btn, chatUnread, colors as C, distText, formatTel, kmTo, hoursSummary, industryOf, openState, priceText, quoteOn, quoteOpen, ratingText, reviewSummary, Screen, useChat, useMarket, visibleReviews, withDefaults,
 } from '@matgim/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -27,6 +27,7 @@ async function share(name: string, ind: string, address: string) {
 export default function ShopPage() {
   const { id, qr } = useLocalSearchParams<{ id: string; qr?: string }>();
   const { me, shopOf, jobs, likes, toggleLike, viewShop, quotes } = useMarket();
+  const { threadForShop } = useChat();
   const m = shopOf(id);
   const viewer = useViewer();
   const here = hereOf(useHere());
@@ -49,6 +50,7 @@ export default function ShopPage() {
   const goBook = () =>
     chosen ? router.push({ pathname: '/book/[id]', params: { id: m.shop.id, menu: chosen.id } }) : router.push({ pathname: '/book/[id]', params: { id: m.shop.id } });
   const myQuote = quotes.find((q) => q.shopId === m.shop.id && quoteOpen(q));
+  const chatT = threadForShop(m.shop.id);
   /** 지도 앱(없으면 웹)으로. 좌표가 있으면 카카오맵은 바로 길찾기, 없으면 주소로 찾기 */
   const openMap = (to: 'kakao' | 'naver') => {
     const { name, address, lat, lng } = m.shop;
@@ -82,18 +84,29 @@ export default function ShopPage() {
         </View>
       }
       footer={
-        quoteOn(m.shop) ? (
-          <View style={s.two}>
-            <Btn label={chosen ? '예약하기' : '예약'} kind="line" onPress={goBook} style={{ flex: 1 }} />
-            <Btn
-              label={myQuote ? '보낸 견적 요청 보기' : '사진 보내고 견적 받기'}
-              onPress={() => (myQuote ? router.push({ pathname: '/quote/[id]', params: { id: myQuote.id } }) : router.push({ pathname: '/quote/new', params: { id: m.shop.id } }))}
-              style={{ flex: 2 }}
-            />
-          </View>
-        ) : (
-          <Btn label={chosen ? `${chosen.name} 예약하기` : '작업 고르고 예약하기'} onPress={goBook} />
-        )
+        <View style={s.two}>
+          <Pressable
+            onPress={() => router.push({ pathname: '/chat/[shop]', params: { shop: m.shop.id } })}
+            style={({ pressed }) => [s.ask, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+            accessibilityLabel={chatT && chatUnread(chatT, 'customer') ? '가게에 문의 · 새 답 있음' : '가게에 문의'}>
+            <Ionicons name="chatbubble-ellipses-outline" size={20} color={C.ink} />
+            <Text style={s.askT}>문의</Text>
+            {chatT && chatUnread(chatT, 'customer') ? <View style={s.askDot} /> : null}
+          </Pressable>
+          {quoteOn(m.shop) ? (
+            <>
+              <Btn label={chosen ? '예약하기' : '예약'} kind="line" onPress={goBook} style={{ flex: 1 }} />
+              <Btn
+                label={myQuote ? '보낸 견적 요청' : '사진 보내고 견적'}
+                onPress={() => (myQuote ? router.push({ pathname: '/quote/[id]', params: { id: myQuote.id } }) : router.push({ pathname: '/quote/new', params: { id: m.shop.id } }))}
+                style={{ flex: 1.8 }}
+              />
+            </>
+          ) : (
+            <Btn label={chosen ? `${chosen.name} 예약하기` : '작업 고르고 예약하기'} onPress={goBook} style={{ flex: 1 }} />
+          )}
+        </View>
       }>
       <View style={s.cover}>
         {p.coverUri ? <Image source={{ uri: p.coverUri }} style={s.coverImg} accessibilityLabel={`${m.shop.name} 대표 사진`} /> : null}
@@ -357,6 +370,9 @@ const s = StyleSheet.create({
   infoT: { fontSize: 14, color: C.ink, lineHeight: 20 },
   infoS: { fontSize: 13, color: C.mut },
   maps: { flexDirection: 'row', gap: 6 },
+  ask: { width: 58, minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  askT: { fontSize: 11, fontWeight: '700', color: C.ink },
+  askDot: { position: 'absolute', top: 8, right: 12, width: 8, height: 8, borderRadius: 4, backgroundColor: '#e03131' },
   mapBtn: { borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
   mapT: { fontSize: 12, fontWeight: '700', color: C.ink },
   link: { fontSize: 14, color: C.accText, fontWeight: '700' },
