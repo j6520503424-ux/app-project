@@ -5,3 +5,4 @@
   `node render.js <프레임폴더> 1920 "" ad.html` (또는 1350, 세차장판은 carwash.html) → ffmpeg 로 30fps 인코딩.
 - 1월 18일 마감이 지나면 이 영상은 내려야 함 (사전 신청 혜택 문구).
 - 메신저 회사 로고·이름은 넣지 않음.
+- 손님 모으기판: carwash2.html → matgim-chat-carwash-guests-*.mp4 (전화 장면·벨소리 없음)
