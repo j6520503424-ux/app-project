@@ -8,7 +8,7 @@ const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).ge
 const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
 export default function Settle() {
-  const { shop, jobs, tier, stats } = useBiz();
+  const { shop, jobs, tier, stats, refresh } = useBiz();
   const { auth } = useAuth();
   // 0 = 이번 달, -1 = 지난달 …
   const [off, setOff] = useState(0);
@@ -45,7 +45,7 @@ export default function Settle() {
   const acc = shop.bankAccount;
 
   return (
-    <Screen tabs title="정산">
+    <Screen onRefresh={refresh} tabs title="정산">
       <Card tone="dark">
         <Text style={s.k}>{next.date ? `다음 입금 · ${md(next.date)}` : '다음 입금'}</Text>
         <Text style={s.big}>{won(Math.max(0, next.sum))}</Text>

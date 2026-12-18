@@ -1,9 +1,10 @@
-import { BizProvider, colors, createLocalBizStore, createSupabaseBizStore, demoPhotoSet, demoSeed, useAuth, useBiz, useWide, type BizStore } from '@matgim/core';
+import { BizProvider, colors, createLocalBizStore, createSupabaseBizStore, demoPhotoSet, demoSeed, Skeleton, useAuth, useBiz, useWide, type BizStore } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Sidebar } from '@/features/desk/sidebar';
+import { useShopWatch } from '@/features/watch';
 
 // EXPO_PUBLIC_DEMO_SEED=1 (시연 페이지 빌드)이면 가게 등록을 건너뛰고 예시 가게·맡은 일로 시작한다.
 // 웹 시연판에서는 public/demo 의 사진을 쓴다 (앱에서는 그림으로 대신).
@@ -16,12 +17,8 @@ const localStore = createLocalBizStore({
 function Routes() {
   const { ready, shop } = useBiz();
   const wide = useWide();
-  if (!ready)
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.accText} />
-      </View>
-    );
+  useShopWatch();
+  if (!ready) return <Skeleton />;
   const has = !!shop;
   const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>

@@ -19,7 +19,7 @@ export default function Home() {
 }
 
 function Today() {
-  const { shop, jobs, tier, bookings, profile, reviews, checkIn, quotes } = useBiz();
+  const { shop, jobs, tier, bookings, profile, reviews, checkIn, quotes, refresh } = useBiz();
   const { auth } = useAuth();
   const [tab, setTab] = useState<'open' | 'done'>('open');
   const seenAt = useSeenAt(shop?.id);
@@ -43,7 +43,7 @@ function Today() {
   const dateText = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
   return (
-    <Screen tabs footer={<Btn label="예약 없이 온 손님 접수" kind="line" onPress={() => router.push('/walkin')} />}>
+    <Screen onRefresh={refresh} tabs footer={<Btn label="예약 없이 온 손님 접수" kind="line" onPress={() => router.push('/walkin')} />}>
       <View style={s.brand}>
         <Ionicons name="car-sport" size={18} color={C.acc} />
         <Text style={s.brandT}>맡김 사장님</Text>

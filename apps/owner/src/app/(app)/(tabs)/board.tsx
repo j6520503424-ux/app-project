@@ -28,7 +28,7 @@ const doneAt = (j: Job) => j.payment?.paidAt ?? j.offlineAt ?? j.updatedAt;
 export default function Board() {
   const wide = useWide();
   const { width } = useWindowDimensions();
-  const { shop, jobs } = useBiz();
+  const { shop, jobs, refresh } = useBiz();
   const [view, setView] = useState<'board' | 'done'>('board');
   const [q, setQ] = useState('');
   if (!wide) return <Redirect href="/" />;
@@ -50,7 +50,7 @@ export default function Board() {
   const done = list.filter((j) => j.stage === 4).sort((a, b) => doneAt(b).localeCompare(doneAt(a)));
 
   return (
-    <Screen tabs wide>
+    <Screen onRefresh={refresh} tabs wide>
       <View style={s.top}>
         <Text style={s.h} accessibilityRole="header">
           맡은 일

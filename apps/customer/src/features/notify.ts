@@ -1,8 +1,8 @@
 import { Linking, Alert, Platform } from 'react-native';
 
-import { toast } from './toast';
+import { toast } from '@matgim/core';
 
-export { toast, buzz } from './toast';
+export { toast, buzz } from '@matgim/core';
 
 /** 웹에서는 Alert가 뜨지 않아 window.alert로 대신한다. */
 export function notify(title: string, msg?: string) {

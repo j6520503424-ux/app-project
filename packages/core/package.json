@@ -6,6 +6,8 @@
   "types": "src/index.ts",
   "peerDependencies": {
     "@supabase/supabase-js": "*",
+    "expo-haptics": "*",
+    "react-native-safe-area-context": "*",
     "react": "*",
     "react-native": "*"
   }

@@ -1,5 +1,5 @@
 import {
-  addDaysYmd, byTime, colors as C, dateLabel, dayBlocked, hoursOn, maskKrPhone, Note, Pill, quoteOn, quoteView, replyLeft, Screen, toMin, useAuth, useBiz, weekday, ymd,
+  addDaysYmd, byTime, colors as C, dayBlocked, hoursOn, maskKrPhone, Note, Pill, quoteOn, quoteView, replyLeft, Screen, toMin, useAuth, useBiz, weekday, ymd,
   type Booking,
 } from '@matgim/core';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DayTimeline } from '@/features/day-timeline';
 import { MonthCalendar } from '@/features/month-calendar';
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 
 const open = (id: string) => router.push({ pathname: '/booking/[id]', params: { id } });
 const short = (d: string, time: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${weekday(d)}) ${time}`;
@@ -30,7 +30,7 @@ type Line =
   | { kind: 'block'; at: number; text: string; id: string };
 
 export default function Bookings() {
-  const { bookings, profile, decideBooking, demoBooking, removeBlock, quotes, shop } = useBiz();
+  const { bookings, profile, decideBooking, demoBooking, removeBlock, quotes, shop, refresh } = useBiz();
   const qTodo = quotes.filter((q) => ['requested', 'visit'].includes(quoteView(q))).length;
   const qSent = quotes.filter((q) => quoteView(q) === 'quoted').length;
   const { auth } = useAuth();
@@ -69,6 +69,7 @@ export default function Bookings() {
 
   return (
     <Screen
+      onRefresh={refresh}
       tabs
       title="예약"
       right={
@@ -91,8 +92,7 @@ export default function Bookings() {
           accessibilityLabel="시연: 손님 예약 들어오기"
           onPress={() =>
             run(async () => {
-              const b = await demoBooking();
-              notify(b.status === 'confirmed' ? '자동 확정됐어요' : '새 예약 요청이 왔어요', `${dateLabel(b.date)} ${b.time} · ${b.item}`);
+              await demoBooking();
             })
           }>
           <Text style={s.demoT}>시연 모드</Text>
@@ -113,7 +113,7 @@ export default function Bookings() {
           {inbox ? (
             <View style={s.inbox}>
               {requests.map((b) => (
-                <InboxRow key={b.id} b={b} onAccept={() => run(() => decideBooking(b.id, { type: 'accept' }))} />
+                <InboxRow key={b.id} b={b} onAccept={() => run(async () => { await decideBooking(b.id, { type: 'accept' }); toast('예약을 확정했어요 · 손님에게 알렸어요'); })} />
               ))}
               {waiting.length ? <Text style={s.inSub}>손님이 바뀐 시간을 수락하면 확정돼요</Text> : null}
               {waiting.map((b) => (

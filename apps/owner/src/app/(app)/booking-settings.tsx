@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 
 export default function BookingSettings() {
   const { profile, saveProfile, shop } = useBiz();
@@ -38,7 +38,10 @@ export default function BookingSettings() {
             setBusy(true);
             const ok = await run(() => saveProfile({ booking: { ...r, seats: clean, capacity: Math.min(10, clean[0].count) }, quote }));
             setBusy(false);
-            if (ok) router.back();
+            if (ok) {
+      toast('예약 받는 방법을 저장했어요');
+      router.back();
+    }
           }}
         />
       }>

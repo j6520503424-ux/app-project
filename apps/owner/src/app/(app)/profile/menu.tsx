@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 
 const uid = newId;
 const blank = (): MenuItem => ({ id: uid(), name: '', price: 0, from: false, minutes: 0, note: '' });
@@ -45,7 +45,10 @@ export default function Menu() {
     setBusy(true);
     const ok = await run(() => saveProfile({ menu: items.map((m) => ({ ...m, name: m.name.trim(), note: m.note.trim() })) }));
     setBusy(false);
-    if (ok) router.back();
+    if (ok) {
+      toast('가격표를 저장했어요');
+      router.back();
+    }
   };
 
   return (

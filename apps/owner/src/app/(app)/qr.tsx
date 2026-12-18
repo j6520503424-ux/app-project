@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { notify } from '@/features/notify';
+import { toast } from '@/features/notify';
 
 export default function ShopQr() {
   const { shop } = useBiz();
@@ -17,7 +17,7 @@ export default function ShopQr() {
         if (nav?.share) await nav.share({ title: shop.name, text: message });
         else {
           await nav?.clipboard?.writeText(link);
-          notify('링크를 복사했어요');
+          toast('링크를 복사했어요');
         }
       } else await Share.share({ message });
     } catch {

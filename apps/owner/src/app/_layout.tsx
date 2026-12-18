@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto';
 
-import { AuthProvider, colors, createAuth, OWNER_CONSENTS, useAuth } from '@matgim/core';
+import { AuthProvider, colors, createAuth, OWNER_CONSENTS, ToastHost, useAuth } from '@matgim/core';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -43,6 +43,7 @@ export default function RootLayout() {
       <AuthProvider role="owner" auth={auth} consentItems={OWNER_CONSENTS}>
         <StatusBar style="dark" />
         <Routes />
+        <ToastHost />
       </AuthProvider>
     </SafeAreaProvider>
   );

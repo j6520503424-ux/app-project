@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BookingCard } from '@/features/booking-card';
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 
 /** 시간 막기: 그날 하루 또는 몇 시부터 몇 시까지 예약을 안 받는다. 이미 잡힌 예약은 그대로 둔다. */
 export default function BookingBlock() {
@@ -48,7 +48,10 @@ export default function BookingBlock() {
             setBusy(true);
             const ok = await run(() => addBlock({ date, from: whole ? '' : from, to: whole ? '' : to, reason: why }));
             setBusy(false);
-            if (ok) router.back();
+            if (ok) {
+              toast('그 시간은 예약을 안 받아요');
+              router.back();
+            }
           }}
         />
       }>
@@ -114,7 +117,7 @@ export default function BookingBlock() {
                 <Text style={s.blkT}>
                   {dateLabel(k.date, true)} · {k.from ? `${k.from}~${k.to}` : '하루 종일'} · {k.reason}
                 </Text>
-                <Pressable onPress={() => run(() => removeBlock(k.id))} accessibilityRole="button" accessibilityLabel="막은 시간 풀기" hitSlop={8}>
+                <Pressable onPress={() => run(async () => { await removeBlock(k.id); toast('다시 예약을 받아요'); })} accessibilityRole="button" accessibilityLabel="막은 시간 풀기" hitSlop={8}>
                   <Text style={s.x}>풀기</Text>
                 </Pressable>
               </View>

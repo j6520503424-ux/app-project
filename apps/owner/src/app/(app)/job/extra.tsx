@@ -2,7 +2,7 @@ import { Btn, Chips, commas, Field, industryOf, Note, parseWon, Screen, useBiz, 
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
 import { pickPhotos } from '@/features/photos';
 
@@ -30,7 +30,9 @@ export default function ExtraRequest() {
     setBusy(true);
     const ok = await run(() => requestExtra(job.id, { title: title.trim(), amount: parseWon(amount), reason: reason.trim(), alt: alt.trim(), photoUri: photo }));
     setBusy(false);
-    if (ok) router.back();
+    if (!ok) return;
+    toast('손님에게 추가 작업을 물어봤어요', '손님이 답하면 바로 알려 드려요.', 'info');
+    router.back();
   };
 
   return (

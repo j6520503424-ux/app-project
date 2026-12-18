@@ -1,6 +1,6 @@
 import 'react-native-url-polyfill/auto';
 
-import { AuthProvider, colors, createAuth, CUSTOMER_CONSENTS, setWideLayout, useAuth } from '@matgim/core';
+import { AuthProvider, colors, createAuth, CUSTOMER_CONSENTS, setWideLayout, ToastHost, useAuth } from '@matgim/core';
 import * as Linking from 'expo-linking';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,7 +8,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ToastHost } from '@/features/toast';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 // 손님 앱은 PC에서도 폰 화면 그대로 쓴다.

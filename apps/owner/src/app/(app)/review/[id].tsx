@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { ReviewCard, shortDate } from '@/features/review-card';
 
 /** 후기 한 건: 답글 달기·고치기·지우기, 맡김에 신고. 후기 자체는 고치거나 지울 수 없다. */
@@ -24,7 +24,9 @@ export default function ReviewDetail() {
     setBusy(true);
     const ok = await run(() => replyReview(r.id, v));
     setBusy(false);
-    if (ok) router.back();
+    if (!ok) return;
+    toast(v.trim() ? '답글을 저장했어요' : '답글을 지웠어요');
+    router.back();
   };
 
   return (
@@ -88,7 +90,7 @@ export default function ReviewDetail() {
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Btn label="그만두기" kind="line" onPress={() => setReporting(false)} style={{ flex: 1 }} />
-            <Btn label="맡김에 신고" disabled={!reason} onPress={() => run(() => reportReview(r.id, reason))} style={{ flex: 1 }} />
+            <Btn label="맡김에 신고" disabled={!reason} onPress={() => run(async () => { await reportReview(r.id, reason); toast('맡김에 신고했어요', '맡김이 확인해요.'); })} style={{ flex: 1 }} />
           </View>
           <Note>맡김이 보고 규칙에 어긋나면 가려요. 별점이 낮다는 이유만으로는 가리지 않아요.</Note>
         </View>

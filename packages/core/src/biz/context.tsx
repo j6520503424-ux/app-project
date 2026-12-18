@@ -84,6 +84,8 @@ type Biz = {
   remindPay: (jobId: string) => Promise<void>;
   /** 손님이 맡김 밖에서 냈을 때 닫는다. 수수료·단골·후기·포인트에 들어가지 않는다. */
   closeOffline: (jobId: string) => Promise<void>;
+  /** 새로 불러오기 (당겨서 새로고침) */
+  refresh: () => Promise<void>;
   /** 손님에게 알려 줄 완료 예정 시각 (null이면 지움). 완료 알림 전까지만. */
   setReady: (jobId: string, iso: string | null) => Promise<void>;
   /** 손님이 답하기 전에 추가 작업 요청을 거둔다 */
@@ -477,6 +479,9 @@ export function BizProvider(props: { ownerId: string; store: BizStore; children:
           return reloadJobs();
         }
         await edit(jobId, (k) => ev({ ...k, stage: 4, offlineAt: now() }, '가게가 맡김 밖에서 결제받고 닫았어요'));
+      },
+      async refresh() {
+        setReload((n) => n + 1);
       },
       async setReady(jobId, iso) {
         const j = latest.current.find((x) => x.id === jobId);

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run } from '@/features/notify';
 import { openQuote, QUOTE_TONE } from '@/features/quote';
 
 type Tab = 'todo' | 'sent' | 'done';
@@ -17,7 +17,7 @@ const tabOf = (v: QuoteView): Tab => (v === 'requested' || v === 'visit' ? 'todo
 
 /** 손님 견적 요청함: 답할 요청 · 보낸 견적 · 끝난 것 */
 export default function Quotes() {
-  const { quotes, shop, demoQuoteRequest } = useBiz();
+  const { quotes, shop, demoQuoteRequest, refresh } = useBiz();
   const { auth } = useAuth();
   const [tab, setTab] = useState<Tab>('todo');
   const list = quotes.filter((q) => tabOf(quoteView(q)) === tab);
@@ -25,7 +25,7 @@ export default function Quotes() {
   const on = quoteOn(shop);
 
   return (
-    <Screen title="견적 요청" onBack={() => router.back()}>
+    <Screen onRefresh={refresh} title="견적 요청" onBack={() => router.back()}>
       {auth.demo ? (
         <Pressable
           style={s.demoBar}
@@ -33,9 +33,8 @@ export default function Quotes() {
           accessibilityLabel="시연: 손님 견적 요청 들어오기"
           onPress={() =>
             run(async () => {
-              const q = await demoQuoteRequest();
+              await demoQuoteRequest();
               setTab('todo');
-              notify('새 견적 요청이 왔어요', `${q.title} · ${q.area}`);
             })
           }>
           <Text style={s.demoT}>시연 모드</Text>

@@ -7,14 +7,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CustomerBadges } from '@/features/booking-card';
-import { confirmAsk, run } from '@/features/notify';
+import { confirmAsk, run, toast } from '@/features/notify';
 
 type Mode = 'none' | 'decline' | 'propose' | 'cancel';
 const PROPOSE_REASONS = ['그 시간은 마감 전이라 작업이 빠듯해요', '앞 작업이 길어질 것 같아요', '가게 사정이 생겼어요'];
 
 export default function BookingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { bookings, busy: held, jobs, profile, notes, decideBooking, checkIn, demoAnswerProposal, saveNote } = useBiz();
+  const { bookings, busy: held, jobs, profile, notes, decideBooking, checkIn, demoAnswerProposal, saveNote, refresh } = useBiz();
   const { auth } = useAuth();
   const b = bookings.find((x) => x.id === id);
   const [mode, setMode] = useState<Mode>('none');
@@ -28,10 +28,11 @@ export default function BookingDetail() {
 
   const r = profile.booking;
   const l = BOOKING_LABEL[b.status];
-  const act = async (fn: () => Promise<unknown>, back = true) => {
+  const act = async (fn: () => Promise<unknown>, back = true, msg?: string) => {
     setBusy(true);
     const ok = await run(fn);
     setBusy(false);
+    if (ok && msg) toast(msg);
     if (ok && back) router.back();
   };
   const why = own.trim() || reason;
@@ -50,7 +51,7 @@ export default function BookingDetail() {
   if (b.status === 'requested' && mode === 'none')
     footer = (
       <>
-        <Btn label="수락하고 손님에게 확정 알림" onPress={() => act(() => decideBooking(b.id, { type: 'accept' }))} busy={busy} />
+        <Btn label="수락하고 손님에게 확정 알림" onPress={() => act(() => decideBooking(b.id, { type: 'accept' }), true, '예약을 확정했어요 · 손님에게 알렸어요')} busy={busy} />
         <View style={s.row}>
           <Btn label="다른 시간 제안" kind="line" onPress={() => setMode('propose')} style={{ flex: 1 }} />
           <Btn label="거절" kind="line" onPress={() => setMode('decline')} style={{ flex: 1 }} />
@@ -64,7 +65,7 @@ export default function BookingDetail() {
           label={mode === 'decline' ? '거절하고 손님에게 알리기' : '예약 취소하고 손님에게 알리기'}
           disabled={!why}
           busy={busy}
-          onPress={() => act(() => decideBooking(b.id, { type: mode, reason: why }))}
+          onPress={() => act(() => decideBooking(b.id, { type: mode, reason: why }), true, mode === 'decline' ? '예약을 거절했어요 · 손님에게 알렸어요' : '예약을 취소했어요 · 손님에게 알렸어요')}
         />
         <Btn label="돌아가기" kind="ghost" onPress={() => setMode('none')} />
       </>
@@ -76,7 +77,7 @@ export default function BookingDetail() {
           label={pTime ? `${dateLabel(pDay, true)} ${pTime}로 바꾸자고 보내기` : '시간을 골라 주세요'}
           disabled={!pTime}
           busy={busy}
-          onPress={() => act(() => decideBooking(b.id, { type: 'propose', date: pDay, time: pTime, reason: why || undefined }))}
+          onPress={() => act(() => decideBooking(b.id, { type: 'propose', date: pDay, time: pTime, reason: why || undefined }), true, '손님에게 다른 시간을 물어봤어요')}
         />
         <Btn label="돌아가기" kind="ghost" onPress={() => setMode('none')} />
       </>
@@ -98,11 +99,11 @@ export default function BookingDetail() {
       </>
     );
   else if (b.status === 'proposed' && b.fromConfirmed)
-    footer = <Btn label="바꾸자는 말 거두기 · 원래 시간 그대로" kind="line" busy={busy} onPress={() => act(() => decideBooking(b.id, { type: 'withdraw' }), false)} />;
+    footer = <Btn label="바꾸자는 말 거두기 · 원래 시간 그대로" kind="line" busy={busy} onPress={() => act(() => decideBooking(b.id, { type: 'withdraw' }), false, '원래 시간 그대로 뒀어요')} />;
   else if (b.status === 'done' && b.jobId) footer = <Btn label="맡은 일 보기" kind="line" onPress={() => router.replace({ pathname: '/job/[id]', params: { id: b.jobId! } })} />;
 
   return (
-    <Screen title={b.item} onBack={() => router.back()} footer={footer}>
+    <Screen onRefresh={refresh} title={b.item} onBack={() => router.back()} footer={footer}>
       <View style={s.head}>
         <Pill text={l.text} tone={l.tone} />
         <Text style={s.when}>
@@ -210,7 +211,7 @@ export default function BookingDetail() {
         <View style={s.row}>
           {b.status === 'confirmed' ? <Btn label="시간 바꾸기" kind="ghost" onPress={() => { setMode('propose'); setReason(''); }} style={{ flex: 1 }} /> : null}
           {b.status === 'confirmed' && isPast(b.date, b.time) ? <Btn label="노쇼 처리" kind="ghost" onPress={async () => {
-                if (await confirmAsk('노쇼로 처리할까요?', '손님 기록에 노쇼가 남고, 되돌릴 수 없어요.', '노쇼 처리')) act(() => decideBooking(b.id, { type: 'noshow' }));
+                if (await confirmAsk('노쇼로 처리할까요?', '손님 기록에 노쇼가 남고, 되돌릴 수 없어요.', '노쇼 처리')) act(() => decideBooking(b.id, { type: 'noshow' }), true, '노쇼로 처리했어요');
               }} style={{ flex: 1 }} /> : null}
           <Btn label="예약 취소" kind="ghost" onPress={() => { setMode('cancel'); setReason(''); }} style={{ flex: 1 }} />
         </View>
@@ -251,7 +252,7 @@ export default function BookingDetail() {
             style={{ minHeight: 70, textAlignVertical: 'top', paddingTop: 12 }}
           />
           {memo !== null && memo !== savedMemo ? (
-            <Btn label="메모 저장" kind="line" onPress={() => run(async () => { await saveNote(b.customerPhone, memo); setMemo(null); })} />
+            <Btn label="메모 저장" kind="line" onPress={() => run(async () => { await saveNote(b.customerPhone, memo); setMemo(null); toast('메모를 저장했어요'); })} />
           ) : null}
         </>
       ) : null}

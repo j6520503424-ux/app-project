@@ -1,8 +1,6 @@
-import { industryOf, pendingExtra, readyText, useMarket, type Job, type Quote } from '@matgim/core';
+import { industryOf, pendingExtra, readyText, toast, useMarket, type Job, type Quote } from '@matgim/core';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-
-import { toast } from './toast';
 
 type Snap = { stage: number; extra: string | null; ready: string | null };
 const snapOf = (j: Job): Snap => ({ stage: j.stage, extra: pendingExtra(j)?.id ?? null, ready: j.readyBy ?? null });

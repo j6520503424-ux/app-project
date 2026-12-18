@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { pickPhotos } from '@/features/photos';
 
 export default function Intro() {
@@ -30,7 +30,10 @@ export default function Intro() {
             setBusy(true);
             const ok = await run(() => saveProfile({ intro: intro.trim(), tags, notice: notice.trim() }));
             setBusy(false);
-            if (ok) router.back();
+            if (ok) {
+      toast('가게 소개를 저장했어요');
+      router.back();
+    }
           }}
         />
       }>

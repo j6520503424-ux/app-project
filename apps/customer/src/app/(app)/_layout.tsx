@@ -1,8 +1,7 @@
-import { colors, createSupabaseMarket, digitsOnly, MarketProvider, useAuth, useMarket } from '@matgim/core';
+import { colors, createSupabaseMarket, digitsOnly, MarketProvider, Skeleton, useAuth, useMarket } from '@matgim/core';
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 
-import { Skeleton } from '@/features/skeleton';
 import { useJobWatch } from '@/features/watch';
 
 function Routes() {

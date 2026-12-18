@@ -8,7 +8,7 @@ import { useState, type ComponentProps } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Dots, stageText, stageTone } from '@/features/job-card';
-import { confirmAsk, run } from '@/features/notify';
+import { confirmAsk, run, toast } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
 import { ReadyPicker } from '@/features/ready-picker';
 import { RefundPanel } from '@/features/refund-panel';
@@ -24,7 +24,7 @@ const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: '
 export default function JobDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useJob(id);
-  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn, remindPay, closeOffline, withdrawExtra, setReady } = useBiz();
+  const { shop, bookings, jobs, advance, addPhotos, answerExtra, markPaid, dropWalkIn, remindPay, closeOffline, withdrawExtra, setReady, refresh } = useBiz();
   const { auth } = useAuth();
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
@@ -51,8 +51,13 @@ export default function JobDetail() {
   };
   const go = async () => {
     setBusy(true);
-    await run(() => advance(job.id));
+    const from = job.stage;
+    const ok = await run(() => advance(job.id));
     setBusy(false);
+    if (!ok) return;
+    if (from === 0) toast(`${st[1]} 기록을 손님에게 보냈어요`, '맡을 때 사진이 손님 앱에 도착했어요.');
+    else if (from === 1) toast(`${st[2]} 시작을 알렸어요`);
+    else if (from === 2) toast('완료 알림과 결제 요청을 보냈어요', `${won(total)} · 손님이 결제하면 바로 알려 드려요.`, 'done');
   };
 
   const primary =
@@ -83,6 +88,7 @@ export default function JobDetail() {
 
   return (
     <Screen
+      onRefresh={refresh}
       title="작업 상세"
       onBack={() => router.back()}
       footer={
@@ -105,7 +111,7 @@ export default function JobDetail() {
             {job.stage === 2 && !wait && !after.length ? <Note>완료 사진을 1장 이상 찍어야 완료를 알릴 수 있어요. 손님이 결제 전에 확인해요.</Note> : null}
             {job.stage === 3 && !job.payment && !job.offlineAt ? (
               <View style={s.footRow}>
-                <Btn label="결제 다시 요청" kind="line" disabled={!!remindBlock(job)} onPress={() => run(() => remindPay(job.id))} style={s.flex} />
+                <Btn label="결제 다시 요청" kind="line" disabled={!!remindBlock(job)} onPress={() => run(async () => { await remindPay(job.id); toast('결제 요청을 다시 보냈어요'); })} style={s.flex} />
                 <Btn
                   label="직접 받았어요"
                   kind="ghost"
@@ -116,7 +122,9 @@ export default function JobDetail() {
                         `현금·가게 카드 단말기 등으로 ${won(total)}을 받았을 때만 닫아 주세요. 맡김 수수료는 없고, 이 일은 단골·후기·손님 포인트에 들어가지 않아요. 닫으면 손님 앱의 결제 버튼도 사라져요.`,
                         '닫기',
                       );
-                      if (ok) await closeOffline(job.id);
+                      if (!ok) return;
+                      await closeOffline(job.id);
+                      toast('맡김 밖에서 받은 것으로 닫았어요');
                     })
                   }
                   style={s.flex}
@@ -161,7 +169,7 @@ export default function JobDetail() {
         <Prop icon="time-outline" k="맡은 시간" v={mdhm(job.createdAt)} last={!job.note} />
         {job.note ? <Prop icon="alert-circle-outline" k={noteLabel(job)} v={job.note} last /> : null}
       </View>
-      {job.stage <= 2 ? <ReadyPicker job={job} onSet={(iso) => setReady(job.id, iso)} /> : null}
+      {job.stage <= 2 ? <ReadyPicker job={job} onSet={async (iso) => { await setReady(job.id, iso); toast(iso ? '손님에게 완료 예정 시간을 알렸어요' : '완료 예정 시간을 지웠어요'); }} /> : null}
       {canDropWalkIn(job) ? (
         <Btn
           label="잘못 들어온 접수 지우기"
@@ -225,7 +233,10 @@ export default function JobDetail() {
               onAnswer={(ok) => run(() => answerExtra(job.id, x.id, ok))}
               onWithdraw={() =>
                 run(async () => {
-                  if (await confirmAsk('추가 작업 요청을 거둘까요?', `${x.title} +${won(x.amount)} 요청을 거둬요. 손님 앱에는 '가게가 거둔 요청'으로 보여요.`, '거두기')) await withdrawExtra(job.id, x.id);
+                  if (await confirmAsk('추가 작업 요청을 거둘까요?', `${x.title} +${won(x.amount)} 요청을 거둬요. 손님 앱에는 '가게가 거둔 요청'으로 보여요.`, '거두기')) {
+                    await withdrawExtra(job.id, x.id);
+                    toast('추가 작업 요청을 거뒀어요');
+                  }
                 })
               }
             />

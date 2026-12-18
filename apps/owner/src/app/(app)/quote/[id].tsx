@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { notify, run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { PhotoGrid } from '@/features/photo-grid';
 import { QUOTE_TONE } from '@/features/quote';
 
@@ -17,7 +17,7 @@ const digits = (v: string) => Number(v.replace(/\D/g, '').slice(0, 9)) || 0;
 
 export default function QuoteDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { quotes, profile, visitQuote, sendQuote, declineQuote, demoQuoteAnswer } = useBiz();
+  const { quotes, profile, visitQuote, sendQuote, declineQuote, demoQuoteAnswer, refresh } = useBiz();
   const { auth } = useAuth();
   const q = quotes.find((x) => x.id === id);
   const today = ymd(new Date());
@@ -74,7 +74,7 @@ export default function QuoteDetail() {
           label={vTime ? `${dateLabel(vDay, true)} ${vTime} 방문 알리기` : '시간을 골라 주세요'}
           disabled={!vTime}
           busy={busy}
-          onPress={() => act(() => visitQuote(q.id, { date: vDay, time: vTime, note: vNote }), () => notify('손님에게 방문 날짜를 알렸어요'))}
+          onPress={() => act(() => visitQuote(q.id, { date: vDay, time: vTime, note: vNote }), () => toast('손님에게 방문 날짜를 알렸어요'))}
         />
         <Btn label="돌아가기" kind="ghost" onPress={() => setMode('none')} />
       </>
@@ -86,7 +86,7 @@ export default function QuoteDetail() {
           label={check.error ? '견적서를 채워 주세요' : `${won(check.total)} 견적 보내기`}
           disabled={!!check.error}
           busy={busy}
-          onPress={() => act(() => sendQuote(q.id, draft), () => notify('견적을 보냈어요', '손님이 수락하면 맡은 일에 들어와요.'))}
+          onPress={() => act(() => sendQuote(q.id, draft), () => toast('견적을 보냈어요', '손님이 수락하면 맡은 일에 들어와요.'))}
         />
         <Btn label="돌아가기" kind="ghost" onPress={() => setMode('none')} />
       </>
@@ -145,7 +145,7 @@ export default function QuoteDetail() {
   const dayChips = Array.from({ length: 21 }, (_, i) => addDaysYmd(today, i));
 
   return (
-    <Screen title="견적 요청" onBack={() => router.back()} footer={footer}>
+    <Screen onRefresh={refresh} title="견적 요청" onBack={() => router.back()} footer={footer}>
       <Card>
         <View style={s.head}>
           <Pill text={QUOTE_LABEL[v]} tone={QUOTE_TONE[v]} />

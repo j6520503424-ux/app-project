@@ -25,7 +25,7 @@ const hm = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'n
 
 /** 알림: 가게에 생긴 일을 시간 순서로. 열면 모두 읽음. */
 export default function Inbox() {
-  const { shop, jobs, bookings, reviews } = useBiz();
+  const { shop, jobs, bookings, reviews, refresh } = useBiz();
   const seenAt = useSeenAt(shop?.id);
   // 들어올 때의 값으로 '새 알림' 표시를 유지한다.
   const [since] = useState(seenAt);
@@ -43,7 +43,7 @@ export default function Inbox() {
   }
 
   return (
-    <Screen title="알림" onBack={() => router.back()}>
+    <Screen onRefresh={refresh} title="알림" onBack={() => router.back()}>
       {notes.length ? (
         days.map((d) => (
           <View key={d.key} style={{ gap: 8 }}>

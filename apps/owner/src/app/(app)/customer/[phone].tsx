@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { custTags, customersOf } from '@/features/customers';
 import { stageText, stageTone } from '@/features/job-card';
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { ReviewCard } from '@/features/review-card';
 
 type Line = { key: string; at: string; title: string; sub: string; pill: { text: string; tone: 'acc' | 'warn' | 'ok' | 'mut' | 'dark' }; go: () => void };
@@ -96,6 +96,7 @@ export default function CustomerDetail() {
             run(async () => {
               await saveNote(c.phone, memo);
               setMemo(null);
+              toast('메모를 저장했어요');
             })
           }
         />

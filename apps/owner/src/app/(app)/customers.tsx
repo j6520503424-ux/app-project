@@ -20,7 +20,7 @@ const ago = (iso: string) => {
 
 /** 손님 장부: 우리 가게에 온 손님을 번호별로. 메모·노쇼·단골을 한눈에. */
 export default function Customers() {
-  const { shop, bookings, jobs, reviews, notes } = useBiz();
+  const { shop, bookings, jobs, reviews, notes, refresh } = useBiz();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<Sort>('recent');
   if (!shop) return null;
@@ -34,7 +34,7 @@ export default function Customers() {
     .sort(SORTS.find((x) => x.v === sort)!.cmp);
 
   return (
-    <Screen title="손님 장부" onBack={() => router.back()}>
+    <Screen onRefresh={refresh} title="손님 장부" onBack={() => router.back()}>
       <Card tone="soft">
         <View style={s.stats}>
           <Stat n={String(all.length)} label="손님" />

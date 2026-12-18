@@ -6,7 +6,7 @@ import {
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { confirmAsk, notify, run } from '@/features/notify';
+import { confirmAsk, run, toast } from '@/features/notify';
 
 const md = (iso: string) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 const ICON: Record<string, keyof typeof Ionicons.glyphMap> = { acc: 'time-outline', warn: 'alert-circle-outline', ok: 'checkmark-circle', mut: 'remove-circle-outline' };
@@ -98,7 +98,7 @@ function AnswerCard({ job, r }: { job: Job; r: Refund }) {
       setBusy(m);
       try {
         await answerRefund(job.id, m === 'refund' ? { type: 'refund', amount: amt, note: text } : { type: m, note: text });
-        notify(
+        toast(
           m === 'refund' ? '환불했어요' : '손님에게 답을 보냈어요',
           m === 'refund' ? '결제 취소가 끝나면 정산에 반영돼요.' : `손님이 ${REFUND_RULES.closeDays}일 안에 조정을 요청하지 않으면 이대로 끝나요.`,
         );
@@ -193,7 +193,7 @@ function OwnerRefund({ job }: { job: Job }) {
       try {
         await refundJob(job.id, amount, reason);
         setOn(false);
-        notify('환불했어요', '손님에게 알림이 가고, 정산에 반영돼요.');
+        toast('환불했어요', '손님에게 알림이 가고, 정산에 반영돼요.');
       } finally {
         setBusy(false);
       }

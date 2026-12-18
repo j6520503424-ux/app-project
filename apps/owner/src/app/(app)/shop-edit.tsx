@@ -2,7 +2,7 @@ import { Btn, H, Screen, useBiz } from '@matgim/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 import { BizFields, clearFor, IndustryPicker, InfoFields, validate, type Errors, type ShopDraft } from '@/features/shop-form';
 
 export default function ShopEdit() {
@@ -23,7 +23,9 @@ export default function ShopEdit() {
     const { industry, name, phone, address, addressDetail, bizNo, ownerName, bankAccount } = d;
     const ok = await run(() => saveShop({ industry, name, phone, address, addressDetail, bizNo, ownerName, bankAccount }));
     setBusy(false);
-    if (ok) router.back();
+    if (!ok) return;
+    toast('가게 정보를 저장했어요');
+    router.back();
   };
   return (
     <Screen title="가게 정보 고치기" onBack={() => router.back()} footer={<Btn label="저장" onPress={save} busy={busy} />}>

@@ -1,4 +1,7 @@
+import { toast } from '@matgim/core';
 import { Alert, Platform } from 'react-native';
+
+export { toast, buzz } from '@matgim/core';
 
 /** 웹에서는 Alert가 뜨지 않아 window.alert로 대신한다. */
 export function notify(title: string, msg?: string) {
@@ -11,7 +14,7 @@ export async function run(fn: () => Promise<unknown>) {
     await fn();
     return true;
   } catch (e) {
-    notify((e as Error).message || '잠깐 문제가 생겼어요. 다시 시도해 주세요.');
+    toast((e as Error).message || '잠깐 문제가 생겼어요. 다시 시도해 주세요.', undefined, 'err');
     return false;
   }
 }

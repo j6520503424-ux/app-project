@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 
-import { run } from '@/features/notify';
+import { run, toast } from '@/features/notify';
 
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
@@ -29,7 +29,10 @@ export default function Hours() {
     setBusy(true);
     const ok = await run(() => saveProfile({ hours: h }));
     setBusy(false);
-    if (ok) router.back();
+    if (ok) {
+      toast('영업시간을 저장했어요');
+      router.back();
+    }
   };
   return (
     <Screen title="영업시간" onBack={() => router.back()} footer={<Btn label="저장" onPress={save} busy={busy} />}>
