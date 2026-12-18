@@ -1,0 +1,189 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-Bold.otf);font-weight:700}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+:root{--H:1920px}
+body{width:1080px;height:var(--H);overflow:hidden;background:#111;font-family:P,'Noto Color Emoji';color:#17191c;-webkit-font-smoothing:antialiased}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0}
+.bg{position:absolute;inset:0;background-size:cover;background-position:center 30%;transform-origin:50% 35%}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 46%,rgba(0,0,0,.75) 74%,rgba(0,0,0,.85) 100%)}
+.cap{position:absolute;left:70px;right:70px;bottom:calc(var(--H) * .26);text-align:center;color:#fff}
+.cap .ln{display:block;font-weight:800;font-size:88px;line-height:1.28;letter-spacing:-2.5px;text-shadow:0 4px 24px rgba(0,0,0,.45)}
+.cap small{display:block;margin-top:22px;font-weight:700;font-size:46px;color:rgba(255,255,255,.85);letter-spacing:-1px}
+mark{background:#ff5a1f;color:#fff;padding:0 18px;border-radius:16px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none}
+/* 전화 오는 카드 */
+.call{position:absolute;left:60px;right:60px;top:calc(var(--H) * .085);background:rgba(28,28,30,.88);backdrop-filter:blur(20px);border-radius:44px;padding:34px 38px;display:flex;align-items:center;gap:30px;color:#fff;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.call .av{width:104px;height:104px;border-radius:50%;background:#5b5f66;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:800}
+.call .tx{flex:1}
+.call .tx b{display:block;font-size:46px;font-weight:800;letter-spacing:-1px}
+.call .tx span{display:block;margin-top:6px;font-size:34px;color:rgba(255,255,255,.7);font-weight:500}
+.call .bt{width:100px;height:100px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.call .bt svg{width:52px;height:52px}
+.call .no{background:#ff3b30}.call .ok{background:#34c759}
+/* 대화 (카톡 느낌) */
+#c2{background:#b2c7d9}
+.sb{position:absolute;left:0;right:0;top:0;height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 70px 0 80px;font-size:40px;font-weight:700;color:#111;z-index:3;background:#b2c7d9}
+.sb .ic{display:flex;gap:14px;align-items:center}
+.sb .sig{display:flex;gap:6px;align-items:flex-end}.sb .sig i{width:9px;background:#111;border-radius:2px}
+.sb .bat{width:62px;height:30px;border:3px solid rgba(0,0,0,.45);border-radius:9px;padding:3px}.sb .bat i{display:block;height:100%;width:72%;background:#111;border-radius:4px}
+.head{position:absolute;left:0;right:0;top:96px;height:130px;background:#b2c7d9;display:flex;align-items:center;padding:0 40px 0 44px;gap:22px;z-index:2}
+.head .back{width:34px;height:34px;border-left:6px solid #222;border-bottom:6px solid #222;transform:rotate(45deg);margin:0 18px 0 14px}
+.head b{flex:1;font-size:48px;font-weight:700;letter-spacing:-1px;color:#1b1b1b}
+.head .se{width:46px;height:46px;border:6px solid #222;border-radius:50%;position:relative;margin-right:40px}
+.head .se:after{content:'';position:absolute;width:6px;height:22px;background:#222;right:-12px;bottom:-16px;transform:rotate(-45deg);border-radius:3px}
+.head .mn{width:46px;height:36px;border-top:6px solid #222;border-bottom:6px solid #222;position:relative}
+.head .mn:after{content:'';position:absolute;left:0;right:0;top:9px;height:6px;background:#222}
+.list{position:absolute;left:0;right:0;bottom:calc(var(--H) - var(--listB));display:flex;flex-direction:column;padding:0 30px 10px}
+.w{overflow:hidden;flex:none}
+.day{display:flex;justify-content:center;padding:20px 0 16px}.day span{background:rgba(0,0,0,.12);color:#fff;font-size:32px;font-weight:500;padding:10px 30px;border-radius:40px}
+.m{display:flex;padding:6px 0;gap:20px;align-items:flex-start}
+.m.me{justify-content:flex-end;padding-left:120px}
+.m.ot{padding-right:120px}
+.m .mav{width:104px;height:104px;border-radius:40px;background:#e8dcf5;display:flex;align-items:center;justify-content:center;font-size:72px;flex:none}
+.m.cont .mav{visibility:hidden;height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.nm{font-size:34px;color:#3d4b57;font-weight:500;letter-spacing:-.5px;padding-left:4px}
+.m.cont .nm{display:none}
+.row{display:flex;align-items:flex-end;gap:12px}
+.me .row{flex-direction:row-reverse}
+.meta{display:flex;flex-direction:column;align-items:flex-end;font-size:28px;color:#4d5b68;white-space:nowrap;line-height:1.2;font-weight:500}
+.ot .meta{align-items:flex-start}
+.meta .rd{color:#f5c518;font-weight:700;font-size:28px}
+.b{position:relative;font-size:52px;line-height:1.38;font-weight:500;letter-spacing:-1.2px;padding:22px 30px;border-radius:26px;color:#191919;transform-origin:left top}
+.me .b{background:#fee500;transform-origin:right top}
+.ot .b{background:#fff}
+.m:not(.cont) .b.tl:before{content:'';position:absolute;top:0;width:28px;height:30px}
+.ot:not(.cont) .b:before{content:'';position:absolute;top:0;left:-14px;border-top:0 solid transparent;border-right:24px solid #fff;border-bottom:24px solid transparent}
+.me:not(.cont) .b:before{content:'';position:absolute;top:0;right:-14px;border-left:24px solid #fee500;border-bottom:24px solid transparent}
+.b em{font-style:normal;font-weight:800}
+.b small{display:block;margin-top:8px;font-size:36px;color:#7a7a7a;letter-spacing:-.6px}
+.b.link{padding:0;width:640px;overflow:hidden}
+.link .url{padding:22px 30px;text-decoration:underline;text-underline-offset:7px}
+.link .img{height:280px;background:linear-gradient(135deg,#ff6a2f,#ff4d12);display:flex;align-items:center;justify-content:center;gap:22px}
+.link .img span{width:120px;height:120px;border-radius:32px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.link .img span img{width:84px}.link .img b{color:#fff;font-size:84px;font-weight:800;letter-spacing:-3px}
+.link .tx{padding:22px 30px 26px}
+.link .tx b{display:block;font-size:40px;font-weight:700}
+.link .tx span{display:block;font-size:32px;color:#888;margin-top:6px}
+.input{position:absolute;left:0;right:0;top:var(--listB);height:130px;background:#fff;display:flex;align-items:center;padding:0 26px;gap:22px}
+.input .pl{width:60px;height:60px;position:relative;flex:none}
+.input .pl:before,.input .pl:after{content:'';position:absolute;background:#8a8a8a;border-radius:3px}
+.input .pl:before{left:27px;top:6px;width:6px;height:48px}.input .pl:after{top:27px;left:6px;height:6px;width:48px}
+.input .fd{flex:1;height:84px;border-radius:42px;background:#f3f3f3;display:flex;align-items:center;padding:0 32px;font-size:44px;color:#191919;font-weight:500;white-space:nowrap;overflow:hidden;letter-spacing:-1px}
+.input .fd i{display:inline-block;width:4px;height:52px;background:#3a7bd5;margin-left:3px}
+.input .sm{width:56px;height:56px;border:5px solid #8a8a8a;border-radius:50%;flex:none}
+.input .snd{width:84px;height:84px;border-radius:50%;background:#fee500;flex:none;display:flex;align-items:center;justify-content:center}
+.input .snd:after{content:'';border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:24px solid #191919;transform:translateY(-3px)}
+.input .hs{width:84px;text-align:center;font-size:56px;color:#8a8a8a;font-weight:500;flex:none}
+.kb{position:absolute;left:0;right:0;top:calc(var(--listB) + 130px);bottom:0;background:#d3d6dc;padding:24px 12px 0}
+.kr{display:flex;justify-content:center;gap:16px;margin-bottom:26px}
+.k{width:88px;height:124px;border-radius:14px;background:#fff;box-shadow:0 3px 0 #898a8d;display:flex;align-items:center;justify-content:center;font-size:52px;color:#111;font-weight:500}
+.k.g{background:#acb1b9;width:130px;font-size:40px}.k.sp{width:520px;font-size:38px}.k.rt{width:240px;font-size:40px}
+.k.on{background:#acb1b9}
+/* 끝 */
+#c4{background:#17191c;color:#fff}
+.end{position:absolute;left:60px;right:60px;top:50%;transform:translateY(-58%);text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:26px}
+.logo span{width:132px;height:132px;border-radius:36px;background:#ff5a1f;display:flex;align-items:center;justify-content:center}
+.logo img{width:92px}
+.logo b{font-weight:800;font-size:110px;letter-spacing:-4px}
+.kick{margin-top:50px;font-size:44px;font-weight:700;color:rgba(255,255,255,.7)}.end h2{margin-top:18px;font-weight:800;font-size:80px;line-height:1.3;letter-spacing:-2.5px}
+.end h2 em{font-style:normal;color:#ff7a45}
+.end p{margin-top:26px;font-weight:500;font-size:40px;line-height:1.5;color:rgba(255,255,255,.75);letter-spacing:-1px}
+.pills{margin-top:44px;display:flex;justify-content:center;gap:18px}
+.pills span{border:3px solid rgba(255,255,255,.25);border-radius:60px;padding:16px 32px;font-size:40px;font-weight:700}
+.cta{display:inline-block;margin-top:56px;background:#ff5a1f;color:#fff;font-weight:800;font-size:58px;padding:34px 74px;border-radius:90px;letter-spacing:-1px;box-shadow:0 18px 50px rgba(255,90,31,.45)}
+.fine{margin-top:34px;font-size:32px;font-weight:500;color:rgba(255,255,255,.5)}
+</style></head><body>
+<div class="sc" id="c1"><div class="bg" style="background-image:url(s2.png)"></div><div class="shade"></div>
+  <div class="call"><div class="av">?</div><div class="tx"><b>010-****-2841</b><span>휴대전화 · 전화 오는 중</span></div>
+    <div class="bt no"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.996.996 0 0 1 0-1.41C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28a11.27 11.27 0 0 0-2.67-1.85.996.996 0 0 1-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg></div>
+    <div class="bt ok"><svg viewBox="0 0 24 24" fill="#fff"><path d="M20 15.5c-1.25 0-2.45-.2-3.57-.57a1 1 0 0 0-1.02.24l-2.2 2.2a15.05 15.05 0 0 1-6.59-6.59l2.2-2.21a.96.96 0 0 0 .25-1A11.36 11.36 0 0 1 8.5 4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.5c0-.55-.45-1-1-1z"/></svg></div></div>
+  <div class="cap"><span class="ln">세차하다 또 <mark>전화</mark>…</span><small>장갑 벗고 손 닦으면 끊겨 있어요</small></div></div>
+
+<div class="sc" id="c2">
+  <div class="sb"><span>2:14</span><span class="ic"><span class="sig"><i style="height:14px"></i><i style="height:20px"></i><i style="height:26px"></i><i style="height:32px"></i></span><span class="bat"><i></i></span></span></div>
+  <div class="head"><div class="back"></div><b>세차장 형</b><div class="se"></div><div class="mn"></div></div>
+  <div class="list" id="list"></div>
+  <div class="input"><div class="pl"></div><div class="fd" id="fd"></div><div class="sm"></div><div class="hs" id="hs">#</div><div class="snd" id="snd"></div></div>
+  <div class="kb" id="kb"></div>
+</div>
+
+<div class="sc" id="c3"><div class="bg" style="background-image:url(s6.png)"></div><div class="shade"></div>
+  <div class="cap"><span class="ln">신청은 <mark>30초</mark>면 끝</span><small>업종이랑 휴대폰 번호만 남기면 돼요</small></div></div>
+
+<div class="sc" id="c4"><div class="end">
+  <div class="logo"><span><img src="mark-white.png"></span><b>맡김</b></div>
+  <div class="kick">세차장 사장님이라면</div>
+  <h2><em>1월 18일</em>까지 사전 신청하면<br>1년 동안 수수료 <em>4.0%</em></h2>
+  <p>맡김 첫 결제부터 1년 · 카드 수수료 포함<br>(기본 수수료 5.0%)</p>
+  <div class="pills"><span>입점비 0원</span><span>월 사용료 0원</span></div>
+  <div class="cta">matgim.app</div>
+  <div class="fine">손님 앱 출시 전 · 사전 신청 받는 중</div>
+</div></div>
+<script>
+const qs=new URLSearchParams(location.search),H=+(qs.get('h')||1920);
+document.documentElement.style.setProperty('--H',H+'px');
+const KB=H===1920;const LISTB=KB?1080:1220;document.documentElement.style.setProperty('--listB',LISTB+'px');
+const $=(s,r=document)=>r.querySelector(s),clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-clamp(x),3),back=x=>{x=clamp(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+// [시작, 끝]
+const S=[[0,3.2],[3.2,20.6],[20.6,23.1],[23.1,27.6]],DUR=27.6;
+const MSG=[
+ {at:4.4,who:'me',tx:'아 또 전화… 손 닦고 받으면 끊겨 있어 ㅠㅠ',h:'아 또 전화…<br>손 닦고 받으면 끊겨 있어 ㅠㅠ'},
+ {at:5.9,who:'ot',h:'맡김 알아?'},
+ {at:6.8,who:'ot',h:'손님이 앱으로<br>세차 예약을 바로 잡는 거래'},
+ {at:8.2,who:'ot',h:'한 타임에 <em>몇 대</em> 받을지 정해 두면<br>딱 그만큼만 받고'},
+ {at:9.6,who:'ot',h:'실내 크리닝 같은 <em>추가 작업</em>도<br>손님이 앱에서 동의하고<br>결제까지 한대'},
+ {at:11.8,who:'me',tx:'그거 돈 들어?',h:'그거 돈 들어?'},
+ {at:13.2,who:'ot',h:'입점비 <em>0원</em>, 월 사용료 <em>0원</em>'},
+ {at:14.3,who:'ot',h:'근데 <em>1월 18일</em>까지<br>사전 신청하면<br><em>1년 동안 수수료 4%</em>래<small>맡김 첫 결제부터 1년 · 카드 수수료 포함</small>'},
+ {at:16.6,who:'me',tx:'진짜? 그거 신청했어??',h:'진짜? 그거 신청했어??'},
+ {at:18.0,who:'ot',h:'여기서 30초면 된대'},
+ {at:18.8,who:'ot',cls:'link',h:'<div class="url">https://matgim.app</div><div class="img"><span><img src="mark-white.png"></span><b>맡김</b></div><div class="tx"><b>맡김 사장님 · 사전 입점 신청</b><span>업종이랑 번호만 남기면 30초 · 계약 아님</span></div>'},
+];
+const TYPE=1.0;
+const list=$('#list');
+const day=document.createElement('div');day.className='w';day.innerHTML='<div class="day"><span>2026년 12월 18일 금요일</span></div>';list.appendChild(day);
+MSG.forEach((m,i)=>{const w=document.createElement('div');w.className='w';
+ const cont=i>0&&MSG[i-1].who===m.who, last=i===MSG.length-1||MSG[i+1].who!==m.who;
+ const nxOt=MSG.slice(i+1).find(x=>x.who==='ot');m.readAt=m.who==='me'&&nxOt?nxOt.at-0.5:1e9;
+ const meta=`<div class="meta">${m.who==='me'?'<span class="rd">1</span>':''}${last?'<span>오후 2:14</span>':''}</div>`;
+ w.innerHTML=`<div class="m ${m.who}${cont?' cont':''}">${m.who==='ot'?'<div class="mav">🚗</div>':''}<div class="col">${m.who==='ot'?'<div class="nm">세차장 형</div>':''}<div class="row"><div class="b ${m.cls||''}">${m.h}</div>${meta}</div></div></div>`;
+ list.appendChild(w);m.w=w;});
+const KR=[['ㅂ','ㅈ','ㄷ','ㄱ','ㅅ','ㅛ','ㅕ','ㅑ','ㅐ','ㅔ'],['ㅁ','ㄴ','ㅇ','ㄹ','ㅎ','ㅗ','ㅓ','ㅏ','ㅣ'],['⇧','ㅋ','ㅌ','ㅊ','ㅍ','ㅠ','ㅜ','ㅡ','⌫'],['123','🙂','스페이스','전송']];
+const kb=$('#kb');if(KB){kb.innerHTML=KR.map(r=>'<div class="kr">'+r.map(k=>`<div class="k${['⇧','⌫','123','🙂'].includes(k)?' g':''}${k==='스페이스'?' sp':''}${k==='전송'?' g rt':''}">${k}</div>`).join('')+'</div>').join('')}else kb.style.display='none';
+const keys=[...kb.querySelectorAll('.k')].filter(k=>!k.classList.contains('g')&&!k.classList.contains('sp'));
+function scene(i,t){const [a,b]=S[i],s=$('#c'+(i+1));const v=t>=a-0.001&&t<b+0.4;s.style.display=v?'block':'none';return {s,a,b,v}}
+function render(t){
+ // 1 전화
+ {const {s,a,b,v}=scene(0,t);if(v){s.style.opacity=1-clamp((t-b)/0.35);$('.bg',s).style.transform=`scale(${1.08-0.05*t/b})`;
+   const c=$('.call',s),p=back((t-0.15)/0.45);c.style.opacity=clamp((t-0.15)/0.2);
+   c.style.transform=`translateY(${(1-p)*-120}px) translateX(${t>0.6?Math.sin(t*60)*(Math.sin(t*6)>0?7:0):0}px)`;
+   const cp=$('.cap',s);cp.style.opacity=clamp((t-0.7)/0.3);cp.style.transform=`translateY(${(1-ease((t-0.7)/0.4))*40}px)`;}}
+ // 2 대화
+ {const {s,a,b,v}=scene(1,t);if(v){s.style.opacity=1-clamp((t-b)/0.35);s.style.transform=`translateY(${(1-ease((t-a)/0.45))*H}px)`;
+   day.style.height=day.firstChild.offsetHeight+'px';
+   MSG.forEach(m=>{const p=clamp((t-m.at)/0.25);const inner=m.w.firstChild;
+     m.w.style.height=(t<m.at?0:inner.offsetHeight*ease(p))+'px';
+     const bb=$('.b',inner);bb.style.transform=`scale(${0.85+0.15*ease(p)})`;bb.style.opacity=clamp(p*2.5);
+     const rd=$('.rd',inner);if(rd)rd.style.visibility=t<m.readAt?'visible':'hidden';});
+   const typing=MSG.find(m=>m.who==='me'&&t>=m.at-TYPE&&t<m.at);
+   let txt='';if(typing){const chars=[...typing.tx];txt=chars.slice(0,Math.ceil(chars.length*clamp((t-(typing.at-TYPE))/(TYPE*0.85)))).join('')}
+   $('#fd').innerHTML=txt+(typing&&Math.floor(t*3)%2===0?'<i></i>':'');
+   $('#snd').style.display=txt?'flex':'none';$('#hs').style.display=txt?'none':'block';
+   keys.forEach(k=>k.classList.remove('on'));if(typing&&KB){const n=Math.floor(t*14);keys[(n*7+3)%keys.length].classList.add('on')}}}
+ // 3 사진
+ {const {s,a,b,v}=scene(2,t);if(v){s.style.opacity=clamp((t-a)/0.35)*(1-clamp((t-b)/0.35));$('.bg',s).style.transform=`scale(${1.1-0.06*(t-a)/(b-a)})`;
+   const cp=$('.cap',s);cp.style.opacity=clamp((t-a-0.3)/0.3);cp.style.transform=`translateY(${(1-ease((t-a-0.3)/0.4))*40}px)`;}}
+ // 4 끝
+ {const {s,a,b,v}=scene(3,t);if(v){s.style.opacity=clamp((t-a)/0.35);
+   const pop=(el,d)=>{const p=back((t-a-d)/0.45);el.style.opacity=clamp((t-a-d)/0.2);el.style.transform=`translateY(${(1-p)*40}px)`};
+   pop($('.logo',s),0.25);pop($('.kick',s),0.45);pop($('h2',s),0.6);pop($('p',s),0.85);pop($('.pills',s),1.05);pop($('.fine',s),1.5);
+   const c=$('.cta',s),p=back((t-a-1.3)/0.5);c.style.opacity=clamp((t-a-1.3)/0.2);
+   c.style.transform=`scale(${(0.8+0.2*p)*(t>a+2?1+0.03*Math.sin((t-a-2)*5):1)})`}}
+}
+window.render=render;window.DUR=DUR;window.MSG_TIMES=MSG.map(m=>[m.at,m.who]);
+if(!navigator.webdriver){const t0=performance.now();(function loop(){render(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(loop)})()}
+</script></body></html>

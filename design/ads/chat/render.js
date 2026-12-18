@@ -1,8 +1,8 @@
 const { chromium } = require('playwright');
-const [,, out, h = '1920', only] = process.argv; const fps = 30, H = +h;
+const [,, out, h = '1920', only, page = 'ad.html'] = process.argv; const fps = 30, H = +h;
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: H } });
-  await p.goto('file://' + __dirname + '/ad.html?h=' + H); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
+  await p.goto('file://' + __dirname + '/' + page + '?h=' + H); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
   const dur = await p.evaluate(() => window.DUR);
   const ts = only ? only.split(',').map(Number) : [...Array(Math.round(dur * fps)).keys()].map(i => i / fps);
   for (let i = 0; i < ts.length; i++) {
