@@ -7,3 +7,12 @@
 - 메신저 회사 로고·이름은 넣지 않음.
 - 손님 모으기판: carwash2.html → matgim-chat-carwash-guests-*.mp4 (전화 장면·벨소리 없음)
 - 영수증 컨셉: receipt.html → matgim-receipt-*.mp4, 표지 matgim-receipt-cover-*.jpg (여러 업종 사진 모음)
+
+## matgim-founding (창립 가게 번호표)
+
+- `ticket.html` → `node render.js <out> 1920|1350 "" ticket.html`, 소리 `python3 sfx-ticket.py` (26초)
+- 문구는 입점 페이지 FAQ의 창립 가게 내용과 같게 유지 (업종별 10곳, 맡김 첫 결제부터 1년, 카드 수수료 3.2
+## matgim-founding (창립 가게 번호표)
+
+- `ticket.html` → `node render.js <out> 1920|1350 "" ticket.html`, 소리 `python3 sfx-ticket.py` (26초)
+- 문구는 입점 페이지 FAQ의 창립 가게 내용과 같게 유지 (업종별 10곳, 맡김 첫 결제부터 1년, 카드 수수료 3.2%만). 요율이 바뀌면 `#new`·`.why` 고치기

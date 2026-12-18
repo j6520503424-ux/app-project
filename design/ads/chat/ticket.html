@@ -1,0 +1,201 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:P;src:url(Pretendard-Medium.otf);font-weight:500}
+@font-face{font-family:P;src:url(Pretendard-Bold.otf);font-weight:700}
+@font-face{font-family:P;src:url(Pretendard-ExtraBold.otf);font-weight:800}
+*{margin:0;box-sizing:border-box}
+:root{--H:1920px;--o:#ff5a1f;--o2:#ff7a45}
+body{width:1080px;height:var(--H);overflow:hidden;background:#17191c;font-family:P;color:#17191c;-webkit-font-smoothing:antialiased}
+.sc{position:absolute;inset:0;overflow:hidden;opacity:0}
+mark{background:none;color:var(--o2)}
+
+/* 1. 번호표 뽑기 */
+#c1{background:radial-gradient(ellipse 80% 60% at 50% 45%,#2b2e35,#121316)}
+.h1{position:absolute;left:50px;right:50px;top:calc(var(--H)*.1);text-align:center;color:#fff}
+.h1 .who{display:inline-block;font-size:44px;font-weight:700;background:var(--o);padding:12px 30px;border-radius:50px;letter-spacing:-1px}
+.h1 .ln{margin-top:28px;font-weight:800;font-size:108px;line-height:1.2;letter-spacing:-3.5px}
+.mach{position:absolute;left:50%;top:calc(var(--H)*.38);width:800px;margin-left:-400px;height:150px;border-radius:40px 40px 18px 18px;background:linear-gradient(#3a3e46,#2a2d33);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.08);z-index:2}
+.mach:before{content:'';position:absolute;left:70px;right:70px;bottom:26px;height:22px;border-radius:11px;background:#0b0c0e}
+.mach .lamp{position:absolute;left:50%;top:30px;margin-left:-60px;width:120px;height:44px;border-radius:12px;background:#0b0c0e;color:var(--o2);font-weight:800;font-size:34px;display:flex;align-items:center;justify-content:center;letter-spacing:1px}
+.slot{position:absolute;left:50%;top:calc(var(--H)*.38 + 124px);width:660px;margin-left:-330px;height:calc(var(--H)*.5);overflow:hidden;z-index:1}
+.tk{position:absolute;left:0;top:0;width:660px;background:#fff;border-radius:0 0 26px 26px;padding:46px 40px 50px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.45)}
+.tk:before,.tk:after{content:'';position:absolute;top:calc(50% - 10px);width:40px;height:40px;border-radius:50%;background:#1d1f24}
+.tk:before{left:-20px}.tk:after{right:-20px}
+.tk .k{font-size:44px;font-weight:700;color:#8a8a8a;letter-spacing:-1px}
+.tk .no{font-size:260px;font-weight:800;letter-spacing:-8px;line-height:1;margin-top:10px;color:#17191c}
+.tk .no small{font-size:96px;letter-spacing:-2px;margin-left:6px}
+.tk .ind{margin-top:18px;display:inline-block;font-size:48px;font-weight:800;color:#fff;background:var(--o);padding:10px 28px;border-radius:40px;letter-spacing:-1px}
+.tk .cut{border-top:5px dashed #d4d4d4;margin:36px -40px 30px}
+.tk .ft{font-size:42px;font-weight:700;color:#5b5f66;letter-spacing:-.8px}
+
+/* 2. 업종마다 10장 */
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:8px;background:#111}
+.tl{position:relative;overflow:hidden}
+.tl .im{position:absolute;inset:0;background-size:cover;background-position:center}
+.tl .nm{position:absolute;left:24px;top:24px;background:rgba(0,0,0,.6);color:#fff;font-size:38px;font-weight:700;padding:10px 24px;border-radius:40px;letter-spacing:-.8px}
+.tl .ten{position:absolute;right:22px;bottom:22px;display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:12px 20px 12px 16px;font-weight:800;font-size:40px;letter-spacing:-1px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tl .ten i{display:grid;grid-template-columns:repeat(5,16px);gap:5px}
+.tl .ten i b{width:16px;height:22px;border-radius:4px;background:var(--o)}
+.dim{position:absolute;inset:0;background:radial-gradient(ellipse 95% 30% at 50% 50%,rgba(0,0,0,.82),rgba(0,0,0,.2) 100%)}
+.mid{position:absolute;left:40px;right:40px;top:50%;transform:translateY(-50%);text-align:center;color:#fff}
+.mid .ln{font-weight:800;font-size:100px;line-height:1.22;letter-spacing:-3px;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.mid small{display:block;margin-top:22px;font-size:44px;font-weight:700;color:rgba(255,255,255,.85);letter-spacing:-1px}
+
+/* 3. 혜택 번호표 */
+#c3{background:#2a2d33}
+.top{position:absolute;left:60px;right:60px;top:calc(var(--H)*.07);text-align:center;color:#fff;font-weight:800;font-size:68px;letter-spacing:-2px;line-height:1.3}
+.top small{display:block;font-size:40px;font-weight:700;color:rgba(255,255,255,.6);margin-top:10px;letter-spacing:-1px}
+.stage{position:absolute;left:50%;top:calc(var(--H)*.215);width:880px;margin-left:-440px;transform-origin:50% 0}
+.bt{position:relative;width:880px;background:#fff;border-radius:34px;padding:50px 60px 54px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.bt .hd{display:flex;align-items:center;justify-content:space-between}
+.bt .hd b{font-size:54px;font-weight:800;letter-spacing:-1.5px}
+.bt .hd span{font-size:36px;font-weight:800;color:#fff;background:var(--o);border-radius:40px;padding:8px 24px}
+.bt .notch{position:relative;border-top:5px dashed #d4d4d4;margin:40px -60px}
+.bt .notch:before,.bt .notch:after{content:'';position:absolute;top:-25px;width:46px;height:46px;border-radius:50%;background:#2a2d33}
+.bt .notch:before{left:-23px}.bt .notch:after{right:-23px}
+.big{text-align:center}
+.big .lb{font-size:42px;font-weight:700;color:#5b5f66;letter-spacing:-1px}
+.big .row{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:10px}
+.big .old{position:relative;font-size:96px;font-weight:800;color:#b5b5b5;letter-spacing:-3px}
+.big .old:after{content:'';position:absolute;left:-8px;top:52%;height:12px;width:calc(var(--s,0)*(100% + 16px));background:#e03b2f;border-radius:6px;transform:rotate(-8deg)}
+.big .arr{font-size:70px;font-weight:800;color:#b5b5b5}
+.big .new{font-size:150px;font-weight:800;color:var(--o);letter-spacing:-6px;line-height:1}
+.big .why{margin-top:14px;font-size:38px;font-weight:700;color:#17191c;letter-spacing:-1px}
+.it{display:flex;align-items:baseline;gap:16px;font-size:46px;font-weight:700;letter-spacing:-1px;padding:12px 0}
+.it .nm{white-space:nowrap}
+.it .ld{flex:1;border-bottom:5px dotted #cfcfcf;transform:translateY(-12px)}
+.it .v{white-space:nowrap;font-weight:800;color:var(--o)}
+.it .v.k{color:#17191c}
+.bt .fine{margin-top:18px;font-size:32px;color:#8a8a8a;font-weight:500;line-height:1.45;letter-spacing:-.5px}
+
+/* 4. 왜? */
+#c4{background:#17191c;color:#fff}
+.q{position:absolute;left:60px;right:60px;top:50%;transform:translateY(-55%);text-align:center}
+.q .a{font-size:66px;font-weight:800;color:rgba(255,255,255,.55);letter-spacing:-2px}
+.q .b{margin-top:48px;font-size:104px;font-weight:800;line-height:1.26;letter-spacing:-3px}
+.q .c{margin-top:40px;font-size:50px;font-weight:700;color:rgba(255,255,255,.8);letter-spacing:-1px;line-height:1.4}
+
+/* 5. 끝 */
+#c5{background:#17191c;color:#fff}
+.end{position:absolute;left:50px;right:50px;top:50%;transform:translateY(-54%);text-align:center}
+.logo{display:flex;align-items:center;justify-content:center;gap:26px}
+.logo span{width:132px;height:132px;border-radius:36px;background:var(--o);display:flex;align-items:center;justify-content:center}
+.logo img{width:92px}
+.logo b{font-weight:800;font-size:110px;letter-spacing:-4px}
+.end h1{margin-top:54px;font-weight:800;font-size:92px;line-height:1.24;letter-spacing:-3px}
+.end .s{margin-top:22px;font-size:46px;font-weight:700;color:rgba(255,255,255,.8);letter-spacing:-1px}
+.strip{display:flex;justify-content:center;gap:12px;margin-top:50px}
+.strip b{width:72px;height:96px;border-radius:14px;background:#fff;color:#17191c;font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:-1px;position:relative}
+.strip b:after{content:'';position:absolute;left:8px;right:8px;top:62px;border-top:3px dashed #d4d4d4}
+.cta{display:inline-block;margin-top:52px;background:var(--o);color:#fff;font-weight:800;font-size:60px;padding:32px 76px;border-radius:90px;letter-spacing:-1px;box-shadow:0 18px 50px rgba(255,90,31,.45)}
+.fineE{margin-top:30px;font-size:32px;font-weight:500;color:rgba(255,255,255,.55);line-height:1.5}
+
+/* 4:5 */
+.r45 .h1{top:calc(var(--H)*.07)}.r45 .h1 .ln{font-size:92px}
+.r45 .mach{top:calc(var(--H)*.36)}.r45 .slot{top:calc(var(--H)*.36 + 124px)}
+.r45 .tk{transform:scale(.82);transform-origin:50% 0}
+.r45 .top{top:calc(var(--H)*.05);font-size:60px}
+.r45 .top small{font-size:36px}
+.r45 .stage{top:calc(var(--H)*.18)}
+.r45 .grid{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
+.r45 .tl .ten{font-size:34px;padding:10px 16px 10px 12px}
+.r45 .tl .ten i{grid-template-columns:repeat(5,12px);gap:4px}.r45 .tl .ten i b{width:12px;height:17px}
+.r45 .tl .nm{font-size:32px}
+.r45 .mid .ln{font-size:88px}
+.r45 .end h1{font-size:80px;margin-top:40px}
+.r45 .strip{margin-top:36px}.r45 .cta{margin-top:40px}
+.r45 .logo span{width:110px;height:110px}.r45 .logo img{width:76px}.r45 .logo b{font-size:92px}
+</style></head><body>
+
+<div class="sc" id="c1">
+  <div class="h1"><div class="who">맡기고 기다리는 가게 사장님</div><div class="ln">번호표<br><mark>뽑아 가세요</mark></div></div>
+  <div class="slot"><div class="tk" id="tk">
+    <div class="k">맡김 창립 가게</div>
+    <div class="no" id="no">01<small>호</small></div>
+    <div class="ind">업종마다 10장</div>
+    <div class="cut"></div>
+    <div class="ft">먼저 신청한 순서대로</div>
+  </div></div>
+  <div class="mach"><div class="lamp" id="lamp">01</div></div>
+</div>
+
+<div class="sc" id="c2"><div class="grid">
+  <div class="tl"><div class="im" style="background-image:url(t-car.jpg)"></div><span class="nm">카센터</span><span class="ten"><i></i>10자리</span></div>
+  <div class="tl"><div class="im" style="background-image:url(t-wash.jpg)"></div><span class="nm">세탁·수선</span><span class="ten"><i></i>10자리</span></div>
+  <div class="tl"><div class="im" style="background-image:url(t-petprog.jpg)"></div><span class="nm">애견미용</span><span class="ten"><i></i>10자리</span></div>
+  <div class="tl"><div class="im" style="background-image:url(t-fix.jpg)"></div><span class="nm">가전 수리</span><span class="ten"><i></i>10자리</span></div>
+  <div class="tl"><div class="im" style="background-image:url(t-clean.jpg)"></div><span class="nm">청소</span><span class="ten"><i></i>10자리</span></div>
+  <div class="tl"><div class="im" style="background-image:url(t-home.jpg)"></div><span class="nm">인테리어</span><span class="ten"><i></i>10자리</span></div>
+</div><div class="dim"></div>
+  <div class="mid"><div class="ln">업종마다<br><mark>먼저 온 10곳</mark>만</div><small>세차장·안경·휴대폰 수리까지 23개 업종 모두</small></div>
+</div>
+
+<div class="sc" id="c3">
+  <div class="top">번호표 받은 가게는<small>창립 가게 혜택</small></div>
+  <div class="stage" id="stage"><div class="bt">
+    <div class="hd"><b>창립 가게</b><span>업종별 1~10호</span></div>
+    <div class="notch"></div>
+    <div class="big">
+      <div class="lb">결제 수수료</div>
+      <div class="row"><span class="old" id="old">5.0%</span><span class="arr">→</span><span class="new" id="new">3.2%</span></div>
+      <div class="why" id="why">맡김 몫 <mark style="color:#ff5a1f">0원</mark> · 카드 결제 수수료만</div>
+    </div>
+    <div class="notch"></div>
+    <div class="it" data-i="0"><span class="nm">기간</span><span class="ld"></span><span class="v k">맡김 첫 결제부터 1년</span></div>
+    <div class="it" data-i="1"><span class="nm">광고비</span><span class="ld"></span><span class="v">0원</span></div>
+    <div class="it" data-i="2"><span class="nm">입점비</span><span class="ld"></span><span class="v">0원</span></div>
+    <div class="it" data-i="3"><span class="nm">월 사용료</span><span class="ld"></span><span class="v">0원</span></div>
+    <div class="fine" data-i="4">수수료는 결제된 건만 · 기본 5.0%는 카드 수수료 포함<br>사업자 확인이 안 되면 다음 순서로 넘어가요</div>
+  </div></div>
+</div>
+
+<div class="sc" id="c4"><div class="q">
+  <div class="a">왜 이렇게까지 하냐고요?</div>
+  <div class="b">맡김은 지금<br><mark>만드는 중</mark>이에요</div>
+  <div class="c">처음부터 같이 시작할 가게가 필요해서<br>그 자리를 업종마다 10곳만 비워 뒀어요</div>
+</div></div>
+
+<div class="sc" id="c5"><div class="end">
+  <div class="logo"><span><img src="mark-white.png"></span><b>맡김</b></div>
+  <h1>번호표는<br>업종마다 <mark>10장</mark></h1>
+  <div class="s">자리가 차면 끝나요</div>
+  <div class="strip" id="strip"><b>01</b><b>02</b><b>03</b><b>04</b><b>05</b><b>06</b><b>07</b><b>08</b><b>09</b><b>10</b></div>
+  <div class="cta">matgim.app</div>
+  <div class="fineE">업종을 고르면 남은 자리가 보여요<br>손님 앱 출시 전 · 사전 신청 받는 중</div>
+</div></div>
+
+<script>
+const qs=new URLSearchParams(location.search),H=+(qs.get('h')||1920);
+document.documentElement.style.setProperty('--H',H+'px');
+if(H<1500)document.body.classList.add('r45');
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>1-Math.pow(1-clamp(x),3),back=x=>{x=clamp(x);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+$$('.ten i').forEach(i=>i.innerHTML='<b></b>'.repeat(10));
+const S=[[0,3.6],[3.6,8.4],[8.4,16.4],[16.4,20.6],[20.6,26]],DUR=26;
+const sc=$$('.sc');
+function fade(el,t,a,b,f=.35){el.style.opacity=Math.min(clamp((t-a)/f)||(a<=0?1:0),clamp((b-t)/f)||(t>=DUR-0.01?1:0))}
+function render(t){
+  S.forEach(([a,b],i)=>{const inn=i===0?1:clamp((t-a)/.35),out=i===S.length-1?1:clamp((b-t)/.35);sc[i].style.opacity=t>=a-0.001&&t<b+0.35?Math.min(inn,out):0});
+  // 1. 번호표가 기계에서 나온다 (문구는 처음부터 보임)
+  {const k=0.3+0.7*ease((t-0.15)/1.3),tk=$('#tk');const hh=tk.offsetHeight*(H<1500?.82:1);tk.style.top=(-hh+hh*k)+'px';
+   $('#lamp').style.opacity=(t<1.7||Math.floor(t*4)%2)?1:.35;
+   $('.h1 .ln').style.transform=`scale(${1+0.03*Math.sin(Math.min(t,3)*2)})`;}
+  // 2. 타일 확대 + 10자리 칸 채우기
+  {const l=t-S[1][0];$$('.tl').forEach((el,i)=>{el.querySelector('.im').style.transform=`scale(${1.12-0.08*ease(l/4.5)})`;const tn=el.querySelector('.ten');const k=back((l-0.25-i*0.12)/0.45);tn.style.transform=`scale(${k})`;tn.style.opacity=clamp((l-0.25-i*0.12)/0.2);
+     $$('b',tn).forEach((b,j)=>b.style.opacity=clamp((l-0.5-i*0.12-j*0.05)/0.1)?1:.15)});
+   const m=$('.mid');m.style.opacity=clamp((l-0.9)/0.35);m.style.transform=`translateY(-50%) scale(${0.94+0.06*ease((l-0.9)/0.5)})`;}
+  // 3. 혜택 번호표: 들어옴 → 5.0% 줄 긋기 → 3.2% 쿵 → 항목
+  {const l=t-S[2][0];const st=$('#stage');const sc0=H<1500?.8:1;st.style.transform=`translateY(${(1-ease(l/0.6))*500}px) scale(${sc0})`;
+   $('#old').style.setProperty('--s',ease((l-1.0)/0.4));
+   const n=$('#new');n.style.opacity=clamp((l-1.4)/0.1);n.style.transform=`scale(${l<1.4?1.6:1+0.6*(1-back((l-1.4)/0.35))})`;
+   $('#why').style.opacity=clamp((l-2.0)/0.3);
+   $$('[data-i]').forEach(e=>{const i=+e.dataset.i,a=2.8+i*0.5;e.style.opacity=clamp((l-a)/0.25);e.style.transform=`translateX(${(1-ease((l-a)/0.35))*40}px)`});}
+  // 4. 왜?
+  {const l=t-S[3][0];$('.q .a').style.opacity=clamp(l/0.3);$('.q .b').style.opacity=clamp((l-0.8)/0.3);$('.q .b').style.transform=`translateY(${(1-ease((l-0.8)/0.4))*30}px)`;$('.q .c').style.opacity=clamp((l-1.8)/0.4);}
+  // 5. 끝: 번호표 10장이 하나씩
+  {const l=t-S[4][0];$$('#strip b').forEach((b,i)=>{const k=back((l-0.5-i*0.09)/0.35);b.style.transform=`translateY(${(1-k)*60}px)`;b.style.opacity=clamp((l-0.5-i*0.09)/0.15)});
+   $('.cta').style.transform=`scale(${1+0.035*Math.max(0,Math.sin((l-1.8)*4))})`;}
+}
+window.render=render;window.DUR=DUR;window.EVT={S};
+render(0);
+</script>
+</body></html>
